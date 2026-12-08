@@ -1,0 +1,62 @@
+# Litir Triage: agent instructions
+
+Phishing triage for SigKollect, a fictional payments company. Lab 4 of the SigKollect programme.
+Read `docs/prd.md` and `tasks/todo.md` at the start of each session.
+
+## How this lab is built
+
+- **Learning mode.** Lawal decides each design choice. Give the options, a recommendation and the
+  reason, then wait. Log each decision in the private workspace,
+  `lawalPortfolio/labs_infra/programme/decisions.md`, as the next D-number. Lawal does the manual
+  steps; the agent writes code with explanations.
+- Commit or push only when Lawal says so. One file per commit unless the files form one change.
+  Write commit messages in Lawal's voice, with no co-author or "generated" lines.
+
+## Stack
+
+Python 3.13 and `uv` for the engine, Next.js 16 with pnpm for `ui/`. Reasons and the full list:
+`docs/stack.md`. Add a library only when the task that needs it starts, with `uv add`.
+
+## Layout
+
+```
+CLAUDE.md          these instructions
+README.md          run it from a fresh clone
+.env.example       the variables .env needs (no values)
+pyproject.toml     package `litir`, CLI `litir`
+.python-version    3.13
+docs/              prd.md, stack.md, data-model.md
+src/litir/         the engine and CLI
+tasks/             todo.md (milestone tasks), security-audit.md (later)
+```
+
+Planned, created by their tasks: `rules/` (YAML rules, YARA), `corpus/public/` (committed,
+defanged), `corpus/benign/` (synthetic legitimate emails), `corpus/private/` (gitignored, never
+committed), `tests/`, `ui/`. Keep this tree equal to `ls`.
+
+## Commands
+
+```bash
+uv sync                      # install the Python and the packages
+uv run litir                 # the CLI
+uv run pytest                # tests
+uv run ruff check .          # lint
+```
+
+## Rules for hostile input
+
+Every email in this repository is hostile until proven otherwise.
+
+- Read emails as raw bytes. Never open a sample in a mail client or a browser, and never render or
+  run an attachment. Extract text only.
+- Defang every URL, domain, IP address and email address in output, logs, tests and docs.
+- Commit only defanged or public samples. `corpus/private/` is gitignored; publish only aggregate
+  numbers from it.
+- VirusTotal and abuse.ch: look up hashes and URLs only. Never upload a file.
+- Secrets live in `.env` only. Never put a key in code, a test, a prompt or a log.
+- Load `/security-protocols` before writing parsing or upload code, any outbound request, and
+  (milestone 2) LLM calls, tools, auth and tokens.
+
+## Writing
+
+Docs and comments in plain English. No em dashes in prose. Write "they" for a generic person.
