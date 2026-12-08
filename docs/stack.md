@@ -1,0 +1,44 @@
+# Stack
+
+Each choice has its reason. Exact versions live in `uv.lock` and `ui/pnpm-lock.yaml`; a library is
+added only when the task that needs it starts. Change a choice here first, then in the code.
+
+## Engine and CLI (milestone 1)
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Language | Python 3.13, pinned in `.python-version` (D-127) | Python has the strongest email, DKIM and file-analysis libraries |
+| Packages and runs | `uv` with `uv.lock` (D-127) | One tool installs the Python and the packages and makes the build repeatable |
+| Parsing | Standard library `email` with `policy.default`, on raw bytes | A pasted body loses the headers the checks need |
+| Data models | Pydantic v2 | The `Verdict` schema validates output and, in milestone 2, becomes the model's structured-output schema |
+| Email authentication | `dkimpy` (DKIM, ARC), `authheaders` and `pyspf` (SPF), `dnspython` | DKIM and ARC verify from the message; SPF needs the connecting IP from the first trusted `Received` header |
+| Domains and URLs | `tldextract`, RDAP over `httpx`, a Unicode confusables table, `rapidfuzz` | RDAP has replaced WHOIS; lookalike checks need both edit distance and homoglyphs |
+| Attachments | `python-magic`, `oletools`, `yara-python`, `pypdf` | Real type from the bytes, macro scan, signatures and PDF text, all without rendering |
+| Rules | YAML files in `rules/`, modelled on `sublime-rules` (MIT) | Rules are data that can be reviewed and tested; every verdict names the rules that fired |
+| Threat intel | VirusTotal API v3 and abuse.ch (URLhaus, MalwareBazaar), cached in `.cache/` | Free tiers with rate limits; lookups only, never uploads |
+| Tests | `pytest` | Each rule has an email that fires it |
+| Lint | `ruff` | One fast tool for lint and format |
+| API for the UI | FastAPI | Serves verdicts to the UI locally; Pydantic models are its schemas |
+
+## Triage UI (milestone 1, after the engine)
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Framework | Next.js 16, the same major as lawaloyinlola.com, with TypeScript | One framework across the portfolio; read `ui/node_modules/next/dist/docs/` before writing code |
+| Styling | Tailwind CSS 4 with design tokens set before the first component | Tokens first keep every component consistent |
+| Packages | pnpm, as on the site | Same lockfile habits everywhere |
+| Demo hosting | Vercel, static data only | The read-only demo needs no server and no secrets |
+
+## Milestone 2 (not installed yet)
+
+Ollama (native on macOS, not in Docker), a local model with tool calling, Mailpit, Keycloak (the lab
+3 realm), promptfoo, garak, Llama Prompt Guard 2 and the Wazuh agent. Versions are chosen when
+milestone 2 starts.
+
+## Not applicable
+
+- **Database:** none (PRD non-goal 4).
+- **Auth:** none in milestone 1 (PRD non-goal 3).
+- **Environments:** one, local. The demo is static and has no credentials.
+- **Error tracking and analytics:** none. A local lab with no users has no errors to collect from
+  others and no product decision for analytics to inform.
