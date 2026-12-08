@@ -1,0 +1,37 @@
+# Secrets. Only .env.example is committed.
+.env
+.env.*
+!.env.example
+
+# Private email corpus. Never committed (programme D-4, D-128).
+corpus/private/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+.coverage
+htmlcov/
+
+# Node and Next.js (ui/)
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# Local run output and the threat-intel lookup cache
+logs/
+.cache/
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
