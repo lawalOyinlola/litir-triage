@@ -1,0 +1,17 @@
+[project]
+name = "litir"
+version = "0.1.0"
+description = "Phishing triage for SigKollect: a deterministic email analyzer, then a contained LLM assistant"
+readme = "README.md"
+authors = [
+    { name = "Lawal Oyinlola" }
+]
+requires-python = ">=3.13"
+dependencies = []
+
+[project.scripts]
+litir = "litir:main"
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
