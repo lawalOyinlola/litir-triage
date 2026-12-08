@@ -1,0 +1,49 @@
+# Litir Triage
+
+Phishing triage for SigKollect, a fictional payments company. A deterministic engine reads a raw
+email and gives a verdict with the rules that fired and defanged indicators. Later, a local LLM
+assistant explains the verdict, and the design limits what it can do when an email takes control of
+it.
+
+**Status:** milestone 1 (the analyzer) has started. Nothing runs yet beyond the package scaffold.
+See `tasks/todo.md`.
+
+## Requirements
+
+- macOS or Linux
+- [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 for this project)
+
+## Set up
+
+```bash
+git clone <this repository>
+cd litir-triage
+uv sync
+cp .env.example .env    # optional: threat-intel keys, see the comments in the file
+```
+
+## Run
+
+```bash
+uv run litir
+```
+
+The `analyze` command arrives with task 11.
+
+## Environment variables
+
+| Variable | Needed for | Required |
+| --- | --- | --- |
+| `VIRUSTOTAL_API_KEY` | Hash and URL lookups on VirusTotal | No; the engine runs without lookups |
+| `ABUSECH_AUTH_KEY` | URLhaus and MalwareBazaar lookups | No |
+
+## Safety
+
+The sample emails are real phishing or written to act like it. Do not open them in a mail client
+or a browser, and do not run any attachment. The engine reads them as bytes and extracts text only.
+
+## Docs
+
+- `docs/prd.md`: what it does, for whom, what done means, and what it will not do
+- `docs/stack.md`: each tool and why
+- `docs/data-model.md`: the verdict format
