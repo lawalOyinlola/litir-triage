@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from litir.parse import parse
+import litir.parse as parse_module
+from litir.parse import MAX_PARTS, parse
 
 ROOT = Path(__file__).resolve().parent.parent
 SUBLIME = ROOT / "corpus/public/sublime"
@@ -205,3 +206,35 @@ def test_attached_delivery_status_keeps_every_block():
     assert status.filename == "status.txt"
     assert b"Reporting-MTA" in status.payload and b"Final-Recipient" in status.payload
     assert b"Status: 5.1.1" in status.payload
+
+
+def wide(parts: int) -> bytes:
+    return HEAD + b'Content-Type: multipart/mixed; boundary="B"\r\n\r\n' + b"--B\r\n\r\nx\r\n" * parts + b"--B--\r\n"
+
+
+@pytest.mark.parametrize("raw", [
+    pytest.param(wide(5000), id="wide"),
+    pytest.param(nested(1000), id="deep"),
+    pytest.param(HEAD + b"Content-Type: message/delivery-status\r\n\r\n" + b"Status: 5.0.0\r\n\r\n" * 5000,
+                 id="delivery-status"),
+    pytest.param(HEAD + b"Content-Type: multipart/mixed; boundary*=us-ascii''B\r\n\r\n"
+                 + b"--B\r\n\r\nx\r\n" * 5000 + b"--B--\r\n", id="encoded-boundary"),
+])
+def test_construction_stops_at_the_part_budget(monkeypatch, raw):
+    # The result alone cannot tell "stopped at part 201" from "built 5,000 parts, then said no".
+    # Count the messages the parser's factory really made.
+    built = []
+
+    class CountingBudget(parse_module._PartBudget):
+        def __call__(self, *args, **kwargs):
+            message = super().__call__(*args, **kwargs)
+            built.append(message)
+            return message
+
+    monkeypatch.setattr(parse_module, "_PartBudget", CountingBudget)
+    email = parse(raw)
+    assert not email.parsed and email.limit_hit == "parts"
+    # The parser's signature check makes one message, then the email and its parts make 200.
+    # Part 201 raises before it exists. The headers-only fallback uses a plain parser, not this
+    # factory, so it adds nothing here.
+    assert len(built) == 1 + MAX_PARTS
