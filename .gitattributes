@@ -1,0 +1,2 @@
+# Sample emails are exact bytes: a changed line ending breaks the DKIM body hash (D-131).
+*.eml -text
