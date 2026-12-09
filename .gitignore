@@ -6,6 +6,9 @@
 # Private email corpus. Never committed (programme D-4, D-128).
 corpus/private/
 
+# Downloaded datasets that may not be redistributed. Only their manifests are committed (D-130).
+corpus/external/
+
 # Python
 __pycache__/
 *.py[cod]
