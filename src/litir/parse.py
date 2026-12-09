@@ -8,7 +8,6 @@ headers.
 """
 
 import hashlib
-import re
 from dataclasses import dataclass, field
 from email import policy
 from email.message import EmailMessage
@@ -57,16 +56,20 @@ def parse(raw: bytes, *, max_bytes: int = MAX_BYTES, max_depth: int = MAX_DEPTH,
         result.parsed, result.limit_hit = False, "size"
         return result
 
-    # The other two limits must also hold before the tree is built, not only after: a 68 KB email
-    # nested 1,000 levels deep raises RecursionError inside the standard library, and 200,000
-    # tiny parts in 2 MB take seconds to build. The pre-scan is a cheap upper bound on both.
-    limit = _prescan(raw, max_parts)
+    # The part limit must also hold while the tree is built, not only after: a 68 KB email nested
+    # 1,000 levels deep raised RecursionError inside the standard library, and 200,000 tiny parts
+    # took seconds to build. The parser makes every part through the factory below, so the
+    # factory stops construction at the first part over the limit. Each new level of nesting
+    # is a new part, so the same limit also bounds how deep the parser can recurse.
+    limit = None
     msg = None
-    if limit is None:
-        try:
-            msg = BytesParser(policy=policy.default).parsebytes(raw)
-        except RecursionError:  # a backstop: the pre-scan should make this unreachable
-            limit = "depth"
+    try:
+        parser = BytesParser(_class=_PartBudget(max_parts), policy=policy.default)
+        msg = parser.parsebytes(raw)
+    except _LimitHit as hit:
+        limit = str(hit)
+    except RecursionError:  # a backstop: the part budget should make this unreachable
+        limit = "depth"
     if msg is None:
         msg = BytesParser(policy=policy.default).parsebytes(raw, headersonly=True)
     result.headers = [(name, str(value)) for name, value in msg.raw_items()]
@@ -89,35 +92,23 @@ def parse(raw: bytes, *, max_bytes: int = MAX_BYTES, max_depth: int = MAX_DEPTH,
     return result
 
 
-# A container is a part that holds other parts: multipart/* or message/*. The match is on raw
-# lines, so a body line that only looks like a header also counts. That can only make the
-# estimate larger, which fails safe.
-_CONTAINER = re.compile(rb"(?im)^content-type:\s*(?:multipart|message)/")
-_BOUNDARY = re.compile(rb'(?i)\bboundary\s*=\s*(?:"([^"\r\n]+)"|([^\s;]+))')
+class _PartBudget:
+    """The message factory for the parser: counts every part it makes and stops at the limit.
 
-
-def _prescan(raw: bytes, max_parts: int) -> str | None:
-    """Return "parts" when the raw bytes can hold more parts than the limit allows.
-
-    Only containers make the parser recurse, so at most `max_parts` containers also bounds the
-    nesting depth the parser can reach. The exact depth is checked in the walk.
+    The standard library calls it for the email, each MIME part, each attached email and each
+    header block of a message/delivery-status body. It also calls it once, when the parser is
+    made, to check the factory's signature; that call is not counted.
     """
-    if len(_CONTAINER.findall(raw)) > max_parts:
-        return "parts"
-    boundaries = {m.group(1) or m.group(2) for m in _BOUNDARY.finditer(raw)}
-    if not boundaries:
-        return None
-    if len(boundaries) > max_parts:
-        return "parts"
-    # Each part of a multipart starts on a line that is exactly "--boundary" (plus optional spaces,
-    # as the standard library accepts); "--boundary--" closes it. Anchoring to the line end stops a
-    # short boundary such as "d1" from counting the lines of "d10".
-    delimiter = re.compile(
-        rb"(?m)^--(?:" + b"|".join(re.escape(b) for b in boundaries) + rb")[ \t]*\r?$"
-    )
-    if len(delimiter.findall(raw)) + 1 > max_parts:   # + 1 for the message itself
-        return "parts"
-    return None
+
+    def __init__(self, max_parts: int) -> None:
+        self.max_parts = max_parts
+        self.count = -1   # the parser's own check call brings this to 0
+
+    def __call__(self, *args, **kwargs) -> EmailMessage:
+        self.count += 1
+        if self.count > self.max_parts:
+            raise _LimitHit("parts")
+        return EmailMessage(*args, **kwargs)
 
 
 def _header_defects(msg: EmailMessage, defects: list[str], label: str) -> None:
@@ -155,9 +146,12 @@ def _walk(part: EmailMessage, depth: int, out: ParsedEmail, count: list[int],
         if ctype.startswith("message/") and (part.get_content_disposition() == "attachment" or filename):
             # An attached email is also an attachment. Its bytes are written out again by the
             # library, so they can differ from the bytes that were sent (and so can their hash).
-            # The walk above has already checked the limits, so this cannot recurse without end.
+            # message/rfc822 has one child, the email; message/delivery-status has one per
+            # header block (the reporting server, then one block per recipient), so every child
+            # is kept. The walk above has already checked the limits, so this cannot recurse
+            # without end.
             try:
-                payload = part.get_payload(0).as_bytes()
+                payload = b"".join(child.as_bytes() for child in part.get_payload())
             except Exception as err:  # noqa: BLE001 -- a hostile message can fail to serialise
                 out.defects.append(f"part {number}: attached email not serialisable ({type(err).__name__})")
                 payload = b""
