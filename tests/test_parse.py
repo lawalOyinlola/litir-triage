@@ -125,8 +125,9 @@ def test_wide_email_stops_before_it_is_built():
     assert not email.parsed and email.limit_hit == "parts"
 
 
-def test_short_boundary_does_not_count_a_longer_ones_lines():
-    # "b1" is a prefix of "b10": only exact delimiter lines count toward the parts estimate.
+def test_part_budget_counts_each_part_once():
+    # Three parts (the email, the b1 part, the b10 part) fit a budget of exactly three. The
+    # parser's own check call on the factory is not counted, and "b1" does not split "b10".
     inner = b'Content-Type: multipart/mixed; boundary="b10"\r\n\r\n--b10\r\n\r\nx\r\n--b10--\r\n'
     raw = HEAD + b'Content-Type: multipart/mixed; boundary="b1"\r\n\r\n--b1\r\n' + inner + b"--b1--\r\n"
     email = parse(raw, max_parts=3)
@@ -164,3 +165,43 @@ def test_attached_email_is_an_attachment_and_is_still_read():
     assert b"inner body" in email.attachments[0].payload
     assert email.text == ["see attached", "inner body"]
     assert any(d.endswith("header From: InvalidHeaderDefect") for d in email.defects)
+
+
+# Second review round (PR #2).
+
+def test_delivery_status_blocks_count_as_parts():
+    # The standard library makes one message per blank-line-separated block of a
+    # message/delivery-status body, with no MIME boundary for a pre-scan to see.
+    raw = HEAD + b"Content-Type: message/delivery-status\r\n\r\n" + b"Status: 5.0.0\r\n\r\n" * 5000
+    email = parse(raw)
+    assert not email.parsed and email.limit_hit == "parts"
+
+
+def test_encoded_boundary_counts_as_parts():
+    # An RFC 2231 boundary (boundary*=) is still a boundary to the parser.
+    raw = HEAD + b"Content-Type: multipart/mixed; boundary*=us-ascii''B\r\n\r\n"
+    raw += b"--B\r\n\r\nx\r\n" * 5000 + b"--B--\r\n"
+    email = parse(raw)
+    assert not email.parsed and email.limit_hit == "parts"
+
+
+def test_boundary_text_in_a_body_is_just_text():
+    raw = HEAD + b"Content-Type: text/plain\r\n\r\nboundary=" + b"A" * 1_000_000 + b"\r\n"
+    email = parse(raw)
+    assert email.parsed and email.text[0].startswith("boundary=AAA")
+
+
+def test_attached_delivery_status_keeps_every_block():
+    raw = (
+        HEAD + b'Content-Type: multipart/report; report-type=delivery-status; boundary="R"\r\n\r\n'
+        b"--R\r\nContent-Type: text/plain\r\n\r\nbounced\r\n"
+        b'--R\r\nContent-Type: message/delivery-status\r\n'
+        b'Content-Disposition: attachment; filename="status.txt"\r\n\r\n'
+        b"Reporting-MTA: dns; mx.example.com\r\n\r\n"
+        b"Final-Recipient: rfc822; bob@example.com\r\nAction: failed\r\nStatus: 5.1.1\r\n\r\n--R--\r\n"
+    )
+    email = parse(raw)
+    [status] = email.attachments
+    assert status.filename == "status.txt"
+    assert b"Reporting-MTA" in status.payload and b"Final-Recipient" in status.payload
+    assert b"Status: 5.1.1" in status.payload
