@@ -103,3 +103,64 @@ def test_phishing_pot_sample_never_crashes():
     assert len(files) == 500
     results = [parse(f.read_bytes()) for f in files]
     assert all(r.parsed for r in results)  # nothing in the real sample is near the limits
+
+
+# Review fixes for PR #1. Each test is one hostile shape that the first parser got wrong.
+
+HEAD = b"From: a@example.com\r\nSubject: t\r\nMIME-Version: 1.0\r\n"
+
+
+def test_deep_nesting_stops_before_the_parser_recurses():
+    # 1,000 levels in about 68 KB raised RecursionError inside the standard library.
+    email = parse(nested(1000))
+    assert not email.parsed and email.limit_hit == "parts"
+    assert email.header("From") == ["outer@example.com"]   # headers kept, as for every limit
+    assert email.text == [] and email.attachments == []
+
+
+def test_wide_email_stops_before_it_is_built():
+    raw = HEAD + b'Content-Type: multipart/mixed; boundary="B"\r\n\r\n'
+    raw += b"--B\r\n\r\nx\r\n" * 5000 + b"--B--\r\n"
+    email = parse(raw)
+    assert not email.parsed and email.limit_hit == "parts"
+
+
+def test_short_boundary_does_not_count_a_longer_ones_lines():
+    # "b1" is a prefix of "b10": only exact delimiter lines count toward the parts estimate.
+    inner = b'Content-Type: multipart/mixed; boundary="b10"\r\n\r\n--b10\r\n\r\nx\r\n--b10--\r\n'
+    raw = HEAD + b'Content-Type: multipart/mixed; boundary="b1"\r\n\r\n--b1\r\n' + inner + b"--b1--\r\n"
+    email = parse(raw, max_parts=3)
+    assert email.parsed and email.text == ["x"]   # the line break before a boundary belongs to it
+
+
+def test_multipart_without_a_boundary_keeps_its_body():
+    email = parse(HEAD + b"Content-Type: multipart/mixed\r\n\r\nclick here\r\n")
+    assert email.parsed
+    assert [a.payload for a in email.attachments] == [b"click here\r\n"]
+    assert "part 1: NoBoundaryInMultipartDefect" in email.defects
+
+
+def test_bad_base64_defect_is_kept():
+    raw = HEAD + b"Content-Type: text/plain\r\nContent-Transfer-Encoding: base64\r\n\r\naGVsbG8=!!!x\r\n"
+    assert "part 1: InvalidBase64CharactersDefect" in parse(raw).defects
+
+
+def test_codec_that_is_not_a_text_encoding_is_not_fatal():
+    email = parse(HEAD + b"Content-Type: text/plain; charset=base64\r\n\r\nhello\r\n")
+    assert email.text == ["hello\r\n"]
+    assert "unknown charset 'base64'" in email.defects
+
+
+def test_attached_email_is_an_attachment_and_is_still_read():
+    inner = b"From: <<bad@@x\r\nSubject: inner\r\n\r\ninner body\r\n"
+    raw = (
+        HEAD + b'Content-Type: multipart/mixed; boundary="B"\r\n\r\n'
+        b"--B\r\nContent-Type: text/plain\r\n\r\nsee attached\r\n"
+        b'--B\r\nContent-Type: message/rfc822\r\nContent-Disposition: attachment; filename="invoice.eml"\r\n\r\n'
+        + inner + b"--B--\r\n"
+    )
+    email = parse(raw)
+    assert [(a.filename, a.content_type) for a in email.attachments] == [("invoice.eml", "message/rfc822")]
+    assert b"inner body" in email.attachments[0].payload
+    assert email.text == ["see attached", "inner body"]
+    assert any(d.endswith("header From: InvalidHeaderDefect") for d in email.defects)
