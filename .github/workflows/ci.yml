@@ -58,8 +58,10 @@ jobs:
       # Every commit on every fetched ref, side branches included. "-m" also shows what a merge
       # commit itself changed, which a plain "git log -p" leaves out. It scans commits, so the
       # gitignored Phishing Pot sample is never part of the scan. --redact keeps a found secret
-      # out of the log.
+      # out of the log. "uxdb" skips unmerged, unknown, deleted and broken-pair changes. Gitleaks'
+      # own default also skips "t", a type change, so a symlink replaced by a file holding a
+      # secret would go unscanned.
       - name: Scan the full history
         run: >-
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1
-          --log-opts="--all --full-history -m --diff-filter=tuxdb" .
+          --log-opts="--all --full-history -m --diff-filter=uxdb" .
