@@ -11,6 +11,8 @@ Read `docs/prd.md` and `tasks/todo.md` at the start of each session.
   steps; the agent writes code with explanations.
 - Commit or push only when Lawal says so. One file per commit unless the files form one change.
   Write commit messages in Lawal's voice, with no co-author or "generated" lines.
+- Every task goes on its own branch and reaches `main` through a pull request with green CI (D-133).
+  GitHub cannot enforce this while the repository is private, so do not push to `main`.
 
 ## Stack
 
@@ -26,18 +28,20 @@ README.md          run it from a fresh clone
 pyproject.toml     package `litir`, CLI `litir`
 .python-version    3.13
 .gitattributes     keeps .eml bytes exact (no line-ending changes)
+.github/workflows/ ci.yml: tests, ruff and Gitleaks on every pull request (D-133)
 corpus/
   public/sublime/  6 sublime-rules emails, unchanged, MIT (D-131)
   manifests/       file names and SHA-256 hashes per source, pinned commits
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
 docs/              prd.md, stack.md, data-model.md
 scripts/           fetch_corpus.py (downloads and checks the corpus)
-src/litir/         the engine and CLI
+src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
 tasks/             todo.md (milestone tasks), security-audit.md (later)
+tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ```
 
 Planned, created by their tasks: `rules/` (YAML rules, YARA), `corpus/benign/` (synthetic
-legitimate emails), `corpus/private/` (gitignored, never committed), `tests/`, `ui/`. Keep this
+legitimate emails), `corpus/private/` (gitignored, never committed), `ui/`. Keep this
 tree equal to `ls`.
 
 ## Commands
@@ -47,7 +51,7 @@ uv sync                      # install the Python and the packages
 uv run scripts/fetch_corpus.py phishing-pot   # rebuild the gitignored sample from its manifest
 uv run litir                 # the CLI
 uv run pytest                # tests
-uv run ruff check .          # lint
+uv run ruff check .          # lint (the version is pinned in uv.lock)
 ```
 
 ## Rules for hostile input

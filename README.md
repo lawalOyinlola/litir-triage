@@ -42,6 +42,16 @@ The `analyze` command arrives with task 11.
 | `VIRUSTOTAL_API_KEY` | Hash and URL lookups on VirusTotal | No; the engine runs without lookups |
 | `ABUSECH_AUTH_KEY` | URLhaus and MalwareBazaar lookups | No |
 
+## Checks
+
+```bash
+uv run pytest        # tests (the Phishing Pot test skips until the sample is fetched)
+uv run ruff check .  # lint
+```
+
+CI runs both, plus a Gitleaks scan of the git history, on every pull request
+(`.github/workflows/ci.yml`).
+
 ## Safety
 
 The sample emails are real phishing or written to act like it. Do not open them in a mail client

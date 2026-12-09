@@ -13,9 +13,10 @@ choice; the agent explains the options and logs the decision.
    rebuild matches every hash, a changed hash is refused, and no file outside the `.eml` files
    holds a phishing URL. Still open: whether the phishing simulation lab's GoPhish emails exist
    (D-128).
-3. [ ] **Parser.** `litir.parse` reads raw bytes with `policy.default` and returns headers, text and
-   HTML parts, and attachments. Check: tests on three corpus emails, including one with a
-   malformed header.
+3. [x] **Parser.** Done 2026-12-09 (D-132): `src/litir/parse.py`, best effort with limits of
+   25 MB, 10 nested levels and 200 parts. Checked: 14 tests pass, including all 6 sublime
+   emails, a malformed `From` kept as a defect, each limit, and all 500 Phishing Pot emails
+   parsed without a crash (200 of 506 corpus emails carry at least one defect).
 4. [ ] **Verdict models.** Pydantic models from `docs/data-model.md`. Check: a test round-trips one
    verdict through JSON.
 5. [ ] **Rules format.** Settle the YAML condition format and write the rule loader and the first
@@ -34,8 +35,8 @@ choice; the agent explains the options and logs the decision.
     clone.
 12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
     measured and written down.
-13. [ ] **CI.** GitHub Actions: pytest, ruff, Gitleaks, Semgrep, Trivy. Check: a planted fake key
-    fails the run.
+13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
+    Left: Semgrep and Trivy. Check: a planted fake key fails the run.
 
 ## UI
 
