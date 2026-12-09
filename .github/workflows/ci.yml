@@ -35,20 +35,31 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # On a pull request the action lists the PR's commits through the API, which needs this read
-    # scope on a private repository (without it: 403 "Resource not accessible by integration").
-    permissions:
-      contents: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # the full history: a secret removed later is still in an old commit
           persist-credentials: false
 
-      # Free for a repository on a personal account. It scans the commits, so the gitignored
-      # Phishing Pot sample is never part of the scan.
-      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+      # The Gitleaks CLI, not gitleaks-action. The action scans only "--no-merges --first-parent"
+      # and takes a pull request's commits from one unpaginated API call (the first 30), so side
+      # branches, merge commits and long pull requests go unscanned. The binary is pinned to a
+      # release and checked against the SHA-256 in that release's checksums file.
+      - name: Install Gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: false
+          VERSION: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+
+      # Every commit on every fetched ref, side branches included. "-m" also shows what a merge
+      # commit itself changed, which a plain "git log -p" leaves out. It scans commits, so the
+      # gitignored Phishing Pot sample is never part of the scan. --redact keeps a found secret
+      # out of the log.
+      - name: Scan the full history
+        run: >-
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1
+          --log-opts="--all --full-history -m --diff-filter=tuxdb" .
