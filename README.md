@@ -20,7 +20,12 @@ git clone <this repository>
 cd litir-triage
 uv sync
 cp .env.example .env    # optional: threat-intel keys, see the comments in the file
+uv run scripts/fetch_corpus.py phishing-pot   # optional: 500 real phishing emails, about 60 MB
 ```
+
+The 6 `sublime-rules` sample emails are in the repository. The Phishing Pot sample is not
+redistributed (CC BY-NC 4.0); the script downloads exactly the files in
+`corpus/manifests/phishing-pot.tsv` and refuses any whose hash differs. It takes a few minutes.
 
 ## Run
 
