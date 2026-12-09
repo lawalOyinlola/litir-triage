@@ -5,13 +5,14 @@ choice; the agent explains the options and logs the decision.
 
 ## Engine
 
-1. [ ] **By hand first (Lawal).** In Gmail, open one legitimate email, choose Show original, and
+1. [x] **By hand first (Lawal).** Done 2026-12-08. In Gmail, open one legitimate email, choose Show original, and
    read `Received` (bottom up), `Authentication-Results`, `Return-Path` and `Reply-To`. Check: say
    which server added the first `Received` line you trust, and why.
-2. [ ] **Public corpus.** Copy the sample emails from `sublime-rules` at a pinned commit into
-   `corpus/public/sublime/`, with `SOURCE.md` (repository, commit, licence). Check whether the
-   phishing simulation lab's GoPhish emails still exist (D-128). Check: a script counts the files
-   and finds no live, un-defanged URL outside the `.eml` files themselves.
+2. [x] **Public corpus.** Done 2026-12-08: 6 `sublime-rules` emails committed unchanged (D-131),
+   a 500-email Phishing Pot sample by manifest (D-130), `scripts/fetch_corpus.py`. Checked: the
+   rebuild matches every hash, a changed hash is refused, and no file outside the `.eml` files
+   holds a phishing URL. Still open: whether the phishing simulation lab's GoPhish emails exist
+   (D-128).
 3. [ ] **Parser.** `litir.parse` reads raw bytes with `policy.default` and returns headers, text and
    HTML parts, and attachments. Check: tests on three corpus emails, including one with a
    malformed header.
