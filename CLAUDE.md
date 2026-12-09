@@ -32,12 +32,13 @@ corpus/
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
 docs/              prd.md, stack.md, data-model.md
 scripts/           fetch_corpus.py (downloads and checks the corpus)
-src/litir/         the engine and CLI
+src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
 tasks/             todo.md (milestone tasks), security-audit.md (later)
+tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ```
 
 Planned, created by their tasks: `rules/` (YAML rules, YARA), `corpus/benign/` (synthetic
-legitimate emails), `corpus/private/` (gitignored, never committed), `tests/`, `ui/`. Keep this
+legitimate emails), `corpus/private/` (gitignored, never committed), `ui/`. Keep this
 tree equal to `ls`.
 
 ## Commands
