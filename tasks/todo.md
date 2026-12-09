@@ -35,8 +35,8 @@ choice; the agent explains the options and logs the decision.
     clone.
 12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
     measured and written down.
-13. [ ] **CI.** GitHub Actions: pytest, ruff, Gitleaks, Semgrep, Trivy. Check: a planted fake key
-    fails the run.
+13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
+    Left: Semgrep and Trivy. Check: a planted fake key fails the run.
 
 ## UI
 
