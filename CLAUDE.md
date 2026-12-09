@@ -25,19 +25,26 @@ README.md          run it from a fresh clone
 .env.example       the variables .env needs (no values)
 pyproject.toml     package `litir`, CLI `litir`
 .python-version    3.13
+.gitattributes     keeps .eml bytes exact (no line-ending changes)
+corpus/
+  public/sublime/  6 sublime-rules emails, unchanged, MIT (D-131)
+  manifests/       file names and SHA-256 hashes per source, pinned commits
+  external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
 docs/              prd.md, stack.md, data-model.md
+scripts/           fetch_corpus.py (downloads and checks the corpus)
 src/litir/         the engine and CLI
 tasks/             todo.md (milestone tasks), security-audit.md (later)
 ```
 
-Planned, created by their tasks: `rules/` (YAML rules, YARA), `corpus/public/` (committed,
-defanged), `corpus/benign/` (synthetic legitimate emails), `corpus/private/` (gitignored, never
-committed), `tests/`, `ui/`. Keep this tree equal to `ls`.
+Planned, created by their tasks: `rules/` (YAML rules, YARA), `corpus/benign/` (synthetic
+legitimate emails), `corpus/private/` (gitignored, never committed), `tests/`, `ui/`. Keep this
+tree equal to `ls`.
 
 ## Commands
 
 ```bash
 uv sync                      # install the Python and the packages
+uv run scripts/fetch_corpus.py phishing-pot   # rebuild the gitignored sample from its manifest
 uv run litir                 # the CLI
 uv run pytest                # tests
 uv run ruff check .          # lint
