@@ -17,7 +17,8 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Rules | YAML files in `rules/`, modelled on `sublime-rules` (MIT) | Rules are data that can be reviewed and tested; every verdict names the rules that fired |
 | Threat intel | VirusTotal API v3 and abuse.ch (URLhaus, MalwareBazaar), cached in `.cache/` | Free tiers with rate limits; lookups only, never uploads |
 | Tests | `pytest` | Each rule has an email that fires it |
-| Lint | `ruff` | One fast tool for lint and format |
+| CI | GitHub Actions, actions pinned to commit SHAs (D-133) | Tests, ruff and a Gitleaks history scan on every pull request; Semgrep and Trivy in task 13 |
+| Lint | `ruff`, pinned in `uv.lock` | One fast tool for lint and format; CI runs the same version |
 | API for the UI | FastAPI | Serves verdicts to the UI locally; Pydantic models are its schemas |
 
 ## Triage UI (milestone 1, after the engine)
