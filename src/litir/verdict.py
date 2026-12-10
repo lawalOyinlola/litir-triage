@@ -12,6 +12,7 @@ holds a live link (D-137). Errors leave the input out of their message, because 
 the live link.
 """
 
+import re
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
@@ -27,13 +28,17 @@ from pydantic import (
 
 from litir.defang import DOTS, LIVE_SCHEME, URL_NOISE
 
+_MARKERS = re.compile(r"\[\.\]|\[@\]|\[://\]")
+
 
 def _check_defanged(value: str) -> str:
-    rest = value.replace("[.]", "").replace("[@]", "").replace("[://]", "")
-    rest = URL_NOISE.sub("", rest)
-    if "://" in rest or "@" in rest or any(dot in rest for dot in DOTS) or LIVE_SCHEME.search(rest):
-        # The message must not quote the value: it is the live link this check exists to stop.
-        raise ValueError("not defanged: a scheme, a dot or an @ is not in brackets")
+    # Check each stretch between the markers on its own. Deleting the markers instead would join
+    # "java[.]script:" into "javascript:", a scheme that is not in the text.
+    for span in _MARKERS.split(value):
+        span = URL_NOISE.sub("", span)
+        if "://" in span or "@" in span or any(dot in span for dot in DOTS) or LIVE_SCHEME.search(span):
+            # The message must not quote the value: it is the live link this check exists to stop.
+            raise ValueError("not defanged: a scheme, a dot or an @ is not in brackets")
     return value
 
 
