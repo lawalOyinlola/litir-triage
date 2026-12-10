@@ -11,7 +11,7 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 | Field | Type | Notes |
 | --- | --- | --- |
 | `message_id` | string | SHA-256 of the raw bytes. The `Message-ID` header is attacker-controlled, so it is a field, not the key |
-| `header_message_id` | string or null | The `Message-ID` header as sent |
+| `header_message_id` | string or null | The `Message-ID` header as sent, defanged |
 | `analysed_at` | UTC timestamp | |
 | `engine_version` | string | Ties the verdict to the rules that produced it |
 | `score` | integer, 0 to 100 | Sum of the fired rules' weights, capped |
@@ -41,9 +41,22 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   the Reply-To or Return-Path domain differs from the From domain (compared by organisational
   domain), the display name holds a different address, or the display name names a watchlist
   brand from another domain.
-- **`UrlFinding`:** `defanged_url`, `visible_text`, `text_href_mismatch`, `shortener`,
-  `free_hosting`, `intel` (list of `IntelResult`: `source`, `checked_at` in UTC, `result`; task 10
-  sets the source names).
+- **`UrlFinding`:** `defanged_url`, `visible_text` (the text of the `<a>`, or an `<area>`'s
+  `alt`, cut to 200 characters, then defanged), `text_href_mismatch`, `shortener`, `free_hosting`,
+  `intel` (list of `IntelResult`: `source`, `checked_at` in UTC, `result`; task 10 sets the source
+  names). Built by `src/litir/urls.py` (task 8, D-142), one per distinct URL, at most 200:
+  - Links come from `<a>` and `<area>` `href`, `<form>` `action` and `<meta>` refresh, made
+    absolute against `<base href>`, and from text (in plain-text parts and in HTML outside
+    `<a>`): `http`, `https` and `ftp` URLs, `www.` names and bare names that end in a public
+    suffix. The HTML parser is Lexbor (`selectolax`), which follows the WHATWG standard.
+  - The host is read as a browser reads it: tabs and line breaks dropped, a backslash is a slash,
+    the user name before an `@` skipped, percent escapes and IDNA undone. A Microsoft Safe Links
+    wrapper is removed, so the finding is the link inside it.
+  - `text_href_mismatch`: the visible text names a domain of another organisation (public suffix
+    list) than the link's host. Click-tracking redirects in real marketing mail also do this.
+  - `shortener` and `free_hosting`: the host, or a domain it is under, is in Sublime Security's
+    `url_shorteners`, `free_file_hosts` or `free_subdomain_hosts` list. On a subdomain host the
+    bare name and `www.` are the provider's own site and do not count.
 - **`AttachmentFinding`:** `filename` (as sent, including any right-to-left override characters,
   shown escaped), `sha256`, `declared_type`, `real_type`, `type_mismatch`, `macros`, `yara_hits`,
   `extracted_text_chars` (the text itself is not stored in the verdict).
@@ -51,8 +64,12 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 
 ## Defanged fields
 
-`UrlFinding.defanged_url`, `Ioc.value`, and the sender's `from_address`, `reply_to`,
-`return_path` and `lookalike_of` refuse a value that has, outside brackets:
+Every field whose text comes from the email is typed `Defanged` (D-137, D-142):
+`UrlFinding.defanged_url` and `visible_text`, `Ioc.value`, `header_message_id`, the sender's
+`from_address`, `display_name`, `reply_to`, `return_path`, `mismatches` and `lookalike_of`, each
+authentication `detail` and `receiver_header`, and `AttachmentFinding.filename`. Free text is
+defanged in full, so a sentence keeps its words and every dot is in brackets ("Dr[.] Smith"). Each
+of these fields refuses a value that has, outside brackets:
 
 - `://`, a dot or an `@`. The dots include the three that IDNA also treats as dots (`。`, `．`,
   `｡`).
@@ -65,9 +82,9 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 A refused value is never quoted in the error (D-137). Nor is the name of an unknown field, which
 the error shows as `<unknown field>`.
 
-Free-text fields can still carry a domain: `display_name`, `visible_text`, `header_message_id`,
-`mismatches` and `filename`. Task 8 decides how those are defanged. The authentication `detail`
-strings and `receiver_header` are already defanged (task 6).
+Not typed `Defanged` yet: `declared_type` and `real_type` of an attachment (task 9: a declared
+type is attacker text too) and `IntelResult.result` (task 10). The rule fields come from the
+files in `rules/`, not from the email.
 
 ## Rules
 
@@ -79,7 +96,7 @@ in `src/litir/rules.py` (D-138).
 A condition is a leaf or a group. A leaf is `field`, `op` and `value`: the field must be in
 `src/litir/signals.py` and the operator one of `equals`, `in`, `contains`, `starts_with`,
 `ends_with` and `exists`, and `gt` and `lt` for integer fields (`sender.domain_age_days`).
-Boolean fields (`sender.reply_to_differs`, say) take `equals: true`. A group is `all`, `any` (each a list of conditions) or `not`
+Boolean fields (`sender.reply_to_differs`, `urls.shortener`, say) take `equals: true`. A group is `all`, `any` (each a list of conditions) or `not`
 (one condition). There is no regex operator.
 
 `rules/watchlist.yml` is not a rule: it lists the brands the sender checks protect, each with a
