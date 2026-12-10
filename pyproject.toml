@@ -10,7 +10,11 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "dkimpy>=1.1.8",
+    "dnspython>=2.9.2",
+    "publicsuffixlist>=1.1.2.20261209",
     "pydantic>=2.14.4",
+    "pyspf>=2.0.14",
     "pyyaml>=6.0.4",
 ]
 
@@ -23,6 +27,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "authres>=1.2.0",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
