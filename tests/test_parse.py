@@ -154,7 +154,7 @@ def test_codec_that_is_not_a_text_encoding_is_not_fatal():
 
 
 def test_attached_email_is_an_attachment_and_is_still_read():
-    inner = b"From: <<bad@@x\r\nSubject: inner\r\n\r\ninner body\r\n"
+    inner = b"From: <<bad@@example.invalid\r\nSubject: inner\r\n\r\ninner body\r\n"
     raw = (
         HEAD + b'Content-Type: multipart/mixed; boundary="B"\r\n\r\n'
         b"--B\r\nContent-Type: text/plain\r\n\r\nsee attached\r\n"
