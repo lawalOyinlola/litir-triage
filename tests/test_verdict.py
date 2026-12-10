@@ -233,3 +233,39 @@ def test_defang_output_passes_the_check_for_ipv6():
 
     for value in ("2001:db8::1", "::ffff:192.0.2.1", "from 2001:db8:5::5 via mx"):
         Ioc(kind="ip", value=defang(value), source_field="received[0]")
+
+
+def test_an_address_behind_a_dot_is_defanged_and_passes_every_guard():
+    # "x.::1": the dot hides the address from the first pass; its "[.]" marker exposes it.
+    from litir.defang import defang
+    from litir.parse import parse
+    from litir.sender import sender_signals
+    from litir.verdict import AuthCheck, AuthResults
+
+    raw = b'From: "x.::1 and a.2001:db8::1" <a@example.com>\r\nSubject: t\r\n\r\nhi\r\n'
+    signals = sender_signals(parse(raw), ())
+    assert signals.display_name == "x[.][:][:]1 and a[.]2001[:]db8[:][:]1"
+    check = AuthCheck(result="none", detail=defang("x.::1"))
+    AuthResults(spf=check, dkim=check, dmarc=check, arc=check, receiver_header=defang("mx.::1"))
+
+
+def test_defang_takes_linear_time_on_many_addresses():
+    import time
+
+    from litir.defang import defang
+
+    start = time.monotonic()
+    defang(":: " * 300_000)
+    assert time.monotonic() - start < 3  # the old suffix copies took minutes at this length
+
+
+def test_defang_output_always_passes_the_check():
+    import random
+
+    from litir.defang import defang
+    from litir.verdict import _check_defanged
+
+    rng = random.Random(7)
+    for _ in range(20_000):
+        value = "".join(rng.choice(".:@/af01[]hpts xX。") for _ in range(rng.randint(1, 14)))
+        _check_defanged(defang(value))
