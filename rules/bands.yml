@@ -1,0 +1,5 @@
+# The score where each label starts (D-138). The score is the sum of the fired rules' weights,
+# capped at 100.
+clean: 0
+suspicious: 30
+phishing: 70

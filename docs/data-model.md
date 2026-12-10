@@ -5,7 +5,8 @@ and the demo read those files. One organisation only (programme non-goal 8), so 
 
 ## Verdict
 
-One per message.
+One per message. The models are in `src/litir/verdict.py`: strict types, unknown fields
+rejected, and no change after a verdict is built (D-137). Lists are stored as tuples.
 
 | Field | Type | Notes |
 | --- | --- | --- |
@@ -14,7 +15,7 @@ One per message.
 | `analysed_at` | UTC timestamp | |
 | `engine_version` | string | Ties the verdict to the rules that produced it |
 | `score` | integer, 0 to 100 | Sum of the fired rules' weights, capped |
-| `label` | `phishing`, `suspicious`, `clean` | From fixed score bands; the bands are in `rules/` |
+| `label` | `phishing`, `suspicious`, `clean` | From fixed score bands in `rules/bands.yml` |
 | `rules_fired` | list of `RuleHit` | Empty for a clean message |
 | `auth` | `AuthResults` | |
 | `sender` | `SenderSignals` | |
@@ -25,22 +26,44 @@ One per message.
 ## Parts
 
 - **`RuleHit`:** `rule_id`, `name`, `weight`, `reason` (one sentence that names the evidence),
-  `attack_technique` (`T1566.001` or `T1566.002`).
-- **`AuthResults`:** `spf`, `dkim`, `dmarc`, `arc`, each `pass`, `fail`, `none` or `error` with a
-  detail string; plus `receiver_header`, the receiving server's own `Authentication-Results`, kept
+  `attack_technique` (`T1566.001` by attachment, `T1566.002` by link, or the parent `T1566` for a
+  rule that reads only the sender, D-138).
+- **`AuthResults`:** `spf`, `dkim`, `dmarc`, `arc`, each an `AuthCheck`: `result` (`pass`,
+  `fail`, `none` or `error`) and a `detail` string; plus `receiver_header`, the receiving server's own `Authentication-Results`, kept
   separately because the two can disagree.
 - **`SenderSignals`:** `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches`
   (list), `lookalike_of` (a watchlist domain or null), `domain_age_days` (null when RDAP has no
   answer).
 - **`UrlFinding`:** `defanged_url`, `visible_text`, `text_href_mismatch`, `shortener`,
-  `free_hosting`, `intel` (list of lookup results with source and date).
+  `free_hosting`, `intel` (list of `IntelResult`: `source`, `checked_at` in UTC, `result`; task 10
+  sets the source names).
 - **`AttachmentFinding`:** `filename` (as sent, including any right-to-left override characters,
   shown escaped), `sha256`, `declared_type`, `real_type`, `type_mismatch`, `macros`, `yara_hits`,
   `extracted_text_chars` (the text itself is not stored in the verdict).
 - **`Ioc`:** `kind` (`url`, `domain`, `ip`, `sha256`, `email`), `value` (defanged), `source_field`.
 
+## Defanged fields
+
+`UrlFinding.defanged_url`, `Ioc.value`, and the sender's `from_address`, `reply_to`,
+`return_path` and `lookalike_of` refuse a value with a scheme (`://`), a dot or an `@` outside
+brackets. The dots include the three that IDNA also treats as dots (`。`, `．`, `｡`). A refused
+value is never quoted in the error (D-137).
+
+Free-text fields can still carry a domain: `display_name`, `visible_text`, `header_message_id`,
+`receiver_header`, each `detail`, `mismatches` and `filename`. Task 8 decides how those are
+defanged.
+
 ## Rules
 
-`rules/*.yml`, one rule per file: `id`, `name`, `description`, `weight`, `attack_technique`, the
-condition, and the test emails that must fire it and must not fire it. The condition format is
-settled in the rules task, before the second rule exists.
+`rules/*.yml`, one rule per file, named after its `id`: `id`, `name`, `description`, `reason`,
+`weight` (1 to 100), `attack_technique`, the condition (`when`), and the test emails that must fire
+it (`tests.fires`) and must not (`tests.quiet`), all inside `corpus/`. The loader and the format are
+in `src/litir/rules.py` (D-138).
+
+A condition is a leaf or a group. A leaf is `field`, `op` and `value`: the field must be in
+`src/litir/signals.py` and the operator one of `equals`, `in`, `contains`, `starts_with`,
+`ends_with`, `exists`, `gt` and `lt`. A group is `all`, `any` (each a list of conditions) or `not`
+(one condition). There is no regex operator.
+
+The score is the sum of the fired weights, capped at 100. `rules/bands.yml` sets where each label
+starts: clean at 0, suspicious at 30, phishing at 70.
