@@ -155,6 +155,15 @@ def test_the_verdict_section_is_defanged():
     )
 
 
+def test_free_text_in_the_sender_section_is_defanged():
+    # Task 8 (D-142): a display name can carry a domain, and so can a brand name in a mismatch.
+    brands = (Brand(name="Shop.example", domains=["shop.example"]),)
+    raw = email('From: "Shop.example at www.shop.example" <a@example.net>\n')
+    signals = sender_signals(parse(raw), brands)
+    assert signals.display_name == "Shop[.]example at www[.]shop[.]example"
+    assert signals.mismatches == ("the display name names Shop[.]example, not its domain",)
+
+
 @pytest.mark.parametrize(
     "text",
     [
