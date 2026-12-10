@@ -17,8 +17,10 @@ choice; the agent explains the options and logs the decision.
    25 MB, 10 nested levels and 200 parts. Checked: 14 tests pass, including all 6 sublime
    emails, a malformed `From` kept as a defect, each limit, and all 500 Phishing Pot emails
    parsed without a crash (200 of 506 corpus emails carry at least one defect).
-4. [ ] **Verdict models.** Pydantic models from `docs/data-model.md`. Check: a test round-trips one
-   verdict through JSON.
+4. [x] **Verdict models.** Done 2026-12-10 (D-137): `src/litir/verdict.py`, Pydantic 2.14.4,
+   strict, unknown fields rejected, frozen, address fields defanged. Checked: a full verdict
+   round-trips through JSON; 17 model tests pass, and switching off any one guard fails at least
+   one of them.
 5. [ ] **Rules format.** Settle the YAML condition format and write the rule loader and the first
    rule. Check: a rule test fires on its positive email and stays quiet on its negative one.
 6. [ ] **Authentication.** SPF, DKIM, DMARC and ARC, plus the receiver's own header. Check: a test
@@ -26,7 +28,7 @@ choice; the agent explains the options and logs the decision.
 7. [ ] **Sender signals.** From, Reply-To and Return-Path mismatches, display-name impersonation,
    lookalike domains, domain age. Check: `paypa1.com` and a punycode homoglyph are both caught.
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
-   hosting, defang everywhere. Check: no output path prints an un-defanged URL.
+   hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
    YARA, PDF text. Check: a `.pdf.exe` and a macro document are both flagged.
 10. [ ] **Threat intel.** VirusTotal and URLhaus lookups with a cache and rate limits. Check: a
