@@ -21,12 +21,16 @@ choice; the agent explains the options and logs the decision.
    strict, unknown fields rejected, frozen, address fields defanged. Checked: a full verdict
    round-trips through JSON; 17 model tests pass, and switching off any one guard fails at least
    one of them.
-5. [ ] **Rules format.** Settle the YAML condition format and write the rule loader and the first
-   rule. Check: a rule test fires on its positive email and stays quiet on its negative one.
+5. [x] **Rules format.** Done 2026-12-10 (D-138): field and operator leaves under `all`, `any` and
+   `not`, read with `yaml.safe_load`; bands in `rules/bands.yml`; first rule
+   `sender-punycode-domain`. Checked: it fires on `punycode_robinhood` and stays quiet on
+   `fedex_brand_impersonation`; a bad rule (unknown field or key, regex, path outside `corpus/`,
+   a Python tag) is refused when it loads.
 6. [ ] **Authentication.** SPF, DKIM, DMARC and ARC, plus the receiver's own header. Check: a test
    email whose body was changed after signing fails DKIM.
 7. [ ] **Sender signals.** From, Reply-To and Return-Path mismatches, display-name impersonation,
-   lookalike domains, domain age. Check: `paypa1.com` and a punycode homoglyph are both caught.
+   lookalike domains, domain age. Raw 8-bit headers reach the signals as surrogate escapes; `signals.py` decodes
+   them for the From domain, and every new header field must do the same. Check: `paypa1.com` and a punycode homoglyph are both caught.
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
    hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
