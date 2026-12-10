@@ -171,14 +171,16 @@ class UrlFinding(_Model):
 
 
 class AttachmentFinding(_Model):
-    filename: Defanged | None  # as sent, defanged; escaping right-to-left overrides is task 9
+    filename: Defanged | None  # direction controls written out ("<U+202E>"), then defanged
     sha256: Sha256
-    declared_type: str | None
-    real_type: str | None
+    declared_type: Defanged | None  # the sender's Content-Type, so attacker text (D-143)
+    real_type: str | None  # from the bytes, such as "executable (.exe)"
     type_mismatch: bool
     macros: bool
     yara_hits: tuple[str, ...]
     extracted_text_chars: Count  # the text itself stays out of the verdict
+    archive_entries: tuple[Defanged, ...]  # names inside a ZIP, one level, at most 50
+    encrypted_archive: bool
 
 
 class Ioc(_Model):
