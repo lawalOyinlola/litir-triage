@@ -5,8 +5,8 @@ The format is decided in D-138:
 - A condition is a leaf (`field`, `op`, `value`) or `all`, `any` or `not` around other conditions.
 - `field` must be in `signals.FIELDS` and `op` must be in `OPS`. There is no regex operator: a
   crafted email could make a bad pattern run for minutes (ReDoS).
-- Rule files are read with `yaml.safe_load` only. The full loader can build any Python object
-  from a tagged file, so a rule file could run code.
+- Rule files are read with a SafeLoader only, which also refuses a repeated key. The full loader
+  can build any Python object from a tagged file, so a rule file could run code.
 - Weights are 1 to 100. The score is their sum, capped at 100, and `rules/bands.yml` turns it into
   a label.
 
@@ -122,9 +122,28 @@ class Bands(_Strict):
         return self
 
 
+class _SafeUniqueLoader(yaml.SafeLoader):
+    """SafeLoader that also refuses a repeated key.
+
+    Plain safe_load keeps the last of two `weight:` lines without a word, so a reviewer can read
+    one value while the engine uses another. Being a SafeLoader, it still refuses Python tags.
+    """
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"duplicate key {key!r}", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def _read(path: Path) -> object:
     with path.open(encoding="utf-8") as handle:
-        return yaml.safe_load(handle)  # never yaml.load: see the module docstring
+        return yaml.load(handle, Loader=_SafeUniqueLoader)  # a SafeLoader, never the full loader
 
 
 def load_rules(folder: Path) -> tuple[Rule, ...]:
