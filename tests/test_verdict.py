@@ -15,7 +15,7 @@ def full_verdict() -> dict:
     check = {"result": "pass", "detail": "example[.]com"}
     return {
         "message_id": HASH,
-        "header_message_id": "<1@example.com>",
+        "header_message_id": "<1[@]example[.]com>",
         "analysed_at": "2026-12-10T09:30:00Z",
         "engine_version": "0.1.0",
         "score": 85,
@@ -59,7 +59,7 @@ def full_verdict() -> dict:
         ],
         "attachments": [
             {
-                "filename": "invoice.pdf.exe",
+                "filename": "invoice[.]pdf[.]exe",
                 "sha256": "b" * 64,
                 "declared_type": "application/pdf",
                 "real_type": "application/x-dosexec",
@@ -150,6 +150,24 @@ def test_live_values_are_rejected_without_being_printed(value):
     assert value not in str(caught.value)
     assert "not defanged" in str(caught.value)
 
+
+
+# Task 8 (D-142): free text taken from the email is checked too, not only the URL fields.
+@pytest.mark.parametrize(
+    "path",
+    [
+        ["header_message_id"],
+        ["auth", "dkim", "detail"],
+        ["auth", "receiver_header"],
+        ["sender", "display_name"],
+        ["sender", "mismatches", 0],
+        ["urls", 0, "visible_text"],
+        ["attachments", 0, "filename"],
+    ],
+)
+def test_free_text_with_a_live_link_is_rejected(path):
+    with pytest.raises(ValidationError, match="not defanged"):
+        Verdict.model_validate_json(with_change(path, "Pay at example.com"))
 
 
 def test_defanged_ipv6_url_is_accepted():
