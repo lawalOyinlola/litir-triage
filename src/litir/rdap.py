@@ -33,6 +33,10 @@ from litir.domains import organisational_domain
 
 RDAP_TIMEOUT = 5.0  # seconds for the whole exchange
 MAX_RESPONSE = 1_000_000  # bytes; a domain record is a few kilobytes
+MAX_WORKERS = 4  # lookups in flight at once, late ones included
+# A worker that missed its deadline keeps running until its socket times out. Over a folder of
+# emails those could pile up, so a lookup that finds every slot taken gives None at once.
+_SLOTS = threading.BoundedSemaphore(MAX_WORKERS)
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _DOMAIN = re.compile(rf"(?=.{{1,253}}$)(?:{_LABEL}\.)+{_LABEL}")
 
@@ -87,14 +91,26 @@ class LiveRdap:
         url = self.url(domain)
         if url is None:
             return None
+        if not _SLOTS.acquire(blocking=False):  # never wait: the caller's deadline still holds
+            return None
         deadline = time.monotonic() + self._timeout
         result: list[bytes] = []
-        worker = threading.Thread(target=self._fetch, args=(url, deadline, result), daemon=True)
-        worker.start()
+        worker = threading.Thread(target=self._run, args=(url, deadline, result), daemon=True)
+        try:
+            worker.start()
+        except RuntimeError:  # no thread could be started
+            _SLOTS.release()
+            return None
         worker.join(max(0.0, deadline - time.monotonic()))
         if worker.is_alive() or not result or time.monotonic() > deadline:
             return None
         return registration_date(result[0])
+
+    def _run(self, url: str, deadline: float, result: list[bytes]) -> None:
+        try:
+            self._fetch(url, deadline, result)
+        finally:
+            _SLOTS.release()  # when the worker ends, on time or late
 
     def _fetch(self, url: str, deadline: float, result: list[bytes]) -> None:
         """Put the body in `result` if the whole exchange finishes in time; else leave it empty."""
