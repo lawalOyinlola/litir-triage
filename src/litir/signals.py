@@ -5,6 +5,7 @@ never firing. Tasks 6 to 9 add fields here. A field the email does not have is N
 """
 
 from email.utils import parseaddr
+from encodings.idna import ToASCII
 
 from litir.parse import ParsedEmail
 
@@ -32,8 +33,15 @@ def _from_domain(email: ParsedEmail) -> str | None:
     if not at or not domain:
         return None
     # A domain sent in Unicode (SMTPUTF8) is converted to punycode, so one rule catches both
-    # spellings of the same lookalike.
+    # spellings of the same lookalike. Label by label: one bad label (too long, say) must not
+    # stop the others from converting, or an attacker could add one to hide a lookalike.
+    return ".".join(_to_ascii(label) for label in domain.split("."))
+
+
+def _to_ascii(label: str) -> str:
+    if label.isascii():
+        return label
     try:
-        return domain.encode("idna").decode("ascii")
+        return ToASCII(label).decode("ascii")
     except UnicodeError:
-        return domain
+        return label
