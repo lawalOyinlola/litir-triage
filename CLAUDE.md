@@ -32,16 +32,19 @@ pyproject.toml     package `litir`, CLI `litir`
 .github/workflows/ ci.yml: tests, ruff and Gitleaks on every pull request (D-133)
 corpus/
   public/sublime/  6 sublime-rules emails, unchanged, MIT (D-131)
+  synthetic/       emails written for the rules no public sample triggers; reserved names (D-135)
   manifests/       file names and SHA-256 hashes per source, pinned commits
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
 docs/              prd.md, stack.md, data-model.md
+rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
 scripts/           fetch_corpus.py (downloads and checks the corpus)
 src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
+  data/            vendored data with its source and hash (Unicode confusables.txt)
 tasks/             todo.md (milestone tasks), security-audit.md (later)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ```
 
-Planned, created by their tasks: `rules/` (YAML rules, YARA), `corpus/benign/` (synthetic
+Planned, created by their tasks: YARA rules, `corpus/benign/` (synthetic
 legitimate emails), `corpus/private/` (gitignored, never committed), `ui/`. Keep this
 tree equal to `ls`.
 
