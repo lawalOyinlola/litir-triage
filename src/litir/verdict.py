@@ -12,7 +12,6 @@ holds a live link (D-137). Errors leave the input out of their message, because 
 the live link.
 """
 
-import re
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
@@ -26,25 +25,13 @@ from pydantic import (
     model_validator,
 )
 
-# Dots that IDNA treats as label separators: a browser or a chat app can still link
-# "evil。test", so a value with any of them is still live.
-_DOTS = (".", "。", "．", "｡")
-# A browser opens "https:host" with no slashes, and an IPv6 host has no dot to catch, so a live
-# scheme is refused on its own. "hxxps" and "hxxps[://]" do not match.
-_LIVE_SCHEME = re.compile(
-    r"(?<![a-z0-9+.-])(?:https?|ftps?|wss?|file|javascript|vbscript|data|mailto):", re.IGNORECASE
-)
+from litir.defang import DOTS, LIVE_SCHEME, URL_NOISE
 
 
 def _check_defanged(value: str) -> str:
     rest = value.replace("[.]", "").replace("[@]", "").replace("[://]", "")
-    rest = re.sub(r"[\t\n\r]", "", rest)  # a browser drops these inside a URL ("ht\ttps:")
-    if (
-        "://" in rest
-        or "@" in rest
-        or any(dot in rest for dot in _DOTS)
-        or _LIVE_SCHEME.search(rest)
-    ):
+    rest = URL_NOISE.sub("", rest)
+    if "://" in rest or "@" in rest or any(dot in rest for dot in DOTS) or LIVE_SCHEME.search(rest):
         # The message must not quote the value: it is the live link this check exists to stop.
         raise ValueError("not defanged: a scheme, a dot or an @ is not in brackets")
     return value
