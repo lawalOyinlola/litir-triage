@@ -262,3 +262,21 @@ def test_yaml_merge_keys_still_load():
         Loader=_SafeUniqueLoader,
     )
     assert loaded["rule"] == {"weight": 10, "name": "y"}  # an own key overrides a merged one
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "rule:\n  <<: {weight: 10, weight: 90}\n  name: y\n",  # inside an inline operand
+        "rule:\n  <<: [{name: x}, {weight: 10, weight: 90}]\n",  # inside one of a list of operands
+        "rule:\n  <<: {<<: {weight: 10, weight: 90}}\n",  # inside a nested merge
+    ],
+)
+def test_a_key_repeated_inside_a_merged_mapping_is_refused(text):
+    with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key 'weight'"):
+        yaml.load(text, Loader=_SafeUniqueLoader)
+
+
+def test_a_list_of_merges_still_loads():
+    loaded = yaml.load("rule:\n  <<: [{name: x}, {weight: 10}]\n  name: y\n", Loader=_SafeUniqueLoader)
+    assert loaded["rule"] == {"weight": 10, "name": "y"}
