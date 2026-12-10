@@ -296,3 +296,8 @@ def test_domains_convert_as_idna2008_first(domain, expected):
     from litir.domains import normalise_domain
 
     assert normalise_domain(domain) == expected
+
+
+def test_a_second_merge_key_is_refused():
+    with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key '<<'"):
+        yaml.load("rule:\n  <<: {name: x}\n  <<: {weight: 10}\n", Loader=_SafeUniqueLoader)
