@@ -17,6 +17,7 @@ URL_NOISE = re.compile(r"[\t\n\r]")  # a browser drops these inside a URL ("ht\t
 
 def defang(value: str) -> str:
     value = URL_NOISE.sub("", value)
+    value = re.sub(r"\[[。．｡]\]", "[.]", value)  # one marker form for every dot
     # Only bare characters: an already defanged value comes back unchanged.
     value = re.sub(r"(?<!\[)://|://(?!\])", "[://]", value)  # skip only a whole "[://]"
     value = re.sub(r"(?<!\[)@|@(?!\])", "[@]", value)  # skip only a whole "[@]"
