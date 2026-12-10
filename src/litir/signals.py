@@ -1,0 +1,39 @@
+"""Signals: the named facts that rules test (task 5, D-138).
+
+A rule names a field from `FIELDS`, so a typo in a rule fails when the rules load instead of
+never firing. Tasks 6 to 9 add fields here. A field the email does not have is None.
+"""
+
+from email.utils import parseaddr
+
+from litir.parse import ParsedEmail
+
+FIELDS: dict[str, type] = {
+    "sender.from_domain": str,  # lower case, in its ASCII (punycode) form
+}
+
+
+def extract(email: ParsedEmail) -> dict[str, object]:
+    return {"sender.from_domain": _from_domain(email)}
+
+
+def _from_domain(email: ParsedEmail) -> str | None:
+    # The first From header. Two From headers are already a parser defect; task 7 decides
+    # which one a reader sees.
+    values = email.header("From")
+    if not values:
+        return None
+    # The parser keeps raw 8-bit header bytes as surrogate escapes ("\udcc3\udca1" for "á").
+    # Turn them back into the UTF-8 they were, so the IDNA step below can read them.
+    header = values[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+    _, address = parseaddr(header)  # strict by default: a malformed address gives ""
+    _, at, domain = address.rpartition("@")
+    domain = domain.strip().rstrip(".").lower()
+    if not at or not domain:
+        return None
+    # A domain sent in Unicode (SMTPUTF8) is converted to punycode, so one rule catches both
+    # spellings of the same lookalike.
+    try:
+        return domain.encode("idna").decode("ascii")
+    except UnicodeError:
+        return domain
