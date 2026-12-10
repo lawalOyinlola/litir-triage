@@ -1,0 +1,10 @@
+Return-Path: <news@example.com>
+From: Example News <news@example.com>
+To: <reader@example.net>
+Subject: Your account needs attention
+Date: Thu, 10 Dec 2026 09:00:00 +0000
+Message-ID: <synthetic-6@example.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<p>Sign in at <a href="https://login.example.net/verify">www.example.com/account</a> today.</p>
