@@ -85,7 +85,7 @@ Boolean fields (`sender.reply_to_differs`, say) take `equals: true`. A group is 
 `rules/watchlist.yml` is not a rule: it lists the brands the sender checks protect, each with a
 `name` and every domain it sends from (`brands: [{name, domains}]`). A brand's subdomains count as
 its own. A From domain counts as a lookalike when its name, left of the public suffix, has the
-same UTS #39 skeleton as a brand domain's name (look-alike characters mapped, accents and case
+same UTS #39 skeleton as a brand domain's name (look-alike characters mapped; invisible characters, accents and case
 dropped), is one edit from it (names of five letters or more), or holds it as one
 hyphen-separated part (names of four letters or more). Names under three letters are not compared.
 
