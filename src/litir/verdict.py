@@ -7,8 +7,11 @@ trust nothing they are given. Three settings do that (D-137):
 - extra="forbid": an unknown field is an error, not something to drop without a trace.
 - frozen: a verdict cannot change after it is built. Lists are tuples for the same reason.
 
-Every URL, domain and address field uses `Defanged`, so no code path can build a verdict that
-holds a live link (D-137). Errors leave the input out of their message, because the input can be
+The guarantee covers only the fields typed `Defanged` (the URL, domain and address fields): no
+code path can build a verdict with a live link in one of them (D-137). Free-text fields are not
+checked by this model: the display name, a link's visible text, the Message-ID (kept as sent), the
+mismatch notes and attachment file names. Task 8 defangs those before they are stored. Errors
+leave the input out of their message, and the names of unknown fields too, because either can be
 the live link.
 """
 
@@ -23,10 +26,10 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
-    model_validator,
+    ValidationError,
 )
 
-from litir.defang import DOTS, LIVE_SCHEME, URL_NOISE
+from litir.defang import DOTS, LIVE_SCHEME, URL_NOISE, raw_ipv6
 
 _MARKERS = re.compile(r"\[\.\]|\[@\]|\[://\]")
 
@@ -36,9 +39,15 @@ def _check_defanged(value: str) -> str:
     # "java[.]script:" into "javascript:", a scheme that is not in the text.
     for span in _MARKERS.split(value):
         span = URL_NOISE.sub("", span)
-        if "://" in span or "@" in span or any(dot in span for dot in DOTS) or LIVE_SCHEME.search(span):
+        if (
+            "://" in span
+            or "@" in span
+            or any(dot in span for dot in DOTS)
+            or LIVE_SCHEME.search(span)
+            or raw_ipv6(span)
+        ):
             # The message must not quote the value: it is the live link this check exists to stop.
-            raise ValueError("not defanged: a scheme, a dot or an @ is not in brackets")
+            raise ValueError("not defanged: a scheme, a dot, an @ or an IPv6 colon is not in brackets")
     return value
 
 
@@ -54,22 +63,62 @@ UtcTimestamp = Annotated[AwareDatetime, AfterValidator(_check_utc)]
 Count = Annotated[int, Field(ge=0)]
 
 
-class _Model(BaseModel):
+def _withhold_unknown_names(
+    error: ValidationError, title: str, input_type: str = "python"
+) -> ValidationError:
+    """The same errors, with the name of each unknown field replaced: the name can be a live link."""
+    details = error.errors()
+    if not any(d["type"] == "extra_forbidden" for d in details):
+        return error
+    line_errors = []
+    for d in details:
+        if d["type"] == "extra_forbidden":
+            line_errors.append(
+                {"type": "extra_forbidden", "loc": (*d["loc"][:-1], "<unknown field>"), "input": None}
+            )
+        else:
+            kept = {"type": d["type"], "loc": d["loc"], "input": d["input"]}
+            line_errors.append({**kept, "ctx": d["ctx"]} if "ctx" in d else kept)
+    return ValidationError.from_exception_data(title, line_errors, input_type, hide_input=True)
+
+
+def _validate(cls: type, input_type: str, method, *args, **kwargs):
+    try:
+        return method(*args, **kwargs)
+    except ValidationError as error:
+        withheld = _withhold_unknown_names(error, cls.__name__, input_type)
+    raise withheld  # outside the except block, so the original error is not kept as its context
+
+
+class _Withholding(type(BaseModel)):
+    """Catches the errors of `Model(...)`. A metaclass, because a model with its own __init__
+    makes pydantic validate nested JSON in Python mode, where a JSON list is not a tuple."""
+
+    def __call__(cls, *args, **kwargs):
+        return _validate(cls, "python", super().__call__, *args, **kwargs)
+
+
+class _Model(BaseModel, metaclass=_Withholding):
     model_config = ConfigDict(
         strict=True,
-        # Unknown fields are refused by the check below, not by extra="forbid": that error names
-        # the unknown key, and the key can be a live link. The schema still says "no extras".
-        extra="allow",
-        json_schema_extra={"additionalProperties": False},
+        extra="forbid",  # so a built model has no extras dict that code could change
         frozen=True,
         hide_input_in_errors=True,  # a ValidationError never prints the rejected value
     )
 
-    @model_validator(mode="after")
-    def _no_unknown_fields(self) -> "_Model":
-        if self.model_extra:
-            raise ValueError(f"{len(self.model_extra)} unknown field(s); names withheld")
-        return self
+    # pydantic's "extra_forbidden" error names the unknown key, and the key can be a live link.
+    # Every way in renames it. A nested model is validated by its parent's call, so it is covered.
+    @classmethod
+    def model_validate(cls, *args, **kwargs):
+        return _validate(cls, "python", super().model_validate, *args, **kwargs)
+
+    @classmethod
+    def model_validate_json(cls, *args, **kwargs):
+        return _validate(cls, "json", super().model_validate_json, *args, **kwargs)
+
+    @classmethod
+    def model_validate_strings(cls, *args, **kwargs):
+        return _validate(cls, "python", super().model_validate_strings, *args, **kwargs)
 
 
 class RuleHit(_Model):
