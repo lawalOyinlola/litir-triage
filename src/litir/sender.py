@@ -12,6 +12,7 @@ domain each one sends from.
 - Mismatches: the Reply-To or Return-Path organisational domain is not the From one.
 """
 
+import itertools
 import re
 import unicodedata
 from email.header import decode_header as decode_words
@@ -39,10 +40,20 @@ from litir.verdict import SenderSignals
 MIN_LENGTH = 3  # a one- or two-letter name ("x" of x.com) matches too much to compare at all
 MIN_EDIT_LENGTH = 5  # one edit away from a shorter name hits too many real words
 MIN_TOKEN_LENGTH = 4  # a brand as one hyphenated part: "fedex" yes, "x" no
-# An addr-spec inside a display name: "ceo@example.com" <x@example.org>.
 # RFC 2047 encoded words, and runs of them: only whitespace between two words, which decoding drops.
 _ENCODED_RUN = re.compile(r"=\?[^?\s]+\?[bBqQ]\?[^?\s]*\?=(?:\s+=\?[^?\s]+\?[bBqQ]\?[^?\s]*\?=)*")
-_ADDRESS = re.compile(r"[^\s<>()\[\]\"',;:@]+@[^\s<>()\[\]\"',;:@]+\.[^\s<>()\[\]\"',;:@]+")
+# An addr-spec inside a display name: "ceo@example.com" <x@example.org>. The name is cut into
+# tokens at these separators first, and each candidate is checked whole: a search over the full
+# name retried from every character, which took quadratic time on a long name without an "@".
+_SEPARATORS = re.compile(r"[\s<>()\[\]\"',;:]+")
+_ADDRESS = re.compile(r"[^@]+@[^@]+\.[^@]+")
+# Default_Ignorable_Code_Point (Unicode 18.0, DerivedCoreProperties.txt): invisible characters
+# such as a zero-width space. Python's re has no Unicode property classes, so the ranges are here.
+_IGNORABLE = re.compile(
+    "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
+    "\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3"
+    "\U0001d173-\U0001d17a\U000e0000-\U000e0fff]"
+)
 
 
 class Brand(BaseModel):
@@ -101,7 +112,8 @@ def skeleton(text: str) -> str:
 
 def _skeleton_pass(text: str) -> str:
     table = _confusables()
-    text = unicodedata.normalize("NFD", text)
+    # Invisible characters go before the lookup: "Pay\u200bPal" must read as "PayPal".
+    text = _IGNORABLE.sub("", unicodedata.normalize("NFD", text))
     text = unicodedata.normalize("NFD", "".join(table.get(c, c) for c in text))
     return "".join(c for c in text if not unicodedata.combining(c)).casefold()
 
@@ -153,6 +165,18 @@ def _forms(text: str) -> set[str]:
     """The skeleton as written and in lower case, words only. A skeleton keeps some case: a
     capital I looks like l, so "PayPaI" needs the first form and "MICROSOFT" the second."""
     return {" ".join(re.findall(r"\w+", skeleton(t))) for t in (text, text.casefold())}
+
+
+def _addresses_in(text: str) -> list[str]:
+    """Each address written in `text`, found in one pass over its tokens."""
+    found = []
+    for token in _SEPARATORS.split(text):
+        parts = token.split("@")
+        # "a@b@c.d" holds "b@c.d", so pair each "@" with the parts on both sides.
+        for left, right in itertools.pairwise(parts):
+            if _ADDRESS.fullmatch(f"{left}@{right}"):
+                found.append(f"{left}@{right}")
+    return found
 
 
 def _comparable(address: str) -> str:
@@ -229,7 +253,7 @@ def check(email: ParsedEmail, watchlist: tuple[Brand, ...]) -> dict[str, object]
     from_domain = _domain_of(address)
     reply_to = [a for _, a in _read(email, "Reply-To")]
     return_path = _return_path(email)
-    in_name = [_comparable(a) for a in _ADDRESS.findall(display_name)]
+    in_name = [_comparable(a) for a in _addresses_in(display_name)]
     return {
         "address": address or None,
         "display_name": display_name or None,
