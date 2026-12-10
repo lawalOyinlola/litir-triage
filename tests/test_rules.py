@@ -6,7 +6,15 @@ from pydantic import ValidationError
 
 from litir.defang import defang
 from litir.parse import parse
-from litir.rules import Bands, Rule, evaluate, load_bands, load_rules, score
+from litir.rules import (
+    Bands,
+    Rule,
+    _SafeUniqueLoader,
+    evaluate,
+    load_bands,
+    load_rules,
+    score,
+)
 from litir.signals import extract
 from litir.verdict import Ioc
 
@@ -209,6 +217,7 @@ def test_bad_bands_are_refused(bands):
      ("hxxps[://]a[.]example[.]test", "hxxps[://]a[.]example[.]test"),
      ("a[.b@]c.example.test", "a[[.]b[@]]c[.]example[.]test"),  # half brackets are not defanged
      ("a[://b.example.test", "a[[://]b[.]example[.]test"),
+     ("a[。]example[．]test[｡]x", "a[.]example[.]test[.]x"),
      ("hxxps[://]a[.]test/?u=hxxp[://]b", "hxxps[://]a[.]test/?u=hxxp[://]b")],
 )
 def test_defang_output_passes_the_verdict_check(value, expected):
@@ -245,3 +254,11 @@ def test_a_huge_unicode_label_is_not_sent_to_idna():
         start = time.monotonic()
         extract(parse(raw))
         assert time.monotonic() - start < 2, size
+
+
+def test_yaml_merge_keys_still_load():
+    loaded = yaml.load(
+        "base: &b {weight: 10, name: x}\nrule:\n  <<: *b\n  name: y\n",
+        Loader=_SafeUniqueLoader,
+    )
+    assert loaded["rule"] == {"weight": 10, "name": "y"}  # an own key overrides a merged one
