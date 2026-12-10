@@ -35,15 +35,18 @@ def test_only_https_servers_are_used():
 
 @pytest.mark.parametrize(
     "domain",
-    ["a/../b.com", "b.com/x", "b.com?x=1", "b.com#x", "-b.com", "b..com", "B.com", "b.com.", "",
-     "b.notatld", "bа.com", "a" * 64 + ".com", ("a" * 63 + ".") * 4 + "com"],
+    # Reserved names only (D-135): under example.com, or .invalid, which no registry serves.
+    ["a/../example.com", "example.com/x", "example.com?x=1", "example.com#x", "-a.example.com",
+     "a..example.com", "A.example.com", "example.com.", "", "example.invalid",
+     "\u0430.example.com", "a" * 64 + ".example.com", ("a" * 63 + ".") * 4 + "example.com"],
 )
 def test_a_domain_that_could_change_the_url_is_never_asked_about(domain):
     assert LiveRdap().url(domain) is None
 
 
 def test_the_url_names_only_the_domain():
-    assert LiveRdap().url("xn--exmple-qta.com").endswith("/domain/xn--exmple-qta.com")
+    url = LiveRdap().url("xn--exmple-qta.example.com")
+    assert url.endswith("/domain/xn--exmple-qta.example.com")
 
 
 @pytest.mark.parametrize(
@@ -58,6 +61,9 @@ def test_the_url_names_only_the_domain():
         (b"[]", None),
         (b"not json", None),
         (b"[" * 100_000 + b"]" * 100_000, None),  # nested too deep
+        # Valid ISO, but before year 1 once moved to UTC: OverflowError, not a crash.
+        (b'{"events": [{"eventAction": "registration", "eventDate": "0001-01-01T00:00:00+01:00"}]}',
+         None),
     ],
 )
 def test_registration_date_reads_only_a_well_formed_record(body, expected):
@@ -88,6 +94,16 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(302)
             self.send_header("Location", "/followed")  # back to this server, which would answer
             self.end_headers()
+            return
+        if Handler.mode == "bad-status":
+            self.wfile.write(b"NOT-HTTP garbage\r\n\r\n")
+            return
+        if Handler.mode == "slow-headers":
+            # A byte of the status line every 0.1 s: no single read waits long enough to time out.
+            for byte in b"HTTP/1.1 200 OK\r\n":
+                self.wfile.write(bytes([byte]))
+                self.wfile.flush()
+                time.sleep(0.1)
             return
         if Handler.mode == "error":
             self.send_response(404)
@@ -128,7 +144,7 @@ def test_a_live_answer_is_read(local):
     assert local.paths == ["/domain/new-domain.test"]
 
 
-@pytest.mark.parametrize("mode", ["redirect", "error", "big"])
+@pytest.mark.parametrize("mode", ["redirect", "error", "big", "bad-status"])
 def test_a_redirect_an_error_or_a_huge_body_gives_none(local, mode):
     local.mode = mode
     assert LiveRdap().registered("new-domain.test") is None
@@ -140,3 +156,18 @@ def test_a_server_that_drips_bytes_hits_the_deadline(local):
     start = time.monotonic()
     assert LiveRdap(timeout=0.5).registered("new-domain.test") is None
     assert time.monotonic() - start < 1.5
+
+
+def test_slow_headers_hit_the_same_deadline(local):
+    local.mode = "slow-headers"
+    start = time.monotonic()
+    assert LiveRdap(timeout=0.3).registered("new-domain.test") is None
+    assert time.monotonic() - start < 0.8  # the caller does not wait for the worker (1.7 s)
+
+
+def test_a_malformed_status_line_is_handled_in_the_worker(local):
+    local.mode = "bad-status"
+    result: list[bytes] = []
+    client = LiveRdap()
+    client._fetch(client.url("new-domain.test"), time.monotonic() + 5, result)
+    assert result == []  # no exception escaped, and nothing was kept
