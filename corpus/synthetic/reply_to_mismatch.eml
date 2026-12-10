@@ -1,0 +1,11 @@
+Return-Path: <billing@example.com>
+From: Billing <billing@example.com>
+Reply-To: <billing@example.org>
+To: <accounts@example.net>
+Subject: Invoice 42 is overdue
+Date: Thu, 10 Dec 2026 09:00:00 +0000
+Message-ID: <synthetic-1@example.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Please reply with the payment date for invoice 42.
