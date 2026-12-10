@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from pydantic import ValidationError
 
 from litir.defang import defang
 from litir.parse import parse
+from litir.rdap import FixedRdap, domain_age_days
 from litir.rules import (
     Bands,
     Rule,
@@ -26,8 +28,18 @@ WATCHLIST = load_watchlist(ROOT / "rules" / "watchlist.yml")
 HEAD = b"Subject: t\r\nMIME-Version: 1.0\r\n"
 
 
+# Rule tests never make a live lookup: RDAP answers are fixed, and "now" is the test date.
+NOW = datetime(2026, 12, 10, tzinfo=UTC)
+RDAP = FixedRdap({
+    "new-domain.test": datetime(2026, 12, 1, tzinfo=UTC),
+    "example.com": datetime(1995, 8, 14, tzinfo=UTC),
+})
+
+
 def fired(path: str) -> set[str]:
-    signals = extract(parse((ROOT / path).read_bytes()), watchlist=WATCHLIST)
+    email = parse((ROOT / path).read_bytes())
+    age = domain_age_days(extract(email)["sender.from_domain"], RDAP, NOW)
+    signals = extract(email, watchlist=WATCHLIST, domain_age_days=age)
     return {hit.rule_id for hit in evaluate(RULES, signals)}
 
 
