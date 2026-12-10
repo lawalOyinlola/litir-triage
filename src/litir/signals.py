@@ -17,6 +17,8 @@ FIELDS: dict[str, type] = {
     "sender.reply_to_differs": bool,
     "sender.return_path_differs": bool,
     "sender.name_address_differs": bool,
+    # Days since the From organisational domain was registered (RDAP); None when not looked up.
+    "sender.domain_age_days": int,
     # pass, fail, none or error (task 6); None when authentication was not checked.
     "auth.spf": str,
     "auth.dkim": str,
@@ -26,7 +28,10 @@ FIELDS: dict[str, type] = {
 
 
 def extract(
-    email: ParsedEmail, auth: AuthResults | None = None, watchlist: tuple[Brand, ...] = ()
+    email: ParsedEmail,
+    auth: AuthResults | None = None,
+    watchlist: tuple[Brand, ...] = (),
+    domain_age_days: int | None = None,  # from `rdap.domain_age_days`, which the CLI decides on
 ) -> dict[str, object]:
     sender = check(email, watchlist)
     return {
@@ -36,6 +41,7 @@ def extract(
         "sender.reply_to_differs": sender["reply_to_differs"],
         "sender.return_path_differs": sender["return_path_differs"],
         "sender.name_address_differs": sender["name_address_differs"],
+        "sender.domain_age_days": domain_age_days,
         "auth.spf": auth.spf.result if auth else None,
         "auth.dkim": auth.dkim.result if auth else None,
         "auth.dmarc": auth.dmarc.result if auth else None,
