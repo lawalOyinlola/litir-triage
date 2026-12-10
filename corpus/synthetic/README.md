@@ -11,3 +11,5 @@ person or host. MIT, like the rest of this repository.
 | `return_path_mismatch.eml` | Return-Path on another organisation's domain |
 | `address_in_display_name.eml` | A display name that holds a different address |
 | `new_domain.eml` | A From domain registered nine days before the test date (the rule tests give fixed RDAP answers) |
+| `link_text_mismatch.eml` | A link whose text names one organisation's domain and goes to another's |
+| `link_text_matches.eml` | A link whose text names the same organisation it goes to: not a mismatch |
