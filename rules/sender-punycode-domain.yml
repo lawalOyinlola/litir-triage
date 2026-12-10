@@ -8,10 +8,15 @@ reason: The sender's domain is written in punycode, which can hide a look-alike 
 weight: 30
 attack_technique: T1566
 when:
-  all:
+  # "xn--" only where a label starts: at the beginning or right after a dot. Inside a label
+  # ("abxn--c") it is an ordinary name.
+  any:
+    - field: sender.from_domain
+      op: starts_with
+      value: "xn--"
     - field: sender.from_domain
       op: contains
-      value: "xn--"
+      value: ".xn--"
 tests:
   fires:
     - corpus/public/sublime/punycode_robinhood.eml
