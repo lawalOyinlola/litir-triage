@@ -33,11 +33,10 @@ import dkim
 import dns.exception
 import dns.resolver
 import spf
-from publicsuffixlist import PublicSuffixList
 
 from litir.defang import defang
+from litir.domains import decode_header, normalise_domain, organisational_domain
 from litir.parse import ParsedEmail
-from litir.signals import decode_header, normalise_domain
 from litir.verdict import AuthCheck, AuthResults
 
 DNS_TIMEOUT = 3.0  # seconds per lookup
@@ -46,7 +45,6 @@ SPF_TOTAL_TIME = 10  # seconds for the whole SPF check (RFC 7208 4.6.4 suggests 
 # are. Real mail carries one to three.
 MAX_DKIM_SIGNATURES = 10
 DKIM_TOTAL_TIME = 10.0  # seconds
-_PSL = PublicSuffixList()
 _SPF_LOCK = threading.Lock()  # pyspf reads its DNS function from a module global
 _POLICIES = ("none", "quarantine", "reject")
 _MULTIPLE = "multiple"  # more than one DMARC record: no policy, and no fallback (RFC 7489 6.6.3)
@@ -420,11 +418,6 @@ def _arc(raw: bytes, resolver: Resolver) -> AuthCheck:
 
 
 # --- DMARC -----------------------------------------------------------------------------------
-
-
-def organisational_domain(domain: str) -> str:
-    """The registered domain under the public suffix list (RFC 7489 3.2)."""
-    return _PSL.privatesuffix(domain) or domain
 
 
 def _aligned(domain: str, from_domain: str, mode: str) -> bool:

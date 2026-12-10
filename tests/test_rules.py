@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -6,26 +7,39 @@ from pydantic import ValidationError
 
 from litir.defang import defang
 from litir.parse import parse
+from litir.rdap import FixedRdap, domain_age_days
 from litir.rules import (
     Bands,
     Rule,
-    _SafeUniqueLoader,
     evaluate,
     load_bands,
     load_rules,
     score,
 )
+from litir.safeyaml import _SafeUniqueLoader
+from litir.sender import load_watchlist
 from litir.signals import extract
 from litir.verdict import Ioc
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = load_rules(ROOT / "rules")
 BANDS = load_bands(ROOT / "rules")
+WATCHLIST = load_watchlist(ROOT / "rules" / "watchlist.yml")
 HEAD = b"Subject: t\r\nMIME-Version: 1.0\r\n"
 
 
+# Rule tests never make a live lookup: RDAP answers are fixed, and "now" is the test date.
+NOW = datetime(2026, 12, 10, tzinfo=UTC)
+RDAP = FixedRdap({
+    "new-domain.test": datetime(2026, 12, 1, tzinfo=UTC),
+    "example.com": datetime(1995, 8, 14, tzinfo=UTC),
+})
+
+
 def fired(path: str) -> set[str]:
-    signals = extract(parse((ROOT / path).read_bytes()))
+    email = parse((ROOT / path).read_bytes())
+    age = domain_age_days(extract(email)["sender.from_domain"], RDAP, NOW)
+    signals = extract(email, watchlist=WATCHLIST, domain_age_days=age)
     return {hit.rule_id for hit in evaluate(RULES, signals)}
 
 
@@ -280,3 +294,27 @@ def test_a_key_repeated_inside_a_merged_mapping_is_refused(text):
 def test_a_list_of_merges_still_loads():
     loaded = yaml.load("rule:\n  <<: [{name: x}, {weight: 10}]\n  name: y\n", Loader=_SafeUniqueLoader)
     assert loaded["rule"] == {"weight": 10, "name": "y"}
+
+
+@pytest.mark.parametrize(
+    "domain, expected",
+    [
+        ("faß.test", "xn--fa-hia.test"),  # IDNA2008 keeps ß; IDNA2003 would give "fass.test"
+        ("ｅｘａｍｐｌｅ.test", "example.test"),  # UTS #46 maps full-width letters
+        ("☃.test", "xn--n3h.test"),  # refused by IDNA2008, still converted by IDNA2003
+    ],
+)
+def test_domains_convert_as_idna2008_first(domain, expected):
+    from litir.domains import normalise_domain
+
+    assert normalise_domain(domain) == expected
+
+
+def test_a_second_merge_key_is_refused():
+    with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key '<<'"):
+        yaml.load("rule:\n  <<: {name: x}\n  <<: {weight: 10}\n", Loader=_SafeUniqueLoader)
+
+
+def test_an_override_inside_a_merged_mapping_is_not_a_repeat():
+    text = "a: &a {x: 1}\nb: &b {<<: *a, x: 2}\nrule: {<<: *b, y: 3}\n"
+    assert yaml.load(text, Loader=_SafeUniqueLoader) == yaml.safe_load(text)  # loads, as PyYAML does

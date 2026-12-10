@@ -37,7 +37,10 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   are defanged.
 - **`SenderSignals`:** `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches`
   (list), `lookalike_of` (a watchlist domain or null), `domain_age_days` (null when RDAP has no
-  answer).
+  answer). Built by `src/litir/sender.py` (task 7, D-141). `mismatches` holds fixed sentences:
+  the Reply-To or Return-Path domain differs from the From domain (compared by organisational
+  domain), the display name holds a different address, or the display name names a watchlist
+  brand from another domain.
 - **`UrlFinding`:** `defanged_url`, `visible_text`, `text_href_mismatch`, `shortener`,
   `free_hosting`, `intel` (list of `IntelResult`: `source`, `checked_at` in UTC, `result`; task 10
   sets the source names).
@@ -75,9 +78,16 @@ in `src/litir/rules.py` (D-138).
 
 A condition is a leaf or a group. A leaf is `field`, `op` and `value`: the field must be in
 `src/litir/signals.py` and the operator one of `equals`, `in`, `contains`, `starts_with`,
-`ends_with` and `exists`. `gt` and `lt` are reserved for integer fields; every field today is a
-string, so no rule can use them yet. A group is `all`, `any` (each a list of conditions) or `not`
+`ends_with` and `exists`, and `gt` and `lt` for integer fields (`sender.domain_age_days`).
+Boolean fields (`sender.reply_to_differs`, say) take `equals: true`. A group is `all`, `any` (each a list of conditions) or `not`
 (one condition). There is no regex operator.
+
+`rules/watchlist.yml` is not a rule: it lists the brands the sender checks protect, each with a
+`name` and every domain it sends from (`brands: [{name, domains}]`). A brand's subdomains count as
+its own. A From domain counts as a lookalike when its name, left of the public suffix, has the
+same UTS #39 skeleton as a brand domain's name (look-alike characters mapped; invisible characters, accents and case
+dropped), is one edit from it (names of five letters or more), or holds it as one
+hyphen-separated part (names of four letters or more). Names under three letters are not compared.
 
 The score is the sum of the fired weights, capped at 100. `rules/bands.yml` sets where each label
 starts: clean at 0, suspicious at 30, phishing at 70.

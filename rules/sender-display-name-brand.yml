@@ -1,0 +1,20 @@
+id: sender-display-name-brand
+name: Display name names a brand the domain does not belong to
+description: >-
+  The From display name names a watchlist brand as a whole word, but the From domain is not one
+  of that brand's domains. Most readers see only the display name.
+reason: The display name claims a brand that the sending domain does not belong to.
+weight: 40
+attack_technique: T1566
+when:
+  field: sender.impersonated_brand
+  op: exists
+  value: true
+tests:
+  fires:
+    - corpus/public/sublime/amazon_phish_url_shortener.eml
+    - corpus/public/sublime/fedex_brand_impersonation.eml
+    - corpus/public/sublime/punycode_robinhood.eml
+  quiet:
+    - corpus/public/sublime/bec_ceo_impersonation.eml
+    - corpus/public/sublime/twitter_phish.eml

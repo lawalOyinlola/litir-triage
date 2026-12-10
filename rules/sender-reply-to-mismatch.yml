@@ -1,0 +1,19 @@
+id: sender-reply-to-mismatch
+name: Replies go to another organisation
+description: >-
+  The Reply-To address is on another organisation's domain than the From address, so a reply
+  goes somewhere the apparent sender does not control. Some real mail does this (a ticket
+  system, a mailing list), so the weight is low.
+reason: Replies would go to a different organisation than the sender.
+weight: 20
+attack_technique: T1566
+when:
+  field: sender.reply_to_differs
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/reply_to_mismatch.eml
+  quiet:
+    - corpus/synthetic/reply_to_same_org.eml
+    - corpus/public/sublime/bec_ceo_impersonation.eml

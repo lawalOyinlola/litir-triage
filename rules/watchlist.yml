@@ -1,0 +1,16 @@
+# The brands the sender checks protect (task 7, D-141). For each brand, list every domain it
+# sends mail from, subdomains included automatically: a From domain that copies the name but is
+# not listed is flagged as a lookalike, and a display name that names the brand from any other
+# domain is flagged as impersonation. A starting list: the brands in the public corpus, and
+# PayPal from the task 7 check. Add an organisation's own brand and its suppliers here.
+brands:
+  - name: Amazon
+    domains: [amazon.com]
+  - name: FedEx
+    domains: [fedex.com]
+  - name: PayPal
+    domains: [paypal.com]
+  - name: Robinhood
+    domains: [robinhood.com]
+  - name: Twitter
+    domains: [twitter.com, x.com]

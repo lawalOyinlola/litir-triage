@@ -1,0 +1,17 @@
+id: sender-return-path-mismatch
+name: Bounces go to another organisation
+description: >-
+  The Return-Path (the envelope sender) is on another organisation's domain than the From
+  address. Bulk senders often do this for their bounces, so on its own it adds little.
+reason: The envelope sender belongs to a different organisation than the From address.
+weight: 10
+attack_technique: T1566
+when:
+  field: sender.return_path_differs
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/return_path_mismatch.eml
+  quiet:
+    - corpus/public/sublime/reported_phish.eml
