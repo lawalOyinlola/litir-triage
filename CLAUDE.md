@@ -11,7 +11,8 @@ Read `docs/prd.md` and `tasks/todo.md` at the start of each session.
   steps; the agent writes code with explanations.
 - Commit or push only when Lawal says so. One file per commit unless the files form one change.
   Write commit messages in Lawal's voice, with no co-author or "generated" lines.
-- Every task goes on its own branch and reaches `main` through a pull request with green CI (D-133).
+- Work reaches `main` only through a pull request with green CI (D-133). Several tasks can share
+  one branch and one pull request, to save review rounds (D-139).
   GitHub cannot enforce this while the repository is private, so do not push to `main`.
 
 ## Stack
