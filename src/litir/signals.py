@@ -10,6 +10,7 @@ from encodings.idna import ToASCII
 
 from litir.defang import DOTS
 from litir.parse import ParsedEmail
+from litir.verdict import AuthResults
 
 # Punycode encoding is quadratic: a 16,000-character label took 15 seconds, 1,000 took 0.06. A DNS
 # name is 253 octets at most, so a longer domain cannot be real; it stays in Unicode, unconverted.
@@ -17,11 +18,41 @@ MAX_DOMAIN = 1024
 
 FIELDS: dict[str, type] = {
     "sender.from_domain": str,  # lower case, in its ASCII (punycode) form
+    # pass, fail, none or error (task 6); None when authentication was not checked.
+    "auth.spf": str,
+    "auth.dkim": str,
+    "auth.dmarc": str,
+    "auth.arc": str,
 }
 
 
-def extract(email: ParsedEmail) -> dict[str, object]:
-    return {"sender.from_domain": _from_domain(email)}
+def extract(email: ParsedEmail, auth: AuthResults | None = None) -> dict[str, object]:
+    return {
+        "sender.from_domain": _from_domain(email),
+        "auth.spf": auth.spf.result if auth else None,
+        "auth.dkim": auth.dkim.result if auth else None,
+        "auth.dmarc": auth.dmarc.result if auth else None,
+        "auth.arc": auth.arc.result if auth else None,
+    }
+
+
+def decode_header(value: str) -> str:
+    """Turn the parser's surrogate escapes ("\\udcc3\\udca1" for "á") back into the UTF-8 they were."""
+    return value.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def normalise_domain(domain: str) -> str | None:
+    """Lower case, in punycode, with every IDNA dot as "." (shared with `auth.py`)."""
+    # All four IDNA dots separate labels, so turn them into "." before anything else.
+    domain = re.sub(f"[{''.join(DOTS)}]", ".", domain).strip().rstrip(".").lower()
+    if not domain:
+        return None
+    if len(domain) > MAX_DOMAIN:
+        return domain
+    # A domain sent in Unicode (SMTPUTF8) is converted to punycode, so one rule catches both
+    # spellings of the same lookalike. Label by label: one bad label (too long, say) must not
+    # stop the others from converting, or an attacker could add one to hide a lookalike.
+    return ".".join(_to_ascii(label) for label in domain.split("."))
 
 
 def _from_domain(email: ParsedEmail) -> str | None:
@@ -30,25 +61,13 @@ def _from_domain(email: ParsedEmail) -> str | None:
     values = email.header("From")
     if not values:
         return None
-    # The parser keeps raw 8-bit header bytes as surrogate escapes ("\udcc3\udca1" for "á").
-    # Turn them back into the UTF-8 they were, so the IDNA step below can read them.
-    header = values[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
     try:
-        _, address = parseaddr(header)  # strict by default: a malformed address gives ""
+        _, address = parseaddr(decode_header(values[0]))  # strict: a malformed address gives ""
     except RecursionError:
         # Comments nested about a thousand deep, "((((x))))", exhaust the stack in parseaddr.
         return None
     _, at, domain = address.rpartition("@")
-    # All four IDNA dots separate labels, so turn them into "." before anything else.
-    domain = re.sub(f"[{''.join(DOTS)}]", ".", domain).strip().rstrip(".").lower()
-    if not at or not domain:
-        return None
-    if len(domain) > MAX_DOMAIN:
-        return domain
-    # A domain sent in Unicode (SMTPUTF8) is converted to punycode, so one rule catches both
-    # spellings of the same lookalike. Label by label: one bad label (too long, say) must not
-    # stop the others from converting, or an attacker could add one to hide a lookalike.
-    return ".".join(_to_ascii(label) for label in domain.split("."))
+    return normalise_domain(domain) if at else None
 
 
 def _to_ascii(label: str) -> str:

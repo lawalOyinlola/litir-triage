@@ -29,8 +29,12 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   `attack_technique` (`T1566.001` by attachment, `T1566.002` by link, or the parent `T1566` for a
   rule that reads only the sender, D-138).
 - **`AuthResults`:** `spf`, `dkim`, `dmarc`, `arc`, each an `AuthCheck`: `result` (`pass`,
-  `fail`, `none` or `error`) and a `detail` string; plus `receiver_header`, the receiving server's own `Authentication-Results`, kept
-  separately because the two can disagree.
+  `fail`, `none` or `error`) and a `detail` string; plus `receiver_header`, the newest
+  `Authentication-Results` header whose authserv-id names a trusted host. It is unverified: a
+  sender can write that name too, so it is the receiver's own header only if the receiver removes
+  such copies from incoming mail (RFC 8601 section 5). It is kept for comparison and never changes
+  the four results. Built by `src/litir/auth.py` (D-140); each `detail` and the receiver header
+  are defanged.
 - **`SenderSignals`:** `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches`
   (list), `lookalike_of` (a watchlist domain or null), `domain_age_days` (null when RDAP has no
   answer).
@@ -45,13 +49,22 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 ## Defanged fields
 
 `UrlFinding.defanged_url`, `Ioc.value`, and the sender's `from_address`, `reply_to`,
-`return_path` and `lookalike_of` refuse a value with a scheme (`://`), a dot or an `@` outside
-brackets. The dots include the three that IDNA also treats as dots (`。`, `．`, `｡`). A refused
-value is never quoted in the error (D-137).
+`return_path` and `lookalike_of` refuse a value that has, outside brackets:
+
+- `://`, a dot or an `@`. The dots include the three that IDNA also treats as dots (`。`, `．`,
+  `｡`).
+- A scheme a browser or mail client opens, followed by a bare colon, in any letter case:
+  `http`, `https`, `ftp`, `ftps`, `ws`, `wss`, `file`, `javascript`, `vbscript`, `data` and
+  `mailto`. So `https:host` is refused and `hxxps[:]host` is accepted.
+- A standalone IPv6 address with its colons. `2001[:]db8[:][:]1` is accepted, and so is an
+  address in square brackets, `[2001:db8::1]`, the host of a URL whose scheme is defanged.
+
+A refused value is never quoted in the error (D-137). Nor is the name of an unknown field, which
+the error shows as `<unknown field>`.
 
 Free-text fields can still carry a domain: `display_name`, `visible_text`, `header_message_id`,
-`receiver_header`, each `detail`, `mismatches` and `filename`. Task 8 decides how those are
-defanged.
+`mismatches` and `filename`. Task 8 decides how those are defanged. The authentication `detail`
+strings and `receiver_header` are already defanged (task 6).
 
 ## Rules
 
@@ -62,7 +75,8 @@ in `src/litir/rules.py` (D-138).
 
 A condition is a leaf or a group. A leaf is `field`, `op` and `value`: the field must be in
 `src/litir/signals.py` and the operator one of `equals`, `in`, `contains`, `starts_with`,
-`ends_with`, `exists`, `gt` and `lt`. A group is `all`, `any` (each a list of conditions) or `not`
+`ends_with` and `exists`. `gt` and `lt` are reserved for integer fields; every field today is a
+string, so no rule can use them yet. A group is `all`, `any` (each a list of conditions) or `not`
 (one condition). There is no regex operator.
 
 The score is the sum of the fired weights, capped at 100. `rules/bands.yml` sets where each label

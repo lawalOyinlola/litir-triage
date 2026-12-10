@@ -11,7 +11,7 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Packages and runs | `uv` with `uv.lock` (D-127) | One tool installs the Python and the packages and makes the build repeatable |
 | Parsing | Standard library `email` with `policy.default`, on raw bytes | A pasted body loses the headers the checks need |
 | Data models | Pydantic v2 | The `Verdict` schema validates output and, in milestone 2, becomes the model's structured-output schema |
-| Email authentication | `dkimpy` (DKIM, ARC), `authheaders` and `pyspf` (SPF), `dnspython` | DKIM and ARC verify from the message; SPF needs the connecting IP from the first trusted `Received` header |
+| Email authentication | `dkimpy` (DKIM, ARC), `pyspf` (SPF), DMARC written in `src/litir/auth.py` on `dnspython` and `publicsuffixlist` (D-140) | DKIM and ARC verify from the message; SPF needs the IP that connected at the trusted receiving boundary: the first hop, walking down from the top, whose address is outside the receiver's own networks (an internal relay is skipped). Not `authheaders`: it brings `publicsuffix2`, whose suffix list stopped in 2019, and DMARC alignment depends on that list |
 | Domains and URLs | `tldextract`, RDAP over `httpx`, a Unicode confusables table, `rapidfuzz` | RDAP has replaced WHOIS; lookalike checks need both edit distance and homoglyphs |
 | Attachments | `python-magic`, `oletools`, `yara-python`, `pypdf` | Real type from the bytes, macro scan, signatures and PDF text, all without rendering |
 | Rules | YAML files in `rules/`, modelled on `sublime-rules` (MIT) | Rules are data that can be reviewed and tested; every verdict names the rules that fired |
