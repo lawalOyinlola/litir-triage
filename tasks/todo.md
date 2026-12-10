@@ -45,7 +45,8 @@ choice; the agent explains the options and logs the decision.
 10. [ ] **Threat intel.** VirusTotal and URLhaus lookups with a cache and rate limits. Check: a
     second run makes no network calls.
 11. [ ] **CLI.** `litir analyze <file or folder>`. Check: the README commands work from a fresh
-    clone. The CLI passes the receiver's `trusted_hosts` and `trusted_networks` to `check_auth`:
+    clone. The CLI passes `rules/watchlist.yml` to `extract` and `sender_signals`, and the receiver's
+    `trusted_hosts` and `trusted_networks` to `check_auth`:
     without the networks, an internal relay on a public address is read as the entry hop.
 12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
     measured and written down.
