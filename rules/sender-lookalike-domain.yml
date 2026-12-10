@@ -1,0 +1,21 @@
+id: sender-lookalike-domain
+name: Sender domain looks like a watchlist brand
+description: >-
+  The From domain is not one of a watchlist brand's domains, but its name looks like one: the
+  same letters once look-alike characters are mapped (a digit 1 for an l, a Cyrillic a), one
+  letter changed, added or swapped, or the brand's name as one hyphenated part of the name.
+reason: The sender's domain imitates the domain of a known brand.
+weight: 50
+attack_technique: T1566
+when:
+  field: sender.lookalike_of
+  op: exists
+  value: true
+tests:
+  fires:
+    - corpus/public/sublime/fedex_brand_impersonation.eml
+    - corpus/public/sublime/twitter_phish.eml
+    - corpus/public/sublime/punycode_robinhood.eml
+  quiet:
+    - corpus/public/sublime/bec_ceo_impersonation.eml
+    - corpus/public/sublime/reported_phish.eml

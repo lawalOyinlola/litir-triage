@@ -1,0 +1,17 @@
+id: sender-address-in-display-name
+name: Display name holds a different address
+description: >-
+  The From display name is itself an email address, and not the real From address. A mail
+  client that shows only the name shows the fake address.
+reason: The display name shows an address that is not the real sender.
+weight: 40
+attack_technique: T1566
+when:
+  field: sender.name_address_differs
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/address_in_display_name.eml
+  quiet:
+    - corpus/public/sublime/bec_ceo_impersonation.eml
