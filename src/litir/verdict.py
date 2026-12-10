@@ -63,7 +63,8 @@ class RuleHit(_Model):
     name: str = Field(min_length=1)
     weight: int  # range set with the rules format (task 5)
     reason: str = Field(min_length=1)  # one sentence that names the evidence
-    attack_technique: Literal["T1566.001", "T1566.002"]  # attachment, link
+    # Phishing; .001 by attachment, .002 by link. The parent is for a sender-only rule (D-138).
+    attack_technique: Literal["T1566", "T1566.001", "T1566.002"]
 
 
 class AuthCheck(_Model):
