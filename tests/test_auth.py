@@ -18,6 +18,7 @@ from litir.signals import extract
 
 ROOT = Path(__file__).resolve().parent.parent
 TRUSTED = ("example.net",)  # the receiving side; reserved names only (D-135)
+NETWORKS = ("198.51.100.0/24",)  # the receiver's own relays, known by address
 
 RECEIVED = (
     b"Return-Path: <bounce@example.com>\r\n"
@@ -73,7 +74,7 @@ def signed(key, headers=BODY_HEADERS, domain=b"example.com") -> bytes:
 
 
 def run(raw, resolver):
-    return check_auth(parse(raw), raw, resolver, TRUSTED)
+    return check_auth(parse(raw), raw, resolver, TRUSTED, NETWORKS)
 
 
 def test_a_genuine_email_passes_everything(key):
@@ -102,7 +103,7 @@ def test_changed_body_from_a_wrong_ip_fails_dmarc(key):
 
 
 def test_the_hop_is_where_mail_entered_the_trusted_hosts():
-    hop = trusted_hop(parse(RECEIVED + BODY_HEADERS), TRUSTED)
+    hop = trusted_hop(parse(RECEIVED + BODY_HEADERS), TRUSTED, NETWORKS)
     assert (hop.ip, hop.helo) == ("192.0.2.10", "mail.example.com")  # not the internal relay
 
 
@@ -130,11 +131,17 @@ def test_dkim_from_the_parent_domain_aligns_in_relaxed_mode_only(key):
     assert "p=quarantine" in strict.dmarc.detail  # a subdomain takes sp=
 
 
-def test_no_dmarc_record_and_two_records_both_mean_no_policy(key):
+def test_no_dmarc_record_means_no_policy(key):
     none = run(signed(key), records(key, {("_dmarc.example.com", "TXT"): []}))
     assert none.dmarc.result == "none"
-    two = records(key, {("_dmarc.example.com", "TXT"): [[b"v=DMARC1; p=none"], [b"v=DMARC1; p=reject"]]})
-    assert run(signed(key), two).dmarc.result == "none"
+
+
+def test_two_records_on_a_subdomain_stop_discovery_before_the_parent(key):
+    headers = BODY_HEADERS.replace(b"alice@example.com", b"alice@mail.example.com")
+    two = {("_dmarc.mail.example.com", "TXT"): [[b"v=DMARC1; p=none"], [b"v=DMARC1; p=reject"]]}
+    auth = run(signed(key, headers), records(key, two))  # the parent has p=reject
+    assert auth.dmarc.result == "none"
+    assert "more than one DMARC record" in auth.dmarc.detail
 
 
 def test_two_from_addresses_are_a_dmarc_error(key):
@@ -177,3 +184,189 @@ def test_corpus_emails_check_offline_without_crashing(path):
     raw = path.read_bytes()
     auth = check_auth(parse(raw), raw, FixedResolver(), TRUSTED)
     assert auth.dkim.result in ("pass", "fail", "none", "error")
+
+
+
+# --- Review round on PR #5 -------------------------------------------------------------------
+
+UNSIGNED = RECEIVED + BODY_HEADERS
+
+
+def hop_of(header: bytes, networks=NETWORKS):
+    return trusted_hop(parse(header + BODY_HEADERS), TRUSTED, networks)
+
+
+def test_an_ip_given_as_the_helo_name_is_not_the_connection():
+    hop = hop_of(b"Received: from [192.0.2.10] (evil.example.org [203.0.113.5]) by mx.example.net; x\r\n")
+    assert hop.ip == "203.0.113.5"  # what the receiver saw, not what the sender said
+
+
+def test_a_trusted_looking_helo_does_not_make_a_hop_internal():
+    header = (
+        b"Received: from relay.example.net (evil.example.org [203.0.113.5]) by mx.example.net; x\r\n"
+        b"Received: from mail.example.com ([192.0.2.10]) by relay.example.net; x\r\n"
+    )
+    assert hop_of(header).ip == "203.0.113.5"
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        b"Received: from mail.example.com by mx.example.net; x\r\n",  # no address at all
+        b"Received: from mail.example.com ([192.0.2.10] [203.0.113.5]) by mx.example.net; x\r\n",
+    ],
+)
+def test_a_missing_or_ambiguous_address_gives_no_hop(header):
+    assert hop_of(header) is None
+
+
+def test_bare_ipv6_and_exim_helo_formats():
+    microsoft = b"Received: from x.example.com (2001:db8:5::5) by mx.example.net; x\r\n"
+    assert hop_of(microsoft).ip == "2001:db8:5::5"
+    exim = b"Received: from x.example.com ([192.0.2.10] helo=[203.0.113.9]) by mx.example.net; x\r\n"
+    assert hop_of(exim).ip == "192.0.2.10"  # the helo= value is the sender's word
+
+
+def test_a_private_address_is_an_internal_relay_without_configuration():
+    header = (
+        b"Received: from relay (relay [10.1.2.3]) by mx.example.net; x\r\n"
+        b"Received: from mail.example.com ([192.0.2.10]) by relay.example.net; x\r\n"
+    )
+    assert hop_of(header, networks=()).ip == "192.0.2.10"
+
+
+def test_a_header_without_an_authserv_id_is_skipped():
+    raw = (
+        b"Authentication-Results: ; spf=pass\r\n"
+        b"Authentication-Results: mx.example.net; dkim=pass\r\n" + BODY_HEADERS
+    )
+    auth = run(raw, FixedResolver())
+    assert auth.receiver_header.startswith("mx[.]example[.]net; dkim=pass")
+
+
+@pytest.mark.parametrize(
+    "record, expected",
+    [
+        (b"v=DMARC1; p=bogus", ("none", "no valid policy")),  # invalid, no reports: no DMARC
+        (b"v=DMARC1; p=bogus; rua=mailto:d@example.com", ("pass", "p=none")),  # treated as p=none
+        (b"v=DMARC1; p=none", ("pass", "p=none")),  # a published p=none stays
+    ],
+)
+def test_an_invalid_policy_is_not_read_as_none(key, record, expected):
+    auth = run(signed(key), records(key, {("_dmarc.example.com", "TXT"): [[record]]}))
+    assert auth.dmarc.result == expected[0] and expected[1] in auth.dmarc.detail
+
+
+class KeyDown(FixedResolver):
+    def lookup(self, name, qtype):
+        if "_domainkey" in name:
+            raise DnsTempError("Timeout")
+        return super().lookup(name, qtype)
+
+
+def test_dmarc_is_an_error_when_a_temporary_failure_stops_the_decision(key):
+    raw = signed(key).replace(b"192.0.2.10", b"203.0.113.9")  # SPF fails for good
+    auth = run(raw, KeyDown(records(key).records))
+    assert (auth.spf.result, auth.dkim.result, auth.dmarc.result) == ("fail", "error", "error")
+
+
+def test_dmarc_still_passes_when_the_other_check_aligns(key):
+    auth = run(signed(key), KeyDown(records(key).records))  # DKIM cannot finish, SPF passes
+    assert auth.dmarc.result == "pass" and "aligned via spf" in auth.dmarc.detail
+
+
+def test_a_null_return_path_aligns_the_helo_domain():
+    raw = UNSIGNED.replace(b"Return-Path: <bounce@example.com>", b"Return-Path: <>")
+    resolver = FixedResolver({
+        ("mail.example.com", "TXT"): [[b"v=spf1 ip4:192.0.2.0/24 -all"]],
+        ("_dmarc.example.com", "TXT"): [[b"v=DMARC1; p=reject"]],
+    })
+    auth = run(raw, resolver)
+    assert auth.spf.result == "pass" and "mail[.]example[.]com" in auth.spf.detail
+    assert auth.dmarc.result == "pass"
+
+
+def test_a_utf8_from_domain_is_looked_up_in_punycode():
+    raw = RECEIVED + "From: alice@exámple.test\r\nSubject: t\r\n\r\nhi\r\n".encode()
+    resolver = FixedResolver({("_dmarc.xn--exmple-qta.test", "TXT"): [[b"v=DMARC1; p=reject"]]})
+    assert run(raw, resolver).dmarc.result == "fail"  # found the record, nothing aligned
+
+
+def test_nested_comments_in_from_and_return_path_do_not_crash():
+    deep = b"(" * 3000 + b"x" + b")" * 3000
+    raw = (
+        b"Return-Path: " + deep + b" <bounce@example.com>\r\n"
+        b"From: " + deep + b" <alice@example.com>\r\nSubject: t\r\n\r\nhi\r\n"
+    )
+    auth = run(raw, FixedResolver())
+    assert auth.dmarc.result == "error" and "nested too deep" in auth.dmarc.detail
+
+
+def test_dkim_work_is_bounded_and_unchecked_signatures_are_reported(key):
+    raw = BODY_HEADERS
+    for _ in range(12):
+        raw = dkim.sign(raw, b"gone", b"example.com", key[0], include_headers=[b"from"]) + raw
+    auth = run(raw, records(key))  # selector "gone" has no key, so none can pass
+    assert auth.dkim.result == "error"
+    assert "2 not checked" in auth.dkim.detail
+
+
+def test_an_ed25519_signature_verifies(key):
+    nacl = pytest.importorskip("nacl.signing")
+    import base64
+
+    signing = nacl.SigningKey.generate()
+    private = base64.b64encode(bytes(signing))
+    public = base64.b64encode(bytes(signing.verify_key))
+    signature = dkim.sign(
+        BODY_HEADERS, b"ed", b"example.com", private,
+        signature_algorithm=b"ed25519-sha256", include_headers=[b"from", b"subject"],
+    )
+    resolver = records(key, {("ed._domainkey.example.com", "TXT"): [[b"v=DKIM1; k=ed25519; p=" + public]]})
+    auth = run(RECEIVED + signature + BODY_HEADERS, resolver)
+    assert auth.dkim.result == "pass"
+
+
+def test_a_name_dns_cannot_hold_has_no_records():
+    from litir.auth import LiveResolver
+
+    assert LiveResolver().lookup("a" * 64 + ".example", "TXT") == []  # fails before any network
+
+
+def test_concurrent_checks_keep_their_own_resolver():
+    """Force the overlap: check B swaps in its resolver while check A is between two lookups."""
+    import threading
+
+    b_started, a_done = threading.Event(), threading.Event()
+
+    class A(FixedResolver):
+        def lookup(self, name, qtype):
+            if name == "example.com":
+                b_started.wait(0.5)  # without the lock, B's resolver is in place after this
+            return super().lookup(name, qtype)
+
+    class B(FixedResolver):
+        def lookup(self, name, qtype):
+            b_started.set()
+            a_done.wait(0.5)  # stay active while A looks up its include
+            return super().lookup(name, qtype)
+
+    resolver_a = A({
+        ("example.com", "TXT"): [[b"v=spf1 include:inc.example.com -all"]],
+        ("inc.example.com", "TXT"): [[b"v=spf1 ip4:192.0.2.0/24 -all"]],
+    })
+    resolver_b = B({("example.com", "TXT"): [[b"v=spf1 -all"]], ("inc.example.com", "TXT"): [[b"v=spf1 -all"]]})
+    results = {}
+
+    def check(label, resolver):
+        results[label] = run(UNSIGNED, resolver).spf.result
+        if label == "a":
+            a_done.set()
+
+    first = threading.Thread(target=check, args=("a", resolver_a))
+    second = threading.Thread(target=check, args=("b", resolver_b))
+    first.start()
+    second.start()
+    first.join()
+    second.join()
+    assert results == {"a": "pass", "b": "fail"}
