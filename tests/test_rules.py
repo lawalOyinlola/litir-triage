@@ -9,23 +9,25 @@ from litir.parse import parse
 from litir.rules import (
     Bands,
     Rule,
-    _SafeUniqueLoader,
     evaluate,
     load_bands,
     load_rules,
     score,
 )
+from litir.safeyaml import _SafeUniqueLoader
+from litir.sender import load_watchlist
 from litir.signals import extract
 from litir.verdict import Ioc
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = load_rules(ROOT / "rules")
 BANDS = load_bands(ROOT / "rules")
+WATCHLIST = load_watchlist(ROOT / "rules" / "watchlist.yml")
 HEAD = b"Subject: t\r\nMIME-Version: 1.0\r\n"
 
 
 def fired(path: str) -> set[str]:
-    signals = extract(parse((ROOT / path).read_bytes()))
+    signals = extract(parse((ROOT / path).read_bytes()), watchlist=WATCHLIST)
     return {hit.rule_id for hit in evaluate(RULES, signals)}
 
 
@@ -291,6 +293,6 @@ def test_a_list_of_merges_still_loads():
     ],
 )
 def test_domains_convert_as_idna2008_first(domain, expected):
-    from litir.signals import normalise_domain
+    from litir.domains import normalise_domain
 
     assert normalise_domain(domain) == expected
