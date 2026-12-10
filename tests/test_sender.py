@@ -18,12 +18,12 @@ from litir.sender import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-# Reserved names only (D-135): ".example" is reserved by RFC 2606, ".test" by RFC 6761.
+# Reserved names only (D-135): ".invalid" and ".test" (RFC 6761), "example.com" (RFC 2606).
 WATCHLIST = (
-    Brand(name="PayPal", domains=["paypal.example"]),
-    Brand(name="FedEx", domains=["fedex.example"]),
-    Brand(name="Xylo", domains=["x.example"]),  # a one-letter domain name
-    Brand(name="Acme", domains=["acme.example"]),  # a four-letter one
+    Brand(name="PayPal", domains=["paypal.invalid"]),
+    Brand(name="FedEx", domains=["fedex.invalid"]),
+    Brand(name="Xylo", domains=["x.invalid"]),  # a one-letter domain name
+    Brand(name="Acme", domains=["acme.invalid"]),  # a four-letter one
 )
 
 
@@ -58,28 +58,28 @@ def test_look_alike_spellings_share_a_skeleton(fake, real):
 @pytest.mark.parametrize(
     "domain",
     [
-        "paypa1.example",
-        "xn--pypal-4ve.example",  # "pаypal" with a Cyrillic а, as it arrives
+        "paypa1.invalid",
+        "xn--pypal-4ve.invalid",  # "pаypal" with a Cyrillic а, as it arrives
         "paypal.test",  # the same name under another suffix
-        "paypall.example",  # one letter added
-        "pyapal.example",  # two letters swapped
+        "paypall.invalid",  # one letter added
+        "pyapal.invalid",  # two letters swapped
         "secure-paypal.test",  # the brand as one hyphenated part
-        "mail.paypa1.example",  # on a subdomain
+        "mail.paypa1.invalid",  # on a subdomain
     ],
 )
 def test_lookalikes_are_caught(domain):
-    assert lookalike_of(domain, WATCHLIST) == "paypal.example"
+    assert lookalike_of(domain, WATCHLIST) == "paypal.invalid"
 
 
 def test_five_letters_is_long_enough_for_one_edit():
-    assert lookalike_of("fedx.test", WATCHLIST) == "fedex.example"
+    assert lookalike_of("fedx.test", WATCHLIST) == "fedex.invalid"
 
 
 @pytest.mark.parametrize(
     "domain",
     [
-        "paypal.example",  # the real one
-        "mail.paypal.example",  # a real subdomain
+        "paypal.invalid",  # the real one
+        "mail.paypal.invalid",  # a real subdomain
         "fedexfan.test",  # the name inside a longer word is not a hyphenated part
         "acne.test",  # one edit, but the name is shorter than five letters
         "paypalxx.test",  # two edits
@@ -98,10 +98,10 @@ def test_a_display_name_that_names_a_brand_from_another_domain():
     assert impersonated_brand("PayPaI Support", "evil.test", WATCHLIST) == "PayPal"  # capital I
     assert impersonated_brand("PAYPAL SUPPORT", "evil.test", WATCHLIST) == "PayPal"
     assert impersonated_brand("FEDEX", "evil.test", WATCHLIST) == "FedEx"
-    microsoft = (Brand(name="Microsoft", domains=["microsoft.example"]),)
+    microsoft = (Brand(name="Microsoft", domains=["microsoft.invalid"]),)
     assert impersonated_brand("MICROSOFT", "evil.test", microsoft) == "Microsoft"  # capital I
     assert impersonated_brand("Paypalooza", "evil.test", WATCHLIST) is None  # not a whole word
-    assert impersonated_brand("PayPal Support", "mail.paypal.example", WATCHLIST) is None
+    assert impersonated_brand("PayPal Support", "mail.paypal.invalid", WATCHLIST) is None
 
 
 def test_an_address_in_the_display_name():
@@ -142,11 +142,11 @@ def test_nested_comments_do_not_crash():
 
 def test_the_verdict_section_is_defanged():
     raw = email(
-        'Return-Path: <b@example.net>\nFrom: "PayPal" <a@paypa1.example>\nReply-To: c@example.org\n'
+        'Return-Path: <b@example.net>\nFrom: "PayPal" <a@paypa1.invalid>\nReply-To: c@example.org\n'
     )
     signals = sender_signals(parse(raw), WATCHLIST)
-    assert signals.from_address == "a[@]paypa1[.]example"
-    assert signals.lookalike_of == "paypal[.]example"
+    assert signals.from_address == "a[@]paypa1[.]invalid"
+    assert signals.lookalike_of == "paypal[.]invalid"
     assert signals.reply_to == "c[@]example[.]org"
     assert signals.mismatches == (
         "Reply-To domain differs from the From domain",
@@ -159,8 +159,8 @@ def test_the_verdict_section_is_defanged():
     "text",
     [
         "brands:\n  - name: PayPal\n    domains: [paypal]\n",  # no dot
-        "brands:\n  - name: PayPal\n    name: Pay\n    domains: [paypal.example]\n",  # repeated key
-        "brands:\n  - name: PayPal\n    domains: [paypal.example]\n    weight: 9\n",  # unknown key
+        "brands:\n  - name: PayPal\n    name: Pay\n    domains: [paypal.invalid]\n",  # repeated key
+        "brands:\n  - name: PayPal\n    domains: [paypal.invalid]\n    weight: 9\n",  # unknown key
         "brands: []\n",
     ],
 )
@@ -182,16 +182,16 @@ def test_the_shipped_watchlist_loads():
 @pytest.mark.parametrize(
     "header",
     [
-        'From: "PayPal, Support" <a@paypa1.example>\n',
-        "From: =?UTF-8?Q?PayPal=2C_Support?= <a@paypa1.example>\n",
-        "From: =?UTF-8?B?UGF5UGFsIFN1cHBvcnQ=?= <a@paypa1.example>\n",  # "PayPal Support"
-        "From: =?UTF-8?B?UGF5?= =?UTF-8?B?UGFs?= <a@paypa1.example>\n",  # one name in two words
+        'From: "PayPal, Support" <a@paypa1.invalid>\n',
+        "From: =?UTF-8?Q?PayPal=2C_Support?= <a@paypa1.invalid>\n",
+        "From: =?UTF-8?B?UGF5UGFsIFN1cHBvcnQ=?= <a@paypa1.invalid>\n",  # "PayPal Support"
+        "From: =?UTF-8?B?UGF5?= =?UTF-8?B?UGFs?= <a@paypa1.invalid>\n",  # one name in two words
     ],
 )
 def test_an_encoded_display_name_gives_the_same_facts_as_a_quoted_one(header):
     facts = check(parse(email(header)), WATCHLIST)
-    assert facts["from_domain"] == "paypa1.example"
-    assert facts["lookalike_of"] == "paypal.example"
+    assert facts["from_domain"] == "paypa1.invalid"
+    assert facts["lookalike_of"] == "paypal.invalid"
     assert facts["impersonated_brand"] == "PayPal"
 
 
@@ -214,3 +214,30 @@ def test_the_same_address_in_two_spellings_is_not_a_mismatch():
 def test_an_encoded_word_with_a_bad_charset_stays_as_sent():
     raw = email("From: =?x-unknown?Q?PayPal?= <a@example.com>\n")
     assert check(parse(raw), WATCHLIST)["from_domain"] == "example.com"
+
+
+# --- Review round 2 on PR #6 -----------------------------------------------------------------
+
+
+def test_an_invisible_character_does_not_hide_a_brand():
+    assert impersonated_brand("Pay\u200bPal Support", "evil.test", WATCHLIST) == "PayPal"
+    assert impersonated_brand("Pay\u00adPal\ufeff Support", "evil.test", WATCHLIST) == "PayPal"
+    assert skeleton("pay pal") == "pay pal"  # an ordinary space stays
+
+
+def test_a_long_display_name_is_scanned_in_linear_time():
+    import time
+
+    name = "a" * 1_000_000
+    raw = email(f'From: "{name}" <a@example.com>\n')
+    start = time.monotonic()
+    check(parse(raw), WATCHLIST)
+    assert time.monotonic() - start < 2  # the old search took minutes at this length
+
+
+def test_addresses_are_found_inside_tokens():
+    from litir.sender import _addresses_in
+
+    assert _addresses_in('"ceo@example.com" (x@y)') == ["ceo@example.com"]
+    assert _addresses_in("a@b@example.com") == ["b@example.com"]
+    assert _addresses_in("no address here") == []
