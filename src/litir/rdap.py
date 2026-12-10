@@ -9,12 +9,17 @@ The outbound request is narrow (security-protocols, control 32):
   HTTPS entries are used. The email chooses the domain, so at most it chooses which listed
   registry is asked; it cannot name a host.
 - The domain must be plain ASCII letters, digits and hyphens before it goes into the URL path.
-- Redirects are refused, the whole exchange has one deadline, and the body is capped at 1 MB.
+- Redirects are refused and the body is capped at 1 MB. The whole exchange (name lookup,
+  connection, headers and body) runs in a worker thread that the caller waits for only until the
+  deadline, and an answer that arrives after it is not used. A late worker is left to stop on
+  its own: every socket call in it has a timeout, and the body loop checks the deadline.
 - Any failure gives None. No error text or response body is returned or logged.
 """
 
+import http.client
 import json
 import re
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -82,29 +87,36 @@ class LiveRdap:
         url = self.url(domain)
         if url is None:
             return None
+        deadline = time.monotonic() + self._timeout
+        result: list[bytes] = []
+        worker = threading.Thread(target=self._fetch, args=(url, deadline, result), daemon=True)
+        worker.start()
+        worker.join(max(0.0, deadline - time.monotonic()))
+        if worker.is_alive() or not result or time.monotonic() > deadline:
+            return None
+        return registration_date(result[0])
+
+    def _fetch(self, url: str, deadline: float, result: list[bytes]) -> None:
+        """Put the body in `result` if the whole exchange finishes in time; else leave it empty."""
         request = urllib.request.Request(
             url, headers={"Accept": "application/rdap+json", "User-Agent": "litir"}
         )
-        deadline = time.monotonic() + self._timeout
         body = b""
         try:
             with self._opener.open(request, timeout=self._timeout) as response:
                 if response.status != 200:
-                    return None
-                # The socket timeout is per read, so a server that sends a byte at a time could
-                # stretch it; the deadline bounds the whole exchange.
+                    return
                 while len(body) <= MAX_RESPONSE:
                     if time.monotonic() > deadline:
-                        return None
+                        return
                     chunk = response.read1(65_536)  # what has arrived, not a full 64 KB
                     if not chunk:
                         break
                     body += chunk
-        except (urllib.error.URLError, OSError, ValueError):
-            return None
-        if len(body) > MAX_RESPONSE:
-            return None
-        return registration_date(body)
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
+            return
+        if len(body) <= MAX_RESPONSE and time.monotonic() <= deadline:
+            result.append(body)
 
 
 def registration_date(body: bytes) -> datetime | None:
@@ -124,9 +136,10 @@ def registration_date(body: bytes) -> datetime | None:
             return None
         try:
             when = datetime.fromisoformat(value)
-        except ValueError:
+            # Year 1 with a positive offset falls before datetime's range once moved to UTC.
+            return when.replace(tzinfo=UTC) if when.tzinfo is None else when.astimezone(UTC)
+        except (ValueError, OverflowError):
             return None
-        return when.replace(tzinfo=UTC) if when.tzinfo is None else when.astimezone(UTC)
     return None
 
 
