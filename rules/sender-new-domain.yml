@@ -1,0 +1,18 @@
+id: sender-new-domain
+name: Sender domain is less than 30 days old
+description: >-
+  The From organisational domain was registered less than 30 days ago, by its registry's RDAP
+  record. Phishing domains are often used within days of registration. Only set when the CLI
+  turns RDAP lookups on; otherwise the field is empty and the rule cannot fire.
+reason: The sender's domain was registered less than 30 days ago.
+weight: 30
+attack_technique: T1566
+when:
+  field: sender.domain_age_days
+  op: lt
+  value: 30
+tests:
+  fires:
+    - corpus/synthetic/new_domain.eml
+  quiet:
+    - corpus/synthetic/reply_to_mismatch.eml
