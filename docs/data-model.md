@@ -49,7 +49,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
     absolute against `<base href>`, and from text (in plain-text parts and in HTML outside
     `<a>`): `http`, `https` and `ftp` URLs, `www.` names and bare names that end in a public
     suffix. The HTML parser is Lexbor (`selectolax`), which follows the WHATWG standard.
-  - The host is read as a browser reads it: tabs and line breaks dropped, a backslash is a slash,
+  - The host is read as a browser reads it (WHATWG URL standard): tabs and line breaks dropped,
+    a backslash is a slash, any number of slashes may come before the host,
     the user name before an `@` skipped, percent escapes and IDNA undone. A Microsoft Safe Links
     wrapper is removed, so the finding is the link inside it.
   - `text_href_mismatch`: the visible text names a domain of another organisation (public suffix
