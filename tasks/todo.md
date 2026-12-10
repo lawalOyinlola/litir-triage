@@ -31,13 +31,13 @@ choice; the agent explains the options and logs the decision.
    here with the public suffix list, DNS through a resolver that tests replace with fixed records.
    Checked: a body changed after signing fails DKIM ("body hash mismatch"); a test-run key signs
    the email, so no key is committed; a forged Received header below an untrusted one is ignored.
-7. [ ] **Sender signals.** From, Reply-To and Return-Path mismatches, display-name impersonation,
-   lookalike domains, domain age. Raw 8-bit headers reach the signals as surrogate escapes; `signals.py` decodes
-   them for the From domain, and every new header field must do the same. Domains convert with IDNA2008 first: Python's
-   `encodings.idna` is IDNA2003, so `faß` becomes `fass`, not the IDNA2008 `xn--fa-hia` (RFC 8616
-   section 6); fixed with the `idna` package (Lawal, 2026-12-10). Done so far (D-141): mismatches,
-   display-name impersonation and lookalikes, five rules, `rules/watchlist.yml`. Left: domain age
-   over RDAP, off unless the CLI turns it on. Check: `paypa1[.]com` and a punycode homoglyph are both caught.
+7. [x] **Sender signals.** Done 2026-12-10 (D-141): From, Reply-To and Return-Path mismatches,
+   display-name impersonation (a brand from another domain, or another address in the name),
+   lookalike domains against `rules/watchlist.yml` (UTS #39 skeletons, one edit, or the brand as a
+   hyphenated part), domain age over RDAP (off unless the CLI turns it on), and six rules.
+   Encoded display names are decoded before addresses are read, and domains convert with
+   IDNA2008 first (`faß` stays `xn--fa-hia`). Checked: `paypa1[.]example` and a punycode
+   homoglyph are both caught (reserved names stand in for the brand, D-135).
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
    hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
