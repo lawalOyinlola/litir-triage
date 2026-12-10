@@ -10,7 +10,7 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "dkimpy>=1.1.8",
+    "dkimpy[ed25519]>=1.1.8",
     "dnspython>=2.9.2",
     "publicsuffixlist>=1.1.2.20261209",
     "pydantic>=2.14.4",
