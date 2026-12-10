@@ -13,12 +13,16 @@ dependencies = [
     "dkimpy[ed25519]>=1.1.8",
     "dnspython>=2.9.2",
     "idna>=3.21",
+    "oletools>=0.60.2",
     "publicsuffixlist>=1.1.2.20261209",
+    "puremagic>=2.3.0",
     "pydantic>=2.14.4",
+    "pypdf>=7.3.1",
     "pyspf>=2.0.14",
     "pyyaml>=6.0.4",
     "rapidfuzz>=3.14.7",
     "selectolax>=1.0.2",
+    "yara-x>=1.25.0",
 ]
 
 [project.scripts]
@@ -34,3 +38,8 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.pytest.ini_options]
+# oletools 0.60.2 (2024) calls pyparsing names that pyparsing 3.3 deprecates; oletools pins
+# pyparsing below 4, where they still work. Our own deprecations still show.
+filterwarnings = ["ignore::DeprecationWarning:oletools.*"]
