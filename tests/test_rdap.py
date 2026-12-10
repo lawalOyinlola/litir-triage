@@ -171,3 +171,17 @@ def test_a_malformed_status_line_is_handled_in_the_worker(local):
     client = LiveRdap()
     client._fetch(client.url("new-domain.test"), time.monotonic() + 5, result)
     assert result == []  # no exception escaped, and nothing was kept
+
+
+def test_late_workers_are_bounded_and_later_lookups_do_not_wait(local):
+    local.mode = "slow-headers"  # each worker stays busy for about 1.7 s
+    client = LiveRdap(timeout=0.3)  # longer than the 0.1 s between bytes, so no read times out
+    for _ in range(rdap.MAX_WORKERS):
+        assert client.registered("new-domain.test") is None
+    start = time.monotonic()
+    assert client.registered("new-domain.test") is None  # every slot is taken
+    assert time.monotonic() - start < 0.05  # refused at once, not after waiting
+    assert len(local.paths) == rdap.MAX_WORKERS  # no extra request went out
+    time.sleep(2.5)  # the late workers end and give their slots back
+    local.mode = "ok"
+    assert client.registered("new-domain.test") is not None
