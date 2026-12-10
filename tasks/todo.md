@@ -33,7 +33,9 @@ choice; the agent explains the options and logs the decision.
    the email, so no key is committed; a forged Received header below an untrusted one is ignored.
 7. [ ] **Sender signals.** From, Reply-To and Return-Path mismatches, display-name impersonation,
    lookalike domains, domain age. Raw 8-bit headers reach the signals as surrogate escapes; `signals.py` decodes
-   them for the From domain, and every new header field must do the same. Check: `paypa1.com` and a punycode homoglyph are both caught.
+   them for the From domain, and every new header field must do the same. Open choice: Python's
+   `encodings.idna` is IDNA2003, so `faß` becomes `fass`, not the IDNA2008 `xn--fa-hia` (RFC 8616
+   section 6); the fix is the `idna` package, a new dependency. Check: `paypa1[.]com` and a punycode homoglyph are both caught.
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
    hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
@@ -41,7 +43,8 @@ choice; the agent explains the options and logs the decision.
 10. [ ] **Threat intel.** VirusTotal and URLhaus lookups with a cache and rate limits. Check: a
     second run makes no network calls.
 11. [ ] **CLI.** `litir analyze <file or folder>`. Check: the README commands work from a fresh
-    clone.
+    clone. The CLI passes the receiver's `trusted_hosts` and `trusted_networks` to `check_auth`:
+    without the networks, an internal relay on a public address is read as the entry hop.
 12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
     measured and written down.
 13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
