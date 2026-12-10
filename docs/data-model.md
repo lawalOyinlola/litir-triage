@@ -30,7 +30,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   rule that reads only the sender, D-138).
 - **`AuthResults`:** `spf`, `dkim`, `dmarc`, `arc`, each an `AuthCheck`: `result` (`pass`,
   `fail`, `none` or `error`) and a `detail` string; plus `receiver_header`, the receiving server's own `Authentication-Results`, kept
-  separately because the two can disagree.
+  separately because the two can disagree. Built by `src/litir/auth.py`
+  (D-140); each `detail` and the receiver header are defanged.
 - **`SenderSignals`:** `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches`
   (list), `lookalike_of` (a watchlist domain or null), `domain_age_days` (null when RDAP has no
   answer).
@@ -50,8 +51,8 @@ brackets. The dots include the three that IDNA also treats as dots (`。`, `．`
 value is never quoted in the error (D-137).
 
 Free-text fields can still carry a domain: `display_name`, `visible_text`, `header_message_id`,
-`receiver_header`, each `detail`, `mismatches` and `filename`. Task 8 decides how those are
-defanged.
+`mismatches` and `filename`. Task 8 decides how those are defanged. The authentication `detail`
+strings and `receiver_header` are already defanged (task 6).
 
 ## Rules
 
