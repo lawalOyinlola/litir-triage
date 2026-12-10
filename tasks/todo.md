@@ -36,6 +36,7 @@ choice; the agent explains the options and logs the decision.
 12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
     measured and written down.
 13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
+    On 2026-12-10 a ruleset made "Tests and lint" and "Secret scan" required on `main` (D-136).
     Left: Semgrep and Trivy. Check: a planted fake key fails the run.
 
 ## UI

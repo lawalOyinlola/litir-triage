@@ -60,7 +60,11 @@ Every email in this repository is hostile until proven otherwise.
 
 - Read emails as raw bytes. Never open a sample in a mail client or a browser, and never render or
   run an attachment. Extract text only.
-- Defang every URL, domain, IP address and email address in output, logs, tests and docs.
+- Defang every URL, domain, IP address and email address in output, logs and docs.
+- In test input, use only reserved names: `example.com`, `example.net`, `example.org`, and names
+  under `.test` or `.invalid` (RFC 2606, RFC 6761). Do not defang test input: the parser must see
+  real header syntax. A test that checks a report or a log expects the defanged form. The corpus
+  emails stay unchanged (D-131). (D-135)
 - Commit only defanged or public samples. `corpus/private/` is gitignored; publish only aggregate
   numbers from it.
 - VirusTotal and abuse.ch: look up hashes and URLs only. Never upload a file.

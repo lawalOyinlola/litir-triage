@@ -3,6 +3,8 @@ name = "litir"
 version = "0.1.0"
 description = "Phishing triage for SigKollect: a deterministic email analyzer, then a contained LLM assistant"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Lawal Oyinlola" }
 ]
