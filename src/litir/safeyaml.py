@@ -13,15 +13,19 @@ class _SafeUniqueLoader(yaml.SafeLoader):
     """
 
     def construct_mapping(self, node, deep=False):
-        self._check_unique(node, set())
+        self._check_unique(node)
         return super().construct_mapping(node, deep=deep)
 
-    def _check_unique(self, node, visiting: set[int]) -> None:
-        # Before super() expands "<<": after that, the merged keys arrive in one flat list, and a
-        # key repeated inside a merged mapping can no longer be told from an override.
-        if id(node) in visiting:
+    def _check_unique(self, node) -> None:
+        # Each mapping once, before super() expands its "<<". Expanding puts the merged keys in
+        # the same list as the mapping's own, so an override would then look like a repeat, and
+        # a key repeated inside a merged mapping could no longer be told from an override.
+        # super() also expands a merged mapping in place, so it must be checked first: here,
+        # through the recursion below, before its parent is expanded.
+        checked = self.__dict__.setdefault("_checked", set())
+        if id(node) in checked:
             return
-        visiting.add(id(node))
+        checked.add(id(node))
         seen, merged = set(), False
         for key_node, value_node in node.value:
             if key_node.tag == "tag:yaml.org,2002:merge":
@@ -37,7 +41,7 @@ class _SafeUniqueLoader(yaml.SafeLoader):
                 )
                 for operand in operands:
                     if isinstance(operand, yaml.MappingNode):
-                        self._check_unique(operand, visiting)
+                        self._check_unique(operand)
                 continue
             key = self.construct_object(key_node, deep=True)
             if key in seen:
