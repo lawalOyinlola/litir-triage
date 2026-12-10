@@ -119,7 +119,7 @@ def test_wrong_values_are_rejected(path, value):
 def test_unknown_field_is_rejected():
     data = full_verdict()
     data["sender"]["trusted"] = True
-    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+    with pytest.raises(ValidationError, match="unknown field"):
         Verdict.model_validate_json(json.dumps(data))
 
 
@@ -138,6 +138,10 @@ def test_verdict_cannot_change_after_it_is_built():
         "ceo@example.com",
         "login。example。test",  # an ideographic full stop still separates labels
         "hxxps://login[.]example[.]test",
+        "https:[2001:db8::1]/a",  # no slashes, no dot: a browser still opens it
+        "HTTPS:[2001:db8::1]",
+        "ht\ttps:[2001:db8::1]",  # a browser removes the tab
+        "javascript:alert(1)",
     ],
 )
 def test_live_values_are_rejected_without_being_printed(value):
@@ -146,3 +150,17 @@ def test_live_values_are_rejected_without_being_printed(value):
     assert value not in str(caught.value)
     assert "not defanged" in str(caught.value)
 
+
+
+def test_defanged_ipv6_url_is_accepted():
+    Ioc(kind="url", value="hxxps[://][2001:db8::1]/a", source_field="urls[0]")
+
+
+def test_unknown_key_is_rejected_without_being_named():
+    data = full_verdict()
+    data["sender"][LIVE] = True
+    with pytest.raises(ValidationError) as caught:
+        Verdict.model_validate_json(json.dumps(data))
+    text = str(caught.value)
+    assert "unknown field" in text
+    assert LIVE not in text and "login.example" not in text
