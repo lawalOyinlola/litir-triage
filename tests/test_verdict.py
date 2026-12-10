@@ -1,0 +1,148 @@
+import json
+from datetime import UTC, datetime
+
+import pytest
+from pydantic import ValidationError
+
+from litir.verdict import Ioc, Verdict
+
+HASH = "a" * 64
+LIVE = "https://login.example.test/a.php"
+
+
+def full_verdict() -> dict:
+    """A verdict with every part filled, as JSON-ready data. Reserved names only (D-135)."""
+    check = {"result": "pass", "detail": "example[.]com"}
+    return {
+        "message_id": HASH,
+        "header_message_id": "<1@example.com>",
+        "analysed_at": "2026-12-10T09:30:00Z",
+        "engine_version": "0.1.0",
+        "score": 85,
+        "label": "phishing",
+        "rules_fired": [
+            {
+                "rule_id": "link_text_mismatch",
+                "name": "Link text names another domain",
+                "weight": 40,
+                "reason": "The link text shows one domain and the href goes to another.",
+                "attack_technique": "T1566.002",
+            }
+        ],
+        "auth": {
+            "spf": check,
+            "dkim": {"result": "fail", "detail": "body hash did not verify"},
+            "dmarc": {"result": "none", "detail": ""},
+            "arc": {"result": "error", "detail": "DNS timeout"},
+            "receiver_header": "mx[.]example[.]com; spf=pass",
+        },
+        "sender": {
+            "from_address": "ceo[@]example[.]com",
+            "display_name": "The CEO",
+            "reply_to": "ceo[@]example[.]test",
+            "return_path": None,
+            "mismatches": ["reply_to"],
+            "lookalike_of": "example[.]com",
+            "domain_age_days": 3,
+        },
+        "urls": [
+            {
+                "defanged_url": "hxxps[://]login[.]example[.]test/a[.]php",
+                "visible_text": "Sign in",
+                "text_href_mismatch": True,
+                "shortener": False,
+                "free_hosting": True,
+                "intel": [
+                    {"source": "urlhaus", "checked_at": "2026-12-10T09:29:00Z", "result": "no match"}
+                ],
+            }
+        ],
+        "attachments": [
+            {
+                "filename": "invoice.pdf.exe",
+                "sha256": "b" * 64,
+                "declared_type": "application/pdf",
+                "real_type": "application/x-dosexec",
+                "type_mismatch": True,
+                "macros": False,
+                "yara_hits": [],
+                "extracted_text_chars": 0,
+            }
+        ],
+        "iocs": [
+            {"kind": "domain", "value": "login[.]example[.]test", "source_field": "urls[0]"},
+            {"kind": "sha256", "value": "b" * 64, "source_field": "attachments[0]"},
+        ],
+    }
+
+
+def with_change(path: list, value) -> str:
+    data = full_verdict()
+    target = data
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    return json.dumps(data)
+
+
+def test_verdict_round_trips_through_json():
+    verdict = Verdict.model_validate_json(json.dumps(full_verdict()))
+    again = Verdict.model_validate_json(verdict.model_dump_json())
+    assert again == verdict
+    assert again.analysed_at == datetime(2026, 12, 10, 9, 30, tzinfo=UTC)
+
+
+def test_schema_is_available_for_the_ui_and_milestone_2():
+    schema = Verdict.model_json_schema()
+    assert schema["additionalProperties"] is False
+    assert "message_id" in schema["required"]
+
+
+@pytest.mark.parametrize(
+    "path, value",
+    [
+        (["score"], "85"),            # strict: a string is not a number
+        (["score"], 101),             # out of range
+        (["urls", 0, "shortener"], "false"),
+        (["label"], "malicious"),     # not one of the three labels
+        (["message_id"], "<1@example.com>"),  # the key is the hash, not the header
+        (["attachments", 0, "extracted_text_chars"], -1),
+        (["analysed_at"], "2026-12-10T09:30:00"),        # no time zone
+        (["analysed_at"], "2026-12-10T10:30:00+01:00"),  # not UTC
+    ],
+)
+def test_wrong_values_are_rejected(path, value):
+    with pytest.raises(ValidationError):
+        Verdict.model_validate_json(with_change(path, value))
+
+
+def test_unknown_field_is_rejected():
+    data = full_verdict()
+    data["sender"]["trusted"] = True
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        Verdict.model_validate_json(json.dumps(data))
+
+
+def test_verdict_cannot_change_after_it_is_built():
+    verdict = Verdict.model_validate_json(json.dumps(full_verdict()))
+    with pytest.raises(ValidationError):
+        verdict.score = 0
+    assert isinstance(verdict.iocs, tuple)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        LIVE,
+        "login.example.test",
+        "ceo@example.com",
+        "login。example。test",  # an ideographic full stop still separates labels
+        "hxxps://login[.]example[.]test",
+    ],
+)
+def test_live_values_are_rejected_without_being_printed(value):
+    with pytest.raises(ValidationError) as caught:
+        Ioc(kind="url", value=value, source_field="urls[0]")
+    assert value not in str(caught.value)
+    assert "not defanged" in str(caught.value)
+
