@@ -313,3 +313,8 @@ def test_domains_convert_as_idna2008_first(domain, expected):
 def test_a_second_merge_key_is_refused():
     with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key '<<'"):
         yaml.load("rule:\n  <<: {name: x}\n  <<: {weight: 10}\n", Loader=_SafeUniqueLoader)
+
+
+def test_an_override_inside_a_merged_mapping_is_not_a_repeat():
+    text = "a: &a {x: 1}\nb: &b {<<: *a, x: 2}\nrule: {<<: *b, y: 3}\n"
+    assert yaml.load(text, Loader=_SafeUniqueLoader) == yaml.safe_load(text)  # loads, as PyYAML does
