@@ -2,3 +2,4 @@
 *.eml -text
 # Vendored data is checked by its hash, so its bytes must not change either.
 src/litir/data/confusables.txt -text
+src/litir/data/rdap-dns.json -text
