@@ -15,7 +15,7 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 | `analysed_at` | UTC timestamp | |
 | `engine_version` | string | Ties the verdict to the rules that produced it |
 | `score` | integer, 0 to 100 | Sum of the fired rules' weights, capped |
-| `label` | `phishing`, `suspicious`, `clean` | From fixed score bands; the bands are in `rules/` |
+| `label` | `phishing`, `suspicious`, `clean` | From fixed score bands in `rules/bands.yml` |
 | `rules_fired` | list of `RuleHit` | Empty for a clean message |
 | `auth` | `AuthResults` | |
 | `sender` | `SenderSignals` | |
@@ -26,7 +26,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 ## Parts
 
 - **`RuleHit`:** `rule_id`, `name`, `weight`, `reason` (one sentence that names the evidence),
-  `attack_technique` (`T1566.001` or `T1566.002`).
+  `attack_technique` (`T1566.001` by attachment, `T1566.002` by link, or the parent `T1566` for a
+  rule that reads only the sender, D-138).
 - **`AuthResults`:** `spf`, `dkim`, `dmarc`, `arc`, each an `AuthCheck`: `result` (`pass`,
   `fail`, `none` or `error`) and a `detail` string; plus `receiver_header`, the receiving server's own `Authentication-Results`, kept
   separately because the two can disagree.
@@ -54,6 +55,15 @@ defanged.
 
 ## Rules
 
-`rules/*.yml`, one rule per file: `id`, `name`, `description`, `weight`, `attack_technique`, the
-condition, and the test emails that must fire it and must not fire it. The condition format is
-settled in the rules task, before the second rule exists.
+`rules/*.yml`, one rule per file, named after its `id`: `id`, `name`, `description`, `reason`,
+`weight` (1 to 100), `attack_technique`, the condition (`when`), and the test emails that must fire
+it (`tests.fires`) and must not (`tests.quiet`), all inside `corpus/`. The loader and the format are
+in `src/litir/rules.py` (D-138).
+
+A condition is a leaf or a group. A leaf is `field`, `op` and `value`: the field must be in
+`src/litir/signals.py` and the operator one of `equals`, `in`, `contains`, `starts_with`,
+`ends_with`, `exists`, `gt` and `lt`. A group is `all`, `any` (each a list of conditions) or `not`
+(one condition). There is no regex operator.
+
+The score is the sum of the fired weights, capped at 100. `rules/bands.yml` sets where each label
+starts: clean at 0, suspicious at 30, phishing at 70.
