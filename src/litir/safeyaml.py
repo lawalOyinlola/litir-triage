@@ -22,9 +22,14 @@ class _SafeUniqueLoader(yaml.SafeLoader):
         if id(node) in visiting:
             return
         visiting.add(id(node))
-        seen = set()
+        seen, merged = set(), False
         for key_node, value_node in node.value:
             if key_node.tag == "tag:yaml.org,2002:merge":
+                if merged:  # a second "<<" is a repeated key too; one "<<" takes a list
+                    raise yaml.constructor.ConstructorError(
+                        None, None, "duplicate key '<<'", key_node.start_mark
+                    )
+                merged = True
                 # "<<" merges a mapping, or a list of them. Check inside each; its keys may still
                 # be overridden by this mapping's own keys, as YAML allows.
                 operands = (
