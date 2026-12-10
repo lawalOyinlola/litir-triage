@@ -26,8 +26,11 @@ choice; the agent explains the options and logs the decision.
    `sender-punycode-domain`. Checked: it fires on `punycode_robinhood` and stays quiet on
    `fedex_brand_impersonation`; a bad rule (unknown field or key, regex, path outside `corpus/`,
    a Python tag) is refused when it loads.
-6. [ ] **Authentication.** SPF, DKIM, DMARC and ARC, plus the receiver's own header. Check: a test
-   email whose body was changed after signing fails DKIM.
+6. [x] **Authentication.** Done 2026-12-10 (D-140): `src/litir/auth.py`. dkimpy for DKIM and
+   ARC, pyspf for SPF from the hop where mail entered the trusted receiving hosts, DMARC written
+   here with the public suffix list, DNS through a resolver that tests replace with fixed records.
+   Checked: a body changed after signing fails DKIM ("body hash mismatch"); a test-run key signs
+   the email, so no key is committed; a forged Received header below an untrusted one is ignored.
 7. [ ] **Sender signals.** From, Reply-To and Return-Path mismatches, display-name impersonation,
    lookalike domains, domain age. Raw 8-bit headers reach the signals as surrogate escapes; `signals.py` decodes
    them for the From domain, and every new header field must do the same. Check: `paypa1.com` and a punycode homoglyph are both caught.
