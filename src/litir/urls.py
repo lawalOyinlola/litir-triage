@@ -51,6 +51,7 @@ _HOST = re.compile(rf"(?:{_LABEL}\.)+{_LABEL}")
 # the receiver's, not the sender's, so the link inside is the one judged.
 _SAFE_LINKS = ".safelinks.protection.outlook.com"
 _C0_AND_SPACE = "".join(map(chr, range(0x21)))
+_ANY_SCHEME = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*):")
 _REFRESH = re.compile(r"(?i)url\s*=\s*['\"]?([^'\"]+)")
 
 
@@ -73,12 +74,18 @@ def _hosts(name: str) -> frozenset[str]:
     return frozenset(line for line in lines if _HOST.fullmatch(line))
 
 
-def _under(host: str, entry: str) -> bool:
-    return host == entry or host.endswith("." + entry)
+def _listed(host: str, entries: frozenset[str]) -> str | None:
+    """The entry that `host` is, or is under. One set lookup per label, so every link of a
+    long email can be checked."""
+    labels = host.split(".")
+    for i in range(len(labels)):
+        if (name := ".".join(labels[i:])) in entries:
+            return name
+    return None
 
 
 def is_shortener(host: str | None) -> bool:
-    return bool(host) and any(_under(host, e) for e in _hosts("url_shorteners.txt"))
+    return bool(host) and _listed(host, _hosts("url_shorteners.txt")) is not None
 
 
 def is_free_hosting(host: str | None) -> bool:
@@ -88,12 +95,13 @@ def is_free_hosting(host: str | None) -> bool:
     """
     if not host:
         return False
-    if any(_under(host, e) for e in _hosts("free_file_hosts.txt")):
+    if _listed(host, _hosts("free_file_hosts.txt")):
         return True
-    for entry in _hosts("free_subdomain_hosts.txt"):
-        if host.endswith("." + entry) and host[: -len(entry) - 1] != "www":
-            return True
-    return False
+    labels = host.split(".")
+    if labels[0] == "www":  # www is the provider's site; a name under it is a user's
+        labels = labels[1:]
+    parent = ".".join(labels[1:])
+    return bool(parent) and _listed(parent, _hosts("free_subdomain_hosts.txt")) is not None
 
 
 # --- Reading a URL as a browser does ---------------------------------------------------------
@@ -101,12 +109,14 @@ def is_free_hosting(host: str | None) -> bool:
 
 def _clean(url: str) -> str:
     # A browser strips spaces and control characters at both ends and drops tabs and line breaks
-    # inside ("ht\ttps:"), and for these schemes a backslash is a slash.
-    url = URL_NOISE.sub("", url).strip(_C0_AND_SPACE)
-    scheme, colon, rest = url.partition(":")
-    if colon and scheme.lower() in SCHEMES:
-        return scheme.lower() + ":" + rest.replace("\\", "/")
-    return url
+    # inside ("ht\ttps:").
+    return URL_NOISE.sub("", url).strip(_C0_AND_SPACE)
+
+
+def _scheme(url: str) -> tuple[str | None, str]:
+    """The scheme in lower case and the rest, or None and the whole URL when it is relative."""
+    match = _ANY_SCHEME.match(url)
+    return (match.group(1).lower(), url[match.end() :]) if match else (None, url)
 
 
 def host_of(url: str) -> str | None:
@@ -121,13 +131,28 @@ def host_of(url: str) -> str | None:
 
 
 def _absolute(href: str, base: str | None) -> str | None:
-    href = _clean(href)
-    if base and not _SCHEME.match(href):
-        href = _clean(urljoin(base, href))
-    elif href.startswith("//"):  # no base: a scheme-relative link opens over https
-        href = "https:" + href
-    scheme = href.partition(":")[0].lower()
-    return href if scheme in SCHEMES else None
+    """`href` as the absolute URL a browser opens, or None when it is not an http(s) or ftp link.
+
+    These follow the WHATWG URL standard for the special schemes: a backslash is a slash, any
+    number of slashes may come before the host ("https:///host", "https:host"), and only a link
+    with the base's own scheme and no "//" is read against the base ("https:page").
+    """
+    scheme, rest = _scheme(_clean(href))
+    if scheme is not None and scheme not in SCHEMES:
+        return None  # mailto, tel, javascript, data
+    rest = rest.replace("\\", "/")  # every base here has a special scheme, so relative links too
+    base_scheme = _scheme(base)[0] if base else None
+    if scheme and (scheme != base_scheme or rest.startswith("//")):
+        return f"{scheme}://{rest.lstrip('/')}"
+    if base:
+        try:
+            joined = urljoin(base, rest)
+        except ValueError:  # a broken "[...]" address in the link
+            return None
+        return _absolute(joined, None)  # once more, for "///host" that urljoin keeps as it is
+    if rest.startswith("//"):  # no base: a scheme-relative link opens over https
+        return "https://" + rest.lstrip("/")
+    return None
 
 
 def unwrap(url: str) -> str:
@@ -170,8 +195,9 @@ def text_links(text: str) -> list[str]:
             if not _HOST.fullmatch(host) or not _public_suffix(host):  # an address fails here
                 continue
             url = "http://" + token
-        if host_of(_clean(url)):
-            found.append(_clean(url))
+        url = _absolute(url, None)
+        if url and host_of(url):
+            found.append(url)
     return found
 
 
@@ -186,6 +212,8 @@ def _public_suffix(host: str) -> bool:
 
 def html_links(html: str) -> list[Link]:
     tree = LexborHTMLParser(html)
+    # Script and style are never shown, so their text is not a link's text or a text link.
+    tree.strip_tags(["script", "style"])
     base_node = tree.css_first("base[href]")
     base = _absolute(base_node.attributes.get("href") or "", None) if base_node else None
     links = []
@@ -206,9 +234,8 @@ def html_links(html: str) -> list[Link]:
         url = _absolute(raw, base) if raw else None
         if url:
             links.append(_link(url, text))
-    # Links written as text in the HTML. Text inside <a> belongs to that link, and script and
-    # style are never shown, so they go first.
-    tree.strip_tags(["a", "script", "style", "title", "head"])
+    # Links written as text in the HTML. Text inside <a> belongs to that link.
+    tree.strip_tags(["a", "title", "head"])
     body = tree.body.text(separator=" ") if tree.body else ""
     links.extend(_link(url) for url in text_links(body))
     return links
@@ -247,19 +274,21 @@ class _Finding:
     free_hosting: bool
 
 
-def _findings(email: ParsedEmail) -> list[_Finding]:
-    """One finding per distinct URL, in the order found, at most MAX_LINKS."""
+def _findings(email: ParsedEmail) -> tuple[list[_Finding], dict[str, bool]]:
+    """One finding per distinct URL, in the order found, at most MAX_LINKS; and which checks
+    any link fired, counted over every link, so a link past the cap still counts."""
     by_url: dict[str, _Finding] = {}
+    fired = {"text_href_mismatch": False, "shortener": False, "free_hosting": False}
     for link in links(email):
         mismatch = text_href_mismatch(link)
+        shortener, free = is_shortener(link.host), is_free_hosting(link.host)
+        fired["text_href_mismatch"] |= mismatch
+        fired["shortener"] |= shortener
+        fired["free_hosting"] |= free
         seen = by_url.get(link.url)
         if seen is None:
-            if len(by_url) == MAX_LINKS:
-                continue
-            by_url[link.url] = _Finding(
-                link.url, link.visible_text, mismatch,
-                is_shortener(link.host), is_free_hosting(link.host),
-            )
+            if len(by_url) < MAX_LINKS:
+                by_url[link.url] = _Finding(link.url, link.visible_text, mismatch, shortener, free)
         elif mismatch and not seen.mismatch:
             # The same URL twice: keep the text that does not match, it is the evidence.
             by_url[link.url] = _Finding(
@@ -269,19 +298,15 @@ def _findings(email: ParsedEmail) -> list[_Finding]:
             by_url[link.url] = _Finding(
                 link.url, link.visible_text, seen.mismatch, seen.shortener, seen.free_hosting
             )
-    return list(by_url.values())
+    return list(by_url.values()), fired
 
 
 def check(email: ParsedEmail) -> dict[str, object]:
     """The URL facts the rules read. Each is None when the email has no link."""
-    found = _findings(email)
+    found, fired = _findings(email)
     if not found:
         return {"text_href_mismatch": None, "shortener": None, "free_hosting": None}
-    return {
-        "text_href_mismatch": any(f.mismatch for f in found),
-        "shortener": any(f.shortener for f in found),
-        "free_hosting": any(f.free_hosting for f in found),
-    }
+    return fired
 
 
 def url_findings(email: ParsedEmail) -> tuple[UrlFinding, ...]:
@@ -295,5 +320,5 @@ def url_findings(email: ParsedEmail) -> tuple[UrlFinding, ...]:
             free_hosting=f.free_hosting,
             intel=(),
         )
-        for f in _findings(email)
+        for f in _findings(email)[0]
     )
