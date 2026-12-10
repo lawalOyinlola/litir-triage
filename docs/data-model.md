@@ -78,8 +78,7 @@ in `src/litir/rules.py` (D-138).
 
 A condition is a leaf or a group. A leaf is `field`, `op` and `value`: the field must be in
 `src/litir/signals.py` and the operator one of `equals`, `in`, `contains`, `starts_with`,
-`ends_with` and `exists`. `gt` and `lt` are reserved for integer fields; no field is an integer
-yet, so no rule can use them.
+`ends_with` and `exists`, and `gt` and `lt` for integer fields (`sender.domain_age_days`).
 Boolean fields (`sender.reply_to_differs`, say) take `equals: true`. A group is `all`, `any` (each a list of conditions) or `not`
 (one condition). There is no regex operator.
 
