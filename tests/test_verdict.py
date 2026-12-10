@@ -164,3 +164,9 @@ def test_unknown_key_is_rejected_without_being_named():
     text = str(caught.value)
     assert "unknown field" in text
     assert LIVE not in text and "login.example" not in text
+
+
+def test_markers_do_not_join_into_a_scheme():
+    Ioc(kind="url", value="java[.]script:x", source_field="urls[0]")  # "script:" is not live
+    with pytest.raises(ValidationError):
+        Ioc(kind="url", value="a[@]javascript:x", source_field="urls[0]")

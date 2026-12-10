@@ -207,8 +207,41 @@ def test_bad_bands_are_refused(bands):
      ("javascript:alert(1)", "javascript[:]alert(1)"),
      ("mailto:a@example.test", "mailto[:]a[@]example[.]test"),
      ("hxxps[://]a[.]example[.]test", "hxxps[://]a[.]example[.]test"),
-     ("a[.b@]c.example.test", "a[[.]b[@]]c[.]example[.]test")],  # half brackets are not defanged
+     ("a[.b@]c.example.test", "a[[.]b[@]]c[.]example[.]test"),  # half brackets are not defanged
+     ("a[://b.example.test", "a[[://]b[.]example[.]test"),
+     ("hxxps[://]a[.]test/?u=hxxp[://]b", "hxxps[://]a[.]test/?u=hxxp[://]b")],
 )
 def test_defang_output_passes_the_verdict_check(value, expected):
     assert defang(value) == expected
     Ioc(kind="url", value=defang(value), source_field="test")
+
+
+def test_a_failed_all_names_no_evidence():
+    when = {"any": [
+        {"all": [{"field": "sender.from_domain", "op": "starts_with", "value": "a"},
+                 {"field": "sender.from_domain", "op": "ends_with", "value": ".nope"}]},
+        {"field": "sender.from_domain", "op": "ends_with", "value": ".test"},
+    ]}
+    rule = Rule.model_validate(rule_with(when=when))
+    (hit,) = evaluate((rule,), {"sender.from_domain": "a.test"})
+    assert hit.reason.count("is a[.]test") == 1  # only the leaf that made the rule fire
+
+
+def test_ideographic_dots_separate_labels():
+    raw = "From: a@exámple。test\r\n".encode() + HEAD + b"\r\nhi\r\n"
+    assert extract(parse(raw))["sender.from_domain"] == "xn--exmple-qta.test"
+
+
+def test_deeply_nested_comments_in_from_do_not_crash():
+    raw = b"From: " + b"(" * 5000 + b"x" + b")" * 5000 + b" <a@example.com>\r\n" + HEAD + b"\r\nhi\r\n"
+    assert extract(parse(raw))["sender.from_domain"] is None
+
+
+def test_a_huge_unicode_label_is_not_sent_to_idna():
+    import time
+    for size in (1_000, 20_000, 200_000):
+        label = "".join(chr(0x4E00 + i % 20_000) for i in range(size))
+        raw = f"From: a@{label}.test\r\n".encode() + HEAD + b"\r\nhi\r\n"
+        start = time.monotonic()
+        extract(parse(raw))
+        assert time.monotonic() - start < 2, size
