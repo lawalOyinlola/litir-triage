@@ -280,3 +280,17 @@ def test_a_key_repeated_inside_a_merged_mapping_is_refused(text):
 def test_a_list_of_merges_still_loads():
     loaded = yaml.load("rule:\n  <<: [{name: x}, {weight: 10}]\n  name: y\n", Loader=_SafeUniqueLoader)
     assert loaded["rule"] == {"weight": 10, "name": "y"}
+
+
+@pytest.mark.parametrize(
+    "domain, expected",
+    [
+        ("faß.test", "xn--fa-hia.test"),  # IDNA2008 keeps ß; IDNA2003 would give "fass.test"
+        ("ｅｘａｍｐｌｅ.test", "example.test"),  # UTS #46 maps full-width letters
+        ("☃.test", "xn--n3h.test"),  # refused by IDNA2008, still converted by IDNA2003
+    ],
+)
+def test_domains_convert_as_idna2008_first(domain, expected):
+    from litir.signals import normalise_domain
+
+    assert normalise_domain(domain) == expected
