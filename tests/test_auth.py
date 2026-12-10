@@ -18,7 +18,7 @@ from litir.signals import extract
 
 ROOT = Path(__file__).resolve().parent.parent
 TRUSTED = ("example.net",)  # the receiving side; reserved names only (D-135)
-NETWORKS = ("198.51.100.0/24",)  # the receiver's own relays, known by address
+NETWORKS = ("198.51.100.0/24", "2001:db8::1/128")  # the receiver's own hosts, known by address
 
 RECEIVED = (
     b"Return-Path: <bounce@example.com>\r\n"
@@ -150,7 +150,7 @@ def test_two_from_addresses_are_a_dmarc_error(key):
 
 
 class Down:
-    def lookup(self, name, qtype):
+    def lookup(self, name, qtype, timeout=None):
         raise DnsTempError("Timeout")
 
 
@@ -258,7 +258,7 @@ def test_an_invalid_policy_is_not_read_as_none(key, record, expected):
 
 
 class KeyDown(FixedResolver):
-    def lookup(self, name, qtype):
+    def lookup(self, name, qtype, timeout=None):
         if "_domainkey" in name:
             raise DnsTempError("Timeout")
         return super().lookup(name, qtype)
@@ -340,13 +340,13 @@ def test_concurrent_checks_keep_their_own_resolver():
     b_started, a_done = threading.Event(), threading.Event()
 
     class A(FixedResolver):
-        def lookup(self, name, qtype):
+        def lookup(self, name, qtype, timeout=None):
             if name == "example.com":
                 b_started.wait(0.5)  # without the lock, B's resolver is in place after this
             return super().lookup(name, qtype)
 
     class B(FixedResolver):
-        def lookup(self, name, qtype):
+        def lookup(self, name, qtype, timeout=None):
             b_started.set()
             a_done.wait(0.5)  # stay active while A looks up its include
             return super().lookup(name, qtype)
@@ -370,3 +370,146 @@ def test_concurrent_checks_keep_their_own_resolver():
     first.join()
     second.join()
     assert results == {"a": "pass", "b": "fail"}
+
+
+# --- Second review round on PR #5 ------------------------------------------------------------
+
+
+def test_a_receiver_only_trace_from_an_untrusted_host_gives_no_hop():
+    forged = b"Received: by evil.example.org with SMTP id z9; x\r\n"
+    assert hop_of(forged + RECEIVED.split(b"\r\n", 1)[1]) is None
+
+
+def test_a_by_clause_inside_a_comment_does_not_count():
+    header = b"Received: from mail.example.com (seen by mx.example.net [192.0.2.10]) by evil.example.org; x\r\n"
+    assert hop_of(header) is None
+
+
+def test_exim_without_reverse_dns_records_the_leading_literal():
+    hop = hop_of(b"Received: from [192.0.2.10] (helo=mail.example.com) by mx.example.net; x\r\n")
+    assert (hop.ip, hop.helo) == ("192.0.2.10", "mail.example.com")
+
+
+def test_exim_helo_value_is_the_hop_helo():
+    hop = hop_of(b"Received: from host.example.com ([192.0.2.10] helo=mail.example.com) by mx.example.net; x\r\n")
+    assert hop.helo == "mail.example.com"
+
+
+def test_a_missing_return_path_is_not_the_null_path():
+    raw = UNSIGNED.replace(b"Return-Path: <bounce@example.com>\r\n", b"")
+    resolver = FixedResolver({
+        ("mail.example.com", "TXT"): [[b"v=spf1 ip4:192.0.2.0/24 -all"]],
+        ("_dmarc.example.com", "TXT"): [[b"v=DMARC1; p=reject"]],
+    })
+    auth = run(raw, resolver)
+    assert auth.spf.result == "none" and "no readable Return-Path" in auth.spf.detail
+    assert auth.dmarc.result == "fail"  # the HELO domain is not aligned for a missing path
+
+
+class Slow(FixedResolver):
+    def __init__(self, records, delay):
+        super().__init__(records)
+        self.delay, self.timeouts = delay, []
+
+    def lookup(self, name, qtype, timeout=None):
+        import time
+
+        self.timeouts.append((name, timeout))
+        time.sleep(self.delay)
+        return super().lookup(name, qtype)
+
+
+def test_a_dkim_result_after_the_time_limit_is_not_used(key, monkeypatch):
+    monkeypatch.setattr("litir.auth.DKIM_TOTAL_TIME", 0.02)
+    resolver = Slow(records(key).records, 0.05)
+    auth = run(signed(key), resolver)
+    assert auth.dkim.result == "error" and "after the time limit" in auth.dkim.detail
+    keys = [t for name, t in resolver.timeouts if "_domainkey" in name]
+    assert keys and all(t is not None and t <= 0.02 for t in keys)  # only the budget left
+
+
+def test_an_spf_answer_after_its_timeout_is_a_temporary_error(key, monkeypatch):
+    monkeypatch.setattr("litir.auth.DNS_TIMEOUT", 0.01)
+    auth = run(UNSIGNED, Slow(records(key).records, 0.05))
+    assert auth.spf.result == "error"
+
+
+def test_spf_does_not_wait_for_ever_on_the_lock(monkeypatch):
+    from litir import auth as module
+
+    monkeypatch.setattr(module, "SPF_TOTAL_TIME", 0.01)
+    with module._SPF_LOCK:
+        result = run(UNSIGNED, FixedResolver())
+    assert result.spf.result == "error" and "lock" in result.spf.detail
+
+
+def test_dns_failure_details_hold_no_raw_name(key):
+    class Leaky(FixedResolver):
+        def lookup(self, name, qtype, timeout=None):
+            raise DnsTempError("no answer for evil.example.org")
+
+    auth = run(signed(key), Leaky())
+    for check in (auth.spf, auth.dkim, auth.dmarc):
+        assert "evil.example.org" not in check.detail
+
+
+@pytest.mark.parametrize(
+    "record, expected",
+    [
+        (b"v=DMARC10; p=reject", "none"),  # not version 1
+        (b"v=DMARC1; p=bogus; rua=nonsense", "none"),  # no valid reporting URI, so no DMARC
+    ],
+)
+def test_a_record_that_is_not_dmarc1_or_has_no_valid_uri_gives_no_policy(key, record, expected):
+    raw = signed(key).replace(b"invoice 42", b"invoice 43").replace(b"192.0.2.10", b"203.0.113.9")
+    auth = run(raw, records(key, {("_dmarc.example.com", "TXT"): [[record]]}))
+    assert auth.dmarc.result == expected
+
+
+def test_the_invalid_policy_fallback_aligns_in_relaxed_mode(key):
+    headers = BODY_HEADERS.replace(b"alice@example.com", b"alice@mail.example.com")
+    raw = signed(key, headers)  # DKIM d=example.com; From mail.example.com
+    record = b"v=DMARC1; p=bogus; adkim=s; aspf=s; rua=mailto:d@example.com"
+    auth = run(raw, records(key, {("_dmarc.example.com", "TXT"): [[record]]}))
+    assert auth.dmarc.result == "pass"  # the record counts as only "v=DMARC1; p=none"
+
+
+def arc_set(instance: int) -> bytes:
+    return (
+        f"ARC-Seal: i={instance}; a=rsa-sha256; cv=none; d=example.com; s=arc; t=1; b=AAAA\r\n"
+        f"ARC-Message-Signature: i={instance}; a=rsa-sha256; d=example.com; s=arc; h=from; bh=AAAA; b=AAAA\r\n"
+        f"ARC-Authentication-Results: i={instance}; mx.example.net; spf=pass\r\n"
+    ).encode()
+
+
+def test_more_than_fifty_arc_sets_fail_before_any_lookup():
+    class Counting(FixedResolver):
+        calls = 0
+
+        def lookup(self, name, qtype, timeout=None):
+            Counting.calls += 1 if "arc._domainkey" in name else 0
+            return super().lookup(name, qtype)
+
+    raw = b"".join(arc_set(i) for i in range(51, 0, -1)) + BODY_HEADERS
+    auth = run(raw, Counting())
+    assert auth.arc.result == "fail" and "51 ARC sets" in auth.arc.detail
+    assert Counting.calls == 0
+
+
+def test_an_arc_key_lookup_failure_is_an_error():
+    class ArcDown(FixedResolver):
+        def lookup(self, name, qtype, timeout=None):
+            if "_domainkey" in name:
+                raise DnsTempError("Timeout")
+            return super().lookup(name, qtype)
+
+    raw = arc_set(1) + BODY_HEADERS
+    assert run(raw, ArcDown()).arc.result == "error"
+
+
+def test_an_ipv6_connection_address_is_defanged_in_the_spf_detail():
+    header = b"Return-Path: <bounce@example.com>\r\nReceived: from x.example.com (2001:db8:5::5) by mx.example.net; x\r\n"
+    resolver = FixedResolver({("example.com", "TXT"): [[b"v=spf1 ip6:2001:db8:5::/48 -all"]]})
+    auth = run(header + BODY_HEADERS, resolver)
+    assert auth.spf.result == "pass"
+    assert "2001[:]db8[:]5[:][:]5" in auth.spf.detail and "2001:db8" not in auth.spf.detail
