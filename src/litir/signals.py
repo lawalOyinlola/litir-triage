@@ -8,6 +8,8 @@ import re
 from email.utils import parseaddr
 from encodings.idna import ToASCII
 
+import idna
+
 from litir.defang import DOTS
 from litir.parse import ParsedEmail
 from litir.verdict import AuthResults
@@ -73,6 +75,14 @@ def _from_domain(email: ParsedEmail) -> str | None:
 def _to_ascii(label: str) -> str:
     if label.isascii():
         return label
+    # IDNA2008 with UTS #46 mapping first, as registries and mail software use it (RFC 8616):
+    # "faß" stays "xn--fa-hia". Python's own codec is IDNA2003, which turns it into "fass".
+    try:
+        return idna.encode(label, uts46=True).decode("ascii")
+    except (idna.IDNAError, UnicodeError):
+        pass
+    # A code point IDNA2008 refuses (a symbol, say) still gets its IDNA2003 form, so the
+    # punycode rule sees it; if neither can convert it, the label stays as sent.
     try:
         return ToASCII(label).decode("ascii")
     except UnicodeError:
