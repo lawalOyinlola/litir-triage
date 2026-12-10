@@ -63,11 +63,12 @@ class DnsTempError(Exception):
 
 
 class Resolver(Protocol):
-    def lookup(self, name: str, qtype: str) -> list:
+    def lookup(self, name: str, qtype: str, timeout: float | None = None) -> list:
         """Answers for one name and type, [] when there are none.
 
         A and AAAA give address strings, MX gives (preference, host), PTR gives a host, TXT gives
         one list of byte strings per record. Raise DnsTempError when the lookup could not finish.
+        `timeout` is the time left for this lookup, in seconds.
         """
         ...
 
@@ -78,7 +79,7 @@ class FixedResolver:
 
     records: dict[tuple[str, str], list] = field(default_factory=dict)
 
-    def lookup(self, name: str, qtype: str) -> list:
+    def lookup(self, name: str, qtype: str, timeout: float | None = None) -> list:
         return list(self.records.get((name.lower().rstrip("."), qtype), []))
 
 
@@ -87,11 +88,12 @@ class LiveResolver:
 
     def __init__(self, timeout: float = DNS_TIMEOUT) -> None:
         self._resolver = dns.resolver.Resolver()
-        self._resolver.lifetime = timeout
+        self._timeout = timeout
 
-    def lookup(self, name: str, qtype: str) -> list:
+    def lookup(self, name: str, qtype: str, timeout: float | None = None) -> list:
+        lifetime = self._timeout if timeout is None else max(0.01, min(self._timeout, timeout))
         try:
-            answer = self._resolver.resolve(name, qtype, search=False)
+            answer = self._resolver.resolve(name, qtype, search=False, lifetime=lifetime)
         except (dns.exception.Timeout, dns.resolver.NoNameservers) as error:
             raise DnsTempError(type(error).__name__) from error
         except dns.exception.DNSException:
@@ -137,10 +139,12 @@ def check_auth(
 # --- The trusted hop -------------------------------------------------------------------------
 
 _BY = re.compile(r"\bby\s+([^\s;()]+)", re.IGNORECASE)
-# "from <HELO name> (<what the receiver saw>)": RFC 5321 4.4 puts the connection's address in the
-# brackets after the name. The name itself is whatever the sender said, an IP included.
+# "from <name> (<what the receiver saw>)": RFC 5321 4.4 puts the connection's address in the
+# comment after the name. The name is the sender's HELO in most servers, so an address there is
+# the sender's word, with one exception: Exim (below).
 _FROM = re.compile(r"^from\s+([^\s()]+)\s*(?:\(([^()]*)\))?", re.IGNORECASE)
 _LITERAL = re.compile(r"\[(?:IPv6:)?([0-9A-Fa-f:.]+)\]", re.IGNORECASE)
+_HELO = re.compile(r"\bhelo=(\S+)", re.IGNORECASE)
 
 
 def _is_trusted(host: str | None, trusted_hosts: tuple[str, ...]) -> bool:
@@ -150,18 +154,53 @@ def _is_trusted(host: str | None, trusted_hosts: tuple[str, ...]) -> bool:
     return any(host == t or host.endswith("." + t) for t in trusted_hosts)
 
 
-def _connection_ip(tcp_info: str) -> str | None:
-    """The one address in the receiver's comment; None if there is none, or more than one."""
-    tcp_info = re.sub(r"\bhelo=\S+", "", tcp_info, flags=re.IGNORECASE)  # Exim: the sender's word
-    candidates = _LITERAL.findall(tcp_info)
-    candidates += [token.strip("()[];,") for token in _LITERAL.sub(" ", tcp_info).split()]
+def _is_trusted_by(host: str, trusted_hosts: tuple[str, ...], networks: tuple) -> bool:
+    """A receiving host is trusted by name, or by an address inside the organisation."""
+    try:
+        address = ipaddress.ip_address(host.strip("[]").removeprefix("IPv6:"))
+    except ValueError:
+        return _is_trusted(host, trusted_hosts)
+    return any(address in network for network in networks)
+
+
+def _outside_comments(text: str) -> str | None:
+    """The header with its (comments) removed, nested ones too; None if they are too deep."""
+    for _ in range(50):
+        stripped = re.sub(r"\([^()]*\)", " ", text)
+        if stripped == text:
+            return text if "(" not in text and ")" not in text else None
+        text = stripped
+    return None
+
+
+def _addresses(text: str) -> set[str]:
+    candidates = _LITERAL.findall(text)
+    candidates += [token.strip("()[];,") for token in _LITERAL.sub(" ", text).split()]
     found = set()
     for candidate in candidates:
         try:
             found.add(str(ipaddress.ip_address(candidate)))
         except ValueError:
             continue
-    return found.pop() if len(found) == 1 else None
+    return found
+
+
+def _connection(name: str, comment: str) -> tuple[str | None, str]:
+    """The recorded connection address (None if missing or ambiguous) and the HELO name."""
+    stated = _HELO.search(comment)  # Exim writes the HELO as helo=, apart from the address
+    addresses = _addresses(_HELO.sub(" ", comment))
+    helo = (stated.group(1) if stated else name).rstrip(".")
+    if len(addresses) == 1:
+        return addresses.pop(), helo
+    if not addresses and stated:
+        # Exim with no reverse DNS name: "from [192.0.2.10] (helo=mail.example.com)". Exim puts
+        # the address it saw first, and the HELO apart, so here the leading literal is recorded.
+        leading = _LITERAL.fullmatch(name)
+        if leading:
+            found = _addresses(leading.group(0))
+            if len(found) == 1:
+                return found.pop(), helo
+    return None, helo
 
 
 def trusted_hop(
@@ -169,27 +208,28 @@ def trusted_hop(
 ) -> Hop | None:
     """Walk the Received headers from the top, the newest first.
 
-    A header with no "from" clause is the receiver's own step. Every other header must be added
-    by a trusted host, or the walk stops with no hop. Its connection address decides the rest: an
-    address inside the organisation (a private range or `trusted_networks`) is an internal relay,
-    so keep going; any other address is where the mail came in. A header whose address is
-    missing or ambiguous gives no hop.
+    Every header must be added by a trusted receiving host, read from the "by" clause outside
+    any comment, or the walk stops with no hop. A header with no "from" clause is that host's own
+    step. Otherwise its connection address decides: an address inside the organisation (a
+    private range or `trusted_networks`) is an internal relay, so keep going; any other address
+    is where the mail came in. A header whose address is missing or ambiguous gives no hop.
     """
     networks = _INTERNAL + tuple(ipaddress.ip_network(n) for n in trusted_networks)
     for value in email.header("Received"):
         text = " ".join(value.split())
+        outside = _outside_comments(text)
+        by = _BY.search(outside) if outside is not None else None
+        if not by or not _is_trusted_by(by.group(1), trusted_hosts, networks):
+            return None
         sender = _FROM.match(text)
         if not sender:
             continue
-        by = _BY.search(text)
-        if not by or not _is_trusted(by.group(1), trusted_hosts):
-            return None
-        ip = _connection_ip(sender.group(2) or "")
+        ip, helo = _connection(sender.group(1), sender.group(2) or "")
         if ip is None:
             return None
         if any(ipaddress.ip_address(ip) in network for network in networks):
             continue
-        return Hop(ip=ip, helo=sender.group(1).rstrip("."))
+        return Hop(ip=ip, helo=helo)
     return None
 
 
@@ -214,22 +254,32 @@ class _SpfOutcome:
 
 
 def _return_path(email: ParsedEmail) -> str | None:
+    """The envelope sender: "" for the null path "<>", None when it is missing or unreadable."""
     values = email.header("Return-Path")
     if not values:
         return None
+    value = decode_header(values[0])
+    if re.fullmatch(r"\s*<\s*>\s*", value):
+        return ""
     try:
-        _, address = parseaddr(decode_header(values[0]))
-    except RecursionError:  # comments nested too deep to read: treat as no Return-Path
+        _, address = parseaddr(value)
+    except RecursionError:  # comments nested too deep to read
         return None
     return address or None
 
 
 def _spf_lookup(resolver: Resolver) -> Callable:
     def lookup(name, qtype, strict=True, timeout=None):  # pyspf's DNSLookup signature
+        # pyspf passes the time left of SPF_TOTAL_TIME; one lookup gets DNS_TIMEOUT at most.
+        timeout = DNS_TIMEOUT if timeout is None else min(timeout, DNS_TIMEOUT)
+        start = time.monotonic()
         try:
-            return [((name, qtype), value) for value in resolver.lookup(name, qtype)]
+            values = resolver.lookup(name, qtype, timeout=timeout)
         except DnsTempError as error:
-            raise spf.TempError(f"DNS {error}") from error
+            raise spf.TempError("DNS lookup failed") from error
+        if time.monotonic() - start > timeout:
+            raise spf.TempError("DNS answer came after the time limit")
+        return [((name, qtype), value) for value in values]
 
     return lookup
 
@@ -238,22 +288,29 @@ def _spf(hop: Hop | None, mail_from: str | None, resolver: Resolver) -> _SpfOutc
     if hop is None:
         check = AuthCheck(result="none", detail="no Received header from a trusted receiving host")
         return _SpfOutcome(check, "", False)
-    # One check at a time: two threads swapping the global would use each other's resolver.
-    with _SPF_LOCK:
-        saved = spf.DNSLookup
-        spf.DNSLookup = _spf_lookup(resolver)
-        try:
-            result, explanation = spf.check2(
-                i=hop.ip, s=mail_from or "", h=hop.helo or "",
-                timeout=DNS_TIMEOUT, querytime=SPF_TOTAL_TIME,
-            )
-        finally:
-            spf.DNSLookup = saved
-    # With a null Return-Path, SPF checks postmaster@HELO (RFC 7208 2.4), so DMARC aligns the HELO.
-    domain = normalise_domain((mail_from or "").rpartition("@")[2] or hop.helo or "") or ""
+    if mail_from is None:
+        # A missing or unreadable Return-Path is not the null path: the envelope sender is
+        # unknown, so there is no identity to check, and nothing for DMARC to align.
+        check = AuthCheck(result="none", detail="no readable Return-Path, so no envelope sender")
+        return _SpfOutcome(check, "", False)
+    # With the null path "<>", SPF checks postmaster@HELO (RFC 7208 2.4), so DMARC aligns the HELO.
+    domain = normalise_domain(mail_from.rpartition("@")[2] or hop.helo or "") or ""
+    # One check at a time: two threads swapping pyspf's global would use each other's resolver.
+    if not _SPF_LOCK.acquire(timeout=SPF_TOTAL_TIME):
+        check = AuthCheck(result="error", detail="another SPF check held the lock too long")
+        return _SpfOutcome(check, domain, True)
+    saved = spf.DNSLookup
+    spf.DNSLookup = _spf_lookup(resolver)
+    try:
+        result, explanation = spf.check2(
+            i=hop.ip, s=mail_from, h=hop.helo or "", timeout=DNS_TIMEOUT, querytime=SPF_TOTAL_TIME
+        )
+    finally:
+        spf.DNSLookup = saved
+        _SPF_LOCK.release()
     check = AuthCheck(
         result=_SPF_RESULT.get(result, "error"),
-        detail=defang(f"{result} for {domain or 'unknown'} from {hop.ip}: {explanation}"),
+        detail=defang(f"{result} for {domain or 'unknown'} from {hop.ip} ({explanation})"),
     )
     return _SpfOutcome(check, domain, result == "temperror")
 
@@ -261,11 +318,17 @@ def _spf(hop: Hop | None, mail_from: str | None, resolver: Resolver) -> _SpfOutc
 # --- DKIM and ARC ----------------------------------------------------------------------------
 
 
-def _txt_function(resolver: Resolver, failures: list[str] | None = None) -> Callable:
+def _txt_function(
+    resolver: Resolver, failures: list[str] | None = None, deadline: float | None = None
+) -> Callable:
     def dnsfunc(name, timeout=5):  # dkimpy's dnsfunc signature
         text = name.decode("ascii", "replace") if isinstance(name, bytes) else name
+        if deadline is not None:
+            timeout = min(timeout, deadline - time.monotonic())  # only the budget that is left
         try:
-            records = resolver.lookup(text.rstrip("."), "TXT")
+            if timeout <= 0:
+                raise DnsTempError("no time left")
+            records = resolver.lookup(text.rstrip("."), "TXT", timeout=timeout)
         except DnsTempError as error:
             # dkimpy turns a lookup error into a plain False, so note it here to report "error".
             if failures is not None:
@@ -299,7 +362,7 @@ def _dkim(raw: bytes, resolver: Resolver) -> tuple[AuthCheck, list[str], bool]:
         shown = f"d={defang(domain)}" if domain else "no d="
         failures: list[str] = []
         try:
-            ok = signer.verify(idx=index, dnsfunc=_txt_function(resolver, failures))
+            ok = signer.verify(idx=index, dnsfunc=_txt_function(resolver, failures, deadline))
         except dkim.ValidationError as error:  # for example "body hash mismatch"
             notes.append(f"fail {shown}: {defang(str(error).split(' (')[0])}")
             continue
@@ -308,7 +371,10 @@ def _dkim(raw: bytes, resolver: Resolver) -> tuple[AuthCheck, list[str], bool]:
             continue
         if failures:
             unfinished = True
-            notes.append(f"error {shown}: DNS {failures[0]}")
+            notes.append(f"error {shown}: DNS lookup failed")
+        elif time.monotonic() > deadline:  # a result that came after the limit is not used
+            unfinished = True
+            notes.append(f"error {shown}: finished after the time limit")
         elif ok:
             passed.append(domain)
             notes.append(f"pass {shown}")
@@ -331,13 +397,24 @@ def _signature_domain(value: bytes) -> str:
     return normalise_domain(tags.get(b"d", b"").decode("ascii", "replace")) or ""
 
 
+MAX_ARC_SETS = 50  # RFC 8617 5.1.1.1; dkimpy enforces it when signing, not when verifying
+
+
 def _arc(raw: bytes, resolver: Resolver) -> AuthCheck:
-    # dkimpy stops at 50 ARC sets, so an ARC chain's work is bounded there.
     try:
-        cv, _, reason = dkim.arc_verify(raw, dnsfunc=_txt_function(resolver))
+        seals = len([1 for name, _ in dkim.DKIM(raw).headers if name.lower() == b"arc-seal"])
+    except Exception as error:  # noqa: BLE001 -- a message dkimpy cannot read is a result
+        return AuthCheck(result="error", detail=f"unreadable: {type(error).__name__}")
+    if seals > MAX_ARC_SETS:  # refuse before any lookup: each set costs DNS and RSA work
+        return AuthCheck(result="fail", detail=f"{seals} ARC sets, more than {MAX_ARC_SETS}")
+    failures: list[str] = []
+    try:
+        cv, _, reason = dkim.arc_verify(raw, dnsfunc=_txt_function(resolver, failures))
     except Exception as error:  # noqa: BLE001 -- a hostile ARC set can break dkimpy
         return AuthCheck(result="error", detail=f"{type(error).__name__}")
     value = cv.decode("ascii", "replace") if isinstance(cv, bytes) else str(cv)
+    if failures and value != "pass":  # dkimpy reports a failed lookup as a failed chain
+        return AuthCheck(result="error", detail="DNS lookup failed")
     result = value if value in ("pass", "fail", "none") else "error"
     return AuthCheck(result=result, detail=defang(f"{value}: {reason}"))
 
@@ -362,7 +439,7 @@ def _dmarc_record(domain: str, resolver: Resolver) -> dict[str, str] | str | Non
         b"".join(parts).decode("ascii", "replace")
         for parts in resolver.lookup(f"_dmarc.{domain}", "TXT")
     ]
-    records = [r for r in records if r.replace(" ", "").lower().startswith("v=dmarc1")]
+    records = [r for r in records if _is_dmarc1(r)]
     if not records:
         return None
     if len(records) > 1:
@@ -375,13 +452,28 @@ def _dmarc_record(domain: str, resolver: Resolver) -> dict[str, str] | str | Non
     return tags
 
 
-def _policy(tags: dict[str, str], applied: str) -> str | None:
-    """The policy that applies, or None when the record gives no usable one (RFC 7489 6.6.3)."""
+def _is_dmarc1(record: str) -> bool:
+    """The first tag must be exactly v=DMARC1 (RFC 7489 6.3), so not "v=DMARC10"."""
+    key, _, value = record.split(";", 1)[0].partition("=")
+    return key.strip().lower() == "v" and value.strip().upper() == "DMARC1"
+
+
+def _has_valid_uri(rua: str) -> bool:
+    """At least one syntactically valid reporting URI, with an optional "!size" (RFC 7489 6.4)."""
+    return any(
+        re.fullmatch(r"[a-z][a-z0-9+.-]*:[^\s!,]+(?:![0-9]+[kmgt]?)?", uri.strip())
+        for uri in rua.split(",")
+    )
+
+
+def _policy(tags: dict[str, str], applied: str) -> tuple[str, dict[str, str]] | None:
+    """The policy and the tags to align with, or None when no policy is usable (RFC 7489 6.6.3)."""
     p, sp = tags.get("p"), tags.get("sp")
     if p not in _POLICIES or (sp is not None and sp not in _POLICIES):
-        # An invalid p or sp counts as p=none if the record asks for reports, else no DMARC.
-        return "none" if tags.get("rua") else None
-    return sp if applied == "sp" and sp else p
+        # An invalid p or sp counts as a record of only "v=DMARC1; p=none" if it asks for
+        # reports, so alignment falls back to the relaxed defaults too; else no DMARC.
+        return ("none", {}) if _has_valid_uri(tags.get("rua", "")) else None
+    return (sp if applied == "sp" and sp else p), tags
 
 
 def _dmarc(
@@ -407,15 +499,16 @@ def _dmarc(
             org = organisational_domain(from_domain)
             if org != from_domain:
                 record, applied = _dmarc_record(org, resolver), "sp"
-    except DnsTempError as error:
-        return AuthCheck(result="error", detail=f"DNS {error}")
+    except DnsTempError:
+        return AuthCheck(result="error", detail="DNS lookup failed")
     if record == _MULTIPLE:
         return AuthCheck(result="none", detail="more than one DMARC record, so no policy applies")
     if record is None:
         return AuthCheck(result="none", detail=defang(f"no DMARC record for {from_domain}"))
-    policy = _policy(record, applied)
-    if policy is None:
+    usable = _policy(record, applied)
+    if usable is None:
         return AuthCheck(result="none", detail="the DMARC record has no valid policy")
+    policy, record = usable
     via = []
     if (
         spf_outcome.check.result == "pass"
@@ -440,7 +533,12 @@ def _dmarc(
 
 
 def _receiver_header(email: ParsedEmail, trusted_hosts: tuple[str, ...]) -> str | None:
-    """The first Authentication-Results header whose authserv-id is a trusted host."""
+    """The newest Authentication-Results header that names a trusted host as its authserv-id.
+
+    Unverified: a sender can write the same name. It is the receiver's own header only if the
+    receiver removes copies that name it from incoming mail (RFC 8601 5), which Litir cannot
+    check. It is kept for comparison and never changes the results above.
+    """
     for value in email.header("Authentication-Results"):
         text = " ".join(value.split())
         first = text.split(";", 1)[0].split()
