@@ -33,9 +33,9 @@ choice; the agent explains the options and logs the decision.
    the email, so no key is committed; a forged Received header below an untrusted one is ignored.
 7. [ ] **Sender signals.** From, Reply-To and Return-Path mismatches, display-name impersonation,
    lookalike domains, domain age. Raw 8-bit headers reach the signals as surrogate escapes; `signals.py` decodes
-   them for the From domain, and every new header field must do the same. Open choice: Python's
+   them for the From domain, and every new header field must do the same. Domains convert with IDNA2008 first: Python's
    `encodings.idna` is IDNA2003, so `faß` becomes `fass`, not the IDNA2008 `xn--fa-hia` (RFC 8616
-   section 6); the fix is the `idna` package, a new dependency. Check: `paypa1[.]com` and a punycode homoglyph are both caught.
+   section 6); fixed in PR #5 with the `idna` package (Lawal, 2026-12-10). Check: `paypa1[.]com` and a punycode homoglyph are both caught.
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
    hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
