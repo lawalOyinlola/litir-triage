@@ -1,2 +1,4 @@
 # Sample emails are exact bytes: a changed line ending breaks the DKIM body hash (D-131).
 *.eml -text
+# Vendored data is checked by its hash, so its bytes must not change either.
+src/litir/data/confusables.txt -text
