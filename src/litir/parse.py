@@ -7,7 +7,6 @@ from exhausting the analyzer; an email that hits one is marked "not parsed" and 
 headers.
 """
 
-import codecs
 import hashlib
 from dataclasses import dataclass, field
 from email import policy
@@ -57,9 +56,27 @@ def parse(raw: bytes, *, max_bytes: int = MAX_BYTES, max_depth: int = MAX_DEPTH,
         result.parsed, result.limit_hit = False, "size"
         return result
 
-    msg = BytesParser(policy=policy.default).parsebytes(raw)
+    # The part limit must also hold while the tree is built, not only after: a 68 KB email nested
+    # 1,000 levels deep raised RecursionError inside the standard library, and 200,000 tiny parts
+    # took seconds to build. The parser makes every part through the factory below, so the
+    # factory stops construction at the first part over the limit. Each new level of nesting
+    # is a new part, so the same limit also bounds how deep the parser can recurse.
+    limit = None
+    msg = None
+    try:
+        parser = BytesParser(_class=_PartBudget(max_parts), policy=policy.default)
+        msg = parser.parsebytes(raw)
+    except _LimitHit as hit:
+        limit = str(hit)
+    except RecursionError:  # a backstop: the part budget should make this unreachable
+        limit = "depth"
+    if msg is None:
+        msg = BytesParser(policy=policy.default).parsebytes(raw, headersonly=True)
     result.headers = [(name, str(value)) for name, value in msg.raw_items()]
-    _header_defects(msg, result.defects)
+    _header_defects(msg, result.defects, "header")
+    if limit is not None:
+        result.parsed, result.limit_hit = False, limit
+        return result
 
     found = ParsedEmail(sha256=result.sha256, size=result.size)
     try:
@@ -75,42 +92,75 @@ def parse(raw: bytes, *, max_bytes: int = MAX_BYTES, max_depth: int = MAX_DEPTH,
     return result
 
 
-def _header_defects(msg: EmailMessage, defects: list[str]) -> None:
+class _PartBudget:
+    """The message factory for the parser: counts every part it makes and stops at the limit.
+
+    The standard library calls it for the email, each MIME part, each attached email and each
+    header block of a message/delivery-status body. It also calls it once, when the parser is
+    made, to check the factory's signature; that call is not counted.
+    """
+
+    def __init__(self, max_parts: int) -> None:
+        self.max_parts = max_parts
+        self.count = -1   # the parser's own check call brings this to 0
+
+    def __call__(self, *args, **kwargs) -> EmailMessage:
+        self.count += 1
+        if self.count > self.max_parts:
+            raise _LimitHit("parts")
+        return EmailMessage(*args, **kwargs)
+
+
+def _header_defects(msg: EmailMessage, defects: list[str], label: str) -> None:
     for name in dict.fromkeys(msg):  # once per name: get_all already returns every repeat
         try:
             for value in msg.get_all(name, []):
-                defects.extend(f"header {name}: {type(d).__name__}" for d in getattr(value, "defects", ()))
+                defects.extend(f"{label} {name}: {type(d).__name__}" for d in getattr(value, "defects", ()))
         except Exception as err:  # noqa: BLE001 -- any failure to decode a hostile header is evidence
-            defects.append(f"header {name}: undecodable ({type(err).__name__})")
+            defects.append(f"{label} {name}: undecodable ({type(err).__name__})")
 
 
 def _walk(part: EmailMessage, depth: int, out: ParsedEmail, count: list[int],
           max_depth: int, max_parts: int) -> None:
     count[0] += 1
-    if count[0] > max_parts:
+    number = count[0]
+    if number > max_parts:
         raise _LimitHit("parts")
     if depth > max_depth:
         raise _LimitHit("depth")
-    out.defects.extend(f"part {count[0]}: {type(d).__name__}" for d in part.defects)
+    if depth > 0:
+        # A part's own headers, and the headers of an email attached inside this one. The outer
+        # email's headers are read once, in parse().
+        _header_defects(part, out.defects, f"part {number} header")
 
     ctype = part.get_content_type()
-    if part.get_content_maintype() == "multipart":
-        for sub in part.iter_parts():
-            _walk(sub, depth + 1, out, count, max_depth, max_parts)
-        return
+    # is_multipart() means the parser really found child parts. A multipart/* type with no
+    # usable boundary is not multipart here: its body is kept below as an opaque part.
     if part.is_multipart():
-        # message/rfc822 and the other message/* types: a whole email inside this one. Its
-        # parts count against the same limits.
+        _part_defects(part, number, out)
+        # multipart/*: the parts; message/rfc822 and the other message/* types: a whole email
+        # inside this one. Either way the children count against the same limits.
         for sub in part.get_payload():
             _walk(sub, depth + 1, out, count, max_depth, max_parts)
+        filename = _filename(part, number, out)
+        if ctype.startswith("message/") and (part.get_content_disposition() == "attachment" or filename):
+            # An attached email is also an attachment. Its bytes are written out again by the
+            # library, so they can differ from the bytes that were sent (and so can their hash).
+            # message/rfc822 has one child, the email; message/delivery-status has one per
+            # header block (the reporting server, then one block per recipient), so every child
+            # is kept. The walk above has already checked the limits, so this cannot recurse
+            # without end.
+            try:
+                payload = b"".join(child.as_bytes() for child in part.get_payload())
+            except Exception as err:  # noqa: BLE001 -- a hostile message can fail to serialise
+                out.defects.append(f"part {number}: attached email not serialisable ({type(err).__name__})")
+                payload = b""
+            out.attachments.append(Attachment(filename, ctype, payload))
         return
 
     payload = part.get_payload(decode=True) or b""   # bytes after base64 or quoted-printable
-    try:
-        filename = part.get_filename()
-    except Exception as err:  # noqa: BLE001 -- same: a filename that breaks decoding is evidence
-        out.defects.append(f"part {count[0]}: undecodable filename ({type(err).__name__})")
-        filename = "(undecodable)"
+    _part_defects(part, number, out)   # after decoding: a bad base64 body adds its defect then
+    filename = _filename(part, number, out)
     if part.get_content_disposition() == "attachment" or filename:
         out.attachments.append(Attachment(filename, ctype, payload))
     elif ctype == "text/plain":
@@ -121,12 +171,26 @@ def _walk(part: EmailMessage, depth: int, out: ParsedEmail, count: list[int],
         out.attachments.append(Attachment(None, ctype, payload))
 
 
+def _part_defects(part: EmailMessage, number: int, out: ParsedEmail) -> None:
+    out.defects.extend(f"part {number}: {type(d).__name__}" for d in part.defects)
+
+
+def _filename(part: EmailMessage, number: int, out: ParsedEmail) -> str | None:
+    try:
+        return part.get_filename()
+    except Exception as err:  # noqa: BLE001 -- a filename that breaks decoding is evidence
+        out.defects.append(f"part {number}: undecodable filename ({type(err).__name__})")
+        return "(undecodable)"
+
+
 def _decode(part: EmailMessage, payload: bytes, defects: list[str]) -> str:
     charset = part.get_content_charset() or "utf-8"
     try:
-        codecs.lookup(charset)
+        # "replace" turns bytes that do not fit the charset into U+FFFD instead of raising.
+        return payload.decode(charset, errors="replace")
     except LookupError:
+        # An unknown name, or a codec that is not a text encoding, such as "base64" or "zlib".
         defects.append(f"unknown charset {charset!r}")
-        charset = "utf-8"
-    # "replace" turns bytes that do not fit the charset into U+FFFD instead of raising.
-    return payload.decode(charset, errors="replace")
+    except Exception as err:  # noqa: BLE001 -- a codec that fails even with "replace"
+        defects.append(f"charset {charset!r} failed ({type(err).__name__})")
+    return payload.decode("utf-8", errors="replace")
