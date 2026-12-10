@@ -170,3 +170,48 @@ def test_markers_do_not_join_into_a_scheme():
     Ioc(kind="url", value="java[.]script:x", source_field="urls[0]")  # "script:" is not live
     with pytest.raises(ValidationError):
         Ioc(kind="url", value="a[@]javascript:x", source_field="urls[0]")
+
+
+# --- Second review round on PR #5 ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        lambda key: Ioc(kind="url", value="a[.]test", source_field="x", **{key: 1}),
+        lambda key: Ioc.model_validate({"kind": "url", "value": "a[.]test", "source_field": "x", key: 1}),
+        lambda key: Ioc.model_validate_json(
+            json.dumps({"kind": "url", "value": "a[.]test", "source_field": "x", key: 1})
+        ),
+    ],
+)
+def test_every_way_in_withholds_the_unknown_name(build):
+    with pytest.raises(ValidationError) as caught:
+        build(LIVE)
+    assert "unknown field" in str(caught.value)
+    assert LIVE not in str(caught.value) and LIVE not in repr(caught.value.errors())
+    assert caught.value.__context__ is None and caught.value.__cause__ is None
+
+
+def test_a_built_model_has_no_extras_to_change():
+    verdict = Verdict.model_validate_json(json.dumps(full_verdict()))
+    assert verdict.model_extra is None
+    assert Verdict.model_json_schema()["additionalProperties"] is False
+
+
+@pytest.mark.parametrize("value", ["2001:db8::1", "x[.]test 2001:db8::5", "::ffff:c000:201"])
+def test_a_raw_ipv6_address_is_not_defanged(value):
+    with pytest.raises(ValidationError):
+        Ioc(kind="ip", value=value, source_field="received[0]")
+
+
+@pytest.mark.parametrize("value", ["2001[:]db8[:][:]1", "[2001:db8::1]"])
+def test_a_defanged_or_bracketed_ipv6_address_is_accepted(value):
+    Ioc(kind="ip", value=value, source_field="received[0]")
+
+
+def test_defang_output_passes_the_check_for_ipv6():
+    from litir.defang import defang
+
+    for value in ("2001:db8::1", "::ffff:192.0.2.1", "from 2001:db8:5::5 via mx"):
+        Ioc(kind="ip", value=defang(value), source_field="received[0]")
