@@ -1,0 +1,19 @@
+id: attachment-type-mismatch
+name: Attachment is not what it claims
+description: >-
+  The bytes of an attachment are another kind of file than its name or declared type says, such
+  as a program sent as application/pdf. Some mail software declares types loosely, so the weight
+  is moderate.
+reason: An attachment's content is a different kind of file than its name or type claims.
+weight: 40
+attack_technique: T1566.001
+when:
+  field: attachments.type_mismatch
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_double_extension.eml
+  quiet:
+    - corpus/synthetic/attachment_clean_pdf.eml
+    - corpus/synthetic/attachment_rtlo.eml
