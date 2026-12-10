@@ -4,10 +4,16 @@ A rule names a field from `FIELDS`, so a typo in a rule fails when the rules loa
 never firing. Tasks 6 to 9 add fields here. A field the email does not have is None.
 """
 
+import re
 from email.utils import parseaddr
 from encodings.idna import ToASCII
 
+from litir.defang import DOTS
 from litir.parse import ParsedEmail
+
+# Punycode encoding is quadratic: a 16,000-character label took 15 seconds, 1,000 took 0.06. A DNS
+# name is 253 octets at most, so a longer domain cannot be real; it stays in Unicode, unconverted.
+MAX_DOMAIN = 1024
 
 FIELDS: dict[str, type] = {
     "sender.from_domain": str,  # lower case, in its ASCII (punycode) form
@@ -27,11 +33,18 @@ def _from_domain(email: ParsedEmail) -> str | None:
     # The parser keeps raw 8-bit header bytes as surrogate escapes ("\udcc3\udca1" for "á").
     # Turn them back into the UTF-8 they were, so the IDNA step below can read them.
     header = values[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
-    _, address = parseaddr(header)  # strict by default: a malformed address gives ""
+    try:
+        _, address = parseaddr(header)  # strict by default: a malformed address gives ""
+    except RecursionError:
+        # Comments nested about a thousand deep, "((((x))))", exhaust the stack in parseaddr.
+        return None
     _, at, domain = address.rpartition("@")
-    domain = domain.strip().rstrip(".").lower()
+    # All four IDNA dots separate labels, so turn them into "." before anything else.
+    domain = re.sub(f"[{''.join(DOTS)}]", ".", domain).strip().rstrip(".").lower()
     if not at or not domain:
         return None
+    if len(domain) > MAX_DOMAIN:
+        return domain
     # A domain sent in Unicode (SMTPUTF8) is converted to punycode, so one rule catches both
     # spellings of the same lookalike. Label by label: one bad label (too long, say) must not
     # stop the others from converting, or an attacker could add one to hide a lookalike.
