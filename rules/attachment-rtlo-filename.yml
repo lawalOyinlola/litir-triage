@@ -1,0 +1,18 @@
+id: attachment-rtlo-filename
+name: Right-to-left trick in a file name
+description: >-
+  A file name holds a Unicode direction control, such as the right-to-left override, which makes
+  "invoice<U+202E>fdp.exe" show as "invoiceexe.pdf". No ordinary file name needs one.
+reason: An attachment name uses a direction control to show a false extension.
+weight: 60
+attack_technique: T1566.001
+when:
+  field: attachments.rtlo_filename
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_rtlo.eml
+  quiet:
+    - corpus/synthetic/attachment_double_extension.eml
+    - corpus/synthetic/attachment_clean_pdf.eml
