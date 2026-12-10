@@ -174,3 +174,43 @@ def test_a_bad_watchlist_is_refused(tmp_path, text):
 def test_the_shipped_watchlist_loads():
     brands = load_watchlist(ROOT / "rules" / "watchlist.yml")
     assert {b.name for b in brands} >= {"PayPal", "FedEx"}
+
+
+# --- Review round on PR #6 -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "header",
+    [
+        'From: "PayPal, Support" <a@paypa1.example>\n',
+        "From: =?UTF-8?Q?PayPal=2C_Support?= <a@paypa1.example>\n",
+        "From: =?UTF-8?B?UGF5UGFsIFN1cHBvcnQ=?= <a@paypa1.example>\n",  # "PayPal Support"
+        "From: =?UTF-8?B?UGF5?= =?UTF-8?B?UGFs?= <a@paypa1.example>\n",  # one name in two words
+    ],
+)
+def test_an_encoded_display_name_gives_the_same_facts_as_a_quoted_one(header):
+    facts = check(parse(email(header)), WATCHLIST)
+    assert facts["from_domain"] == "paypa1.example"
+    assert facts["lookalike_of"] == "paypal.example"
+    assert facts["impersonated_brand"] == "PayPal"
+
+
+def test_an_at_sign_inside_an_encoded_name_does_not_hide_the_address():
+    raw = email("From: =?UTF-8?Q?=22ceo@example.com=22?= <ceo@example.org>\n")
+    facts = check(parse(raw), WATCHLIST)
+    assert facts["from_domain"] == "example.org"
+    assert facts["name_address_differs"] is True
+
+
+def test_the_same_address_in_two_spellings_is_not_a_mismatch():
+    raw = email('From: "ceo@exámple.test" <CEO@xn--exmple-qta.test>\n')
+    assert check(parse(raw), WATCHLIST)["name_address_differs"] is False
+    raw = email('From: "ceo@xn--exmple-qta.test" <ceo@EXÁMPLE.test>\n')  # Unicode in the address
+    assert check(parse(raw), WATCHLIST)["name_address_differs"] is False
+    raw = email('From: "ceo@exámple.test" <ceo@example.test>\n')
+    assert check(parse(raw), WATCHLIST)["name_address_differs"] is True
+
+
+def test_an_encoded_word_with_a_bad_charset_stays_as_sent():
+    raw = email("From: =?x-unknown?Q?PayPal?= <a@example.com>\n")
+    assert check(parse(raw), WATCHLIST)["from_domain"] == "example.com"
