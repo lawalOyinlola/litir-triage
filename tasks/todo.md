@@ -35,7 +35,9 @@ choice; the agent explains the options and logs the decision.
    lookalike domains, domain age. Raw 8-bit headers reach the signals as surrogate escapes; `signals.py` decodes
    them for the From domain, and every new header field must do the same. Domains convert with IDNA2008 first: Python's
    `encodings.idna` is IDNA2003, so `faß` becomes `fass`, not the IDNA2008 `xn--fa-hia` (RFC 8616
-   section 6); fixed in PR #5 with the `idna` package (Lawal, 2026-12-10). Check: `paypa1[.]com` and a punycode homoglyph are both caught.
+   section 6); fixed with the `idna` package (Lawal, 2026-12-10). Done so far (D-141): mismatches,
+   display-name impersonation and lookalikes, five rules, `rules/watchlist.yml`. Left: domain age
+   over RDAP, off unless the CLI turns it on. Check: `paypa1[.]com` and a punycode homoglyph are both caught.
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
    hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
