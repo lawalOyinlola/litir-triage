@@ -4,7 +4,9 @@ A rule names a field from `FIELDS`, so a typo in a rule fails when the rules loa
 never firing. Tasks 6 to 9 add fields here. A field the email does not have is None.
 """
 
-from litir import urls
+import yara_x
+
+from litir import attachments, urls
 from litir.parse import ParsedEmail
 from litir.sender import Brand, check
 from litir.verdict import AuthResults
@@ -24,6 +26,15 @@ FIELDS: dict[str, type] = {
     "urls.text_href_mismatch": bool,  # the link text names another organisation's domain
     "urls.shortener": bool,
     "urls.free_hosting": bool,  # a file host, or a subdomain anyone can get
+    # Task 9, from `attachments.py`: True when any attachment, or any name inside a ZIP, has it;
+    # None when there is no attachment.
+    "attachments.executable": bool,  # by its bytes or its extension
+    "attachments.double_extension": bool,  # "invoice.pdf.exe"
+    "attachments.rtlo_filename": bool,  # a direction control in the name
+    "attachments.type_mismatch": bool,  # the name or declared type claims another kind of file
+    "attachments.macros": bool,  # VBA or Excel 4
+    "attachments.yara_match": bool,  # any rule in rules/yara/
+    "attachments.encrypted_archive": bool,
     # pass, fail, none or error (task 6); None when authentication was not checked.
     "auth.spf": str,
     "auth.dkim": str,
@@ -37,9 +48,11 @@ def extract(
     auth: AuthResults | None = None,
     watchlist: tuple[Brand, ...] = (),
     domain_age_days: int | None = None,  # from `rdap.domain_age_days`, which the CLI decides on
+    yara_rules: yara_x.Rules | None = None,  # from `attachments.load_yara`; None scans nothing
 ) -> dict[str, object]:
     sender = check(email, watchlist)
     links = urls.check(email)
+    files = attachments.check(email, yara_rules)
     return {
         "sender.from_domain": sender["from_domain"],
         "sender.lookalike_of": sender["lookalike_of"],
@@ -51,6 +64,7 @@ def extract(
         "urls.text_href_mismatch": links["text_href_mismatch"],
         "urls.shortener": links["shortener"],
         "urls.free_hosting": links["free_hosting"],
+        **{f"attachments.{key}": value for key, value in files.items()},
         "auth.spf": auth.spf.result if auth else None,
         "auth.dkim": auth.dkim.result if auth else None,
         "auth.dmarc": auth.dmarc.result if auth else None,
