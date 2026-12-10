@@ -130,17 +130,33 @@ class _SafeUniqueLoader(yaml.SafeLoader):
     """
 
     def construct_mapping(self, node, deep=False):
+        self._check_unique(node, set())
+        return super().construct_mapping(node, deep=deep)
+
+    def _check_unique(self, node, visiting: set[int]) -> None:
+        # Before super() expands "<<": after that, the merged keys arrive in one flat list, and a
+        # key repeated inside a merged mapping can no longer be told from an override.
+        if id(node) in visiting:
+            return
+        visiting.add(id(node))
         seen = set()
-        for key_node, _ in node.value:
+        for key_node, value_node in node.value:
             if key_node.tag == "tag:yaml.org,2002:merge":
-                continue  # "<<" merges another mapping; super() expands it, and own keys override it
-            key = self.construct_object(key_node, deep=deep)
+                # "<<" merges a mapping, or a list of them. Check inside each; its keys may still
+                # be overridden by this mapping's own keys, as YAML allows.
+                operands = (
+                    value_node.value if isinstance(value_node, yaml.SequenceNode) else [value_node]
+                )
+                for operand in operands:
+                    if isinstance(operand, yaml.MappingNode):
+                        self._check_unique(operand, visiting)
+                continue
+            key = self.construct_object(key_node, deep=True)
             if key in seen:
                 raise yaml.constructor.ConstructorError(
                     None, None, f"duplicate key {key!r}", key_node.start_mark
                 )
             seen.add(key)
-        return super().construct_mapping(node, deep=deep)
 
 
 def _read(path: Path) -> object:
