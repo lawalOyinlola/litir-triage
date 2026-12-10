@@ -12,6 +12,7 @@ holds a live link (D-137). Errors leave the input out of their message, because 
 the live link.
 """
 
+import re
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
@@ -22,16 +23,28 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    model_validator,
 )
 
 # Dots that IDNA treats as label separators: a browser or a chat app can still link
 # "evil。test", so a value with any of them is still live.
 _DOTS = (".", "。", "．", "｡")
+# A browser opens "https:host" with no slashes, and an IPv6 host has no dot to catch, so a live
+# scheme is refused on its own. "hxxps" and "hxxps[://]" do not match.
+_LIVE_SCHEME = re.compile(
+    r"(?<![a-z0-9+.-])(?:https?|ftps?|wss?|file|javascript|vbscript|data|mailto):", re.IGNORECASE
+)
 
 
 def _check_defanged(value: str) -> str:
     rest = value.replace("[.]", "").replace("[@]", "").replace("[://]", "")
-    if "://" in rest or "@" in rest or any(dot in rest for dot in _DOTS):
+    rest = re.sub(r"[\t\n\r]", "", rest)  # a browser drops these inside a URL ("ht\ttps:")
+    if (
+        "://" in rest
+        or "@" in rest
+        or any(dot in rest for dot in _DOTS)
+        or _LIVE_SCHEME.search(rest)
+    ):
         # The message must not quote the value: it is the live link this check exists to stop.
         raise ValueError("not defanged: a scheme, a dot or an @ is not in brackets")
     return value
@@ -52,10 +65,19 @@ Count = Annotated[int, Field(ge=0)]
 class _Model(BaseModel):
     model_config = ConfigDict(
         strict=True,
-        extra="forbid",
+        # Unknown fields are refused by the check below, not by extra="forbid": that error names
+        # the unknown key, and the key can be a live link. The schema still says "no extras".
+        extra="allow",
+        json_schema_extra={"additionalProperties": False},
         frozen=True,
         hide_input_in_errors=True,  # a ValidationError never prints the rejected value
     )
+
+    @model_validator(mode="after")
+    def _no_unknown_fields(self) -> "_Model":
+        if self.model_extra:
+            raise ValueError(f"{len(self.model_extra)} unknown field(s); names withheld")
+        return self
 
 
 class RuleHit(_Model):
