@@ -14,6 +14,8 @@ domain each one sends from.
 
 import re
 import unicodedata
+from email.header import decode_header as decode_words
+from email.header import make_header
 from email.utils import getaddresses, parseaddr
 from functools import cache
 from importlib.resources import files
@@ -38,6 +40,8 @@ MIN_LENGTH = 3  # a one- or two-letter name ("x" of x.com) matches too much to c
 MIN_EDIT_LENGTH = 5  # one edit away from a shorter name hits too many real words
 MIN_TOKEN_LENGTH = 4  # a brand as one hyphenated part: "fedex" yes, "x" no
 # An addr-spec inside a display name: "ceo@example.com" <x@example.org>.
+# RFC 2047 encoded words, and runs of them: only whitespace between two words, which decoding drops.
+_ENCODED_RUN = re.compile(r"=\?[^?\s]+\?[bBqQ]\?[^?\s]*\?=(?:\s+=\?[^?\s]+\?[bBqQ]\?[^?\s]*\?=)*")
 _ADDRESS = re.compile(r"[^\s<>()\[\]\"',;:@]+@[^\s<>()\[\]\"',;:@]+\.[^\s<>()\[\]\"',;:@]+")
 
 
@@ -151,6 +155,12 @@ def _forms(text: str) -> set[str]:
     return {" ".join(re.findall(r"\w+", skeleton(t))) for t in (text, text.casefold())}
 
 
+def _comparable(address: str) -> str:
+    """One spelling per address: the local part in lower case, the domain normalised (IDNA)."""
+    local, at, domain = address.rpartition("@")
+    return f"{local.lower()}@{normalise_domain(domain) or ''}" if at else address.lower()
+
+
 def _domain_of(address: str) -> str | None:
     _, at, domain = address.rpartition("@")
     return normalise_domain(domain) if at else None
@@ -165,9 +175,30 @@ def _differs(addresses: list[str], from_domain: str | None) -> bool | None:
     return any(organisational_domain(d) != org for d in domains)
 
 
+def _unwrap(value: str) -> str:
+    """The header with each encoded display name ("=?UTF-8?B?...?=") decoded into a quoted string.
+
+    The parser keeps headers as sent, and parseaddr does not decode RFC 2047. Left encoded, a
+    brand in base64 is hidden, and an "@" inside a word stops parseaddr from finding the address.
+    Quoting keeps a decoded comma or "@" inside the name. Text inside "<...>" is left alone: an
+    encoded word is never part of an address (RFC 2047 section 5).
+    """
+
+    def quoted(match: re.Match) -> str:
+        try:
+            text = str(make_header(decode_words(match.group(0))))
+        except Exception:  # noqa: BLE001 -- an unknown charset or bad base64 stays as sent
+            return match.group(0)
+        return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    parts = re.split(r"(<[^<>]*>)", value)  # odd items are the "<...>" addresses
+    return "".join(p if i % 2 else _ENCODED_RUN.sub(quoted, p) for i, p in enumerate(parts))
+
+
 def _read(email: ParsedEmail, name: str) -> list[tuple[str, str]]:
     try:
-        return [p for p in getaddresses([decode_header(v) for v in email.header(name)]) if p[1]]
+        values = [_unwrap(decode_header(v)) for v in email.header(name)]
+        return [p for p in getaddresses(values) if p[1]]
     except RecursionError:  # comments nested too deep to read
         return []
 
@@ -177,7 +208,7 @@ def _from(email: ParsedEmail) -> tuple[str, str]:
     if not values:
         return "", ""
     try:
-        return parseaddr(decode_header(values[0]))
+        return parseaddr(_unwrap(decode_header(values[0])))
     except RecursionError:
         return "", ""
 
@@ -198,7 +229,7 @@ def check(email: ParsedEmail, watchlist: tuple[Brand, ...]) -> dict[str, object]
     from_domain = _domain_of(address)
     reply_to = [a for _, a in _read(email, "Reply-To")]
     return_path = _return_path(email)
-    in_name = [a.lower() for a in _ADDRESS.findall(display_name)]
+    in_name = [_comparable(a) for a in _ADDRESS.findall(display_name)]
     return {
         "address": address or None,
         "display_name": display_name or None,
@@ -208,7 +239,7 @@ def check(email: ParsedEmail, watchlist: tuple[Brand, ...]) -> dict[str, object]
         "reply_to_differs": _differs(reply_to, from_domain),
         "return_path_differs": _differs([return_path] if return_path else [], from_domain),
         "name_address_differs": (
-            any(a != address.lower() for a in in_name) if in_name and address else None
+            any(a != _comparable(address) for a in in_name) if in_name and address else None
         ),
         "impersonated_brand": impersonated_brand(display_name, from_domain, watchlist)
         if display_name
