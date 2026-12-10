@@ -3,3 +3,6 @@
 # Vendored data is checked by its hash, so its bytes must not change either.
 src/litir/data/confusables.txt -text
 src/litir/data/rdap-dns.json -text
+src/litir/data/url_shorteners.txt -text
+src/litir/data/free_file_hosts.txt -text
+src/litir/data/free_subdomain_hosts.txt -text

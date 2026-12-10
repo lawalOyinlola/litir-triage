@@ -4,6 +4,7 @@ A rule names a field from `FIELDS`, so a typo in a rule fails when the rules loa
 never firing. Tasks 6 to 9 add fields here. A field the email does not have is None.
 """
 
+from litir import urls
 from litir.parse import ParsedEmail
 from litir.sender import Brand, check
 from litir.verdict import AuthResults
@@ -19,6 +20,10 @@ FIELDS: dict[str, type] = {
     "sender.name_address_differs": bool,
     # Days since the From organisational domain was registered (RDAP); None when not looked up.
     "sender.domain_age_days": int,
+    # Task 8, from `urls.py`: True when any link in the body has it; None when there is no link.
+    "urls.text_href_mismatch": bool,  # the link text names another organisation's domain
+    "urls.shortener": bool,
+    "urls.free_hosting": bool,  # a file host, or a subdomain anyone can get
     # pass, fail, none or error (task 6); None when authentication was not checked.
     "auth.spf": str,
     "auth.dkim": str,
@@ -34,6 +39,7 @@ def extract(
     domain_age_days: int | None = None,  # from `rdap.domain_age_days`, which the CLI decides on
 ) -> dict[str, object]:
     sender = check(email, watchlist)
+    links = urls.check(email)
     return {
         "sender.from_domain": sender["from_domain"],
         "sender.lookalike_of": sender["lookalike_of"],
@@ -42,6 +48,9 @@ def extract(
         "sender.return_path_differs": sender["return_path_differs"],
         "sender.name_address_differs": sender["name_address_differs"],
         "sender.domain_age_days": domain_age_days,
+        "urls.text_href_mismatch": links["text_href_mismatch"],
+        "urls.shortener": links["shortener"],
+        "urls.free_hosting": links["free_hosting"],
         "auth.spf": auth.spf.result if auth else None,
         "auth.dkim": auth.dkim.result if auth else None,
         "auth.dmarc": auth.dmarc.result if auth else None,

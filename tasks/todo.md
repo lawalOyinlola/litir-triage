@@ -38,10 +38,16 @@ choice; the agent explains the options and logs the decision.
    Encoded display names are decoded before addresses are read, and domains convert with
    IDNA2008 first (`faß` stays `xn--fa-hia`). Checked: `paypa1[.]invalid` and a punycode
    homoglyph are both caught (reserved names stand in for the brand, D-135).
-8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
-   hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
+8. [x] **URLs.** Done 2026-12-10 (D-142): `src/litir/urls.py`. Links from HTML (Lexbor through
+   `selectolax`, as a browser parses it) and from text (schemes, `www.` and bare names with a
+   public suffix); hosts read as a browser reads them; Safe Links unwrapped; link text compared
+   with the target by organisational domain; Sublime's shortener and free-hosting lists vendored
+   with their hashes; three rules. Every free-text verdict field is now typed `Defanged`.
+   Checked: no output path prints an un-defanged URL (a test runs the sender and URL sections of
+   every corpus email through the checker), and breaking each guard fails a test.
 9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
-   YARA, PDF text. Check: a `.pdf.exe` and a macro document are both flagged.
+   YARA, PDF text. Check: a `.pdf.exe` and a macro document are both flagged. `filename` is
+   typed `Defanged` (task 8); decide the same for `declared_type`, which the sender writes.
 10. [ ] **Threat intel.** VirusTotal and URLhaus lookups with a cache and rate limits. Check: a
     second run makes no network calls.
 11. [ ] **CLI.** `litir analyze <file or folder>`. Check: the README commands work from a fresh

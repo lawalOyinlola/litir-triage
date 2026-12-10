@@ -18,6 +18,7 @@ dependencies = [
     "pyspf>=2.0.14",
     "pyyaml>=6.0.4",
     "rapidfuzz>=3.14.7",
+    "selectolax>=1.0.2",
 ]
 
 [project.scripts]

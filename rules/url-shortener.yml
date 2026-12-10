@@ -1,0 +1,20 @@
+id: url-shortener
+name: Link through a URL shortener
+description: >-
+  A link goes through a URL shortener, which hides where it ends. The hosts come from Sublime
+  Security's url_shorteners list (MIT, vendored in src/litir/data/). Real mail uses shorteners
+  as well, so the weight is low.
+reason: A link goes through a URL shortener that hides its destination.
+weight: 20
+attack_technique: T1566.002
+when:
+  field: urls.shortener
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/public/sublime/amazon_phish_url_shortener.eml
+    - corpus/public/sublime/twitter_phish.eml
+  quiet:
+    - corpus/public/sublime/fedex_brand_impersonation.eml
+    - corpus/synthetic/link_text_matches.eml

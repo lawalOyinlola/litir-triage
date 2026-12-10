@@ -39,7 +39,8 @@ docs/              prd.md, stack.md, data-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
 scripts/           fetch_corpus.py (downloads and checks the corpus)
 src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
-  data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap)
+  data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
+                   Sublime's shortener and free-hosting lists)
 tasks/             todo.md (milestone tasks), security-audit.md (later)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ```

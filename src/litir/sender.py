@@ -275,7 +275,7 @@ def check(email: ParsedEmail, watchlist: tuple[Brand, ...]) -> dict[str, object]
 def sender_signals(
     email: ParsedEmail, watchlist: tuple[Brand, ...], domain_age_days: int | None = None
 ) -> SenderSignals:
-    """The verdict's sender section. Addresses and domains are defanged; free text is task 8's."""
+    """The verdict's sender section, every value defanged (the display name too, D-142)."""
     facts = check(email, watchlist)
     mismatches = [
         text
@@ -294,10 +294,10 @@ def sender_signals(
 
     return SenderSignals(
         from_address=shown(facts["address"]),
-        display_name=facts["display_name"],
+        display_name=shown(facts["display_name"]),
         reply_to=shown(facts["reply_to"]),
         return_path=shown(facts["return_path"]),
-        mismatches=tuple(mismatches),
+        mismatches=tuple(defang(m) for m in mismatches),  # a brand name can hold a dot
         lookalike_of=shown(facts["lookalike_of"]),
         domain_age_days=domain_age_days,
     )

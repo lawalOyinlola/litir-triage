@@ -15,7 +15,7 @@ def full_verdict() -> dict:
     check = {"result": "pass", "detail": "example[.]com"}
     return {
         "message_id": HASH,
-        "header_message_id": "<1@example.com>",
+        "header_message_id": "<1[@]example[.]com>",
         "analysed_at": "2026-12-10T09:30:00Z",
         "engine_version": "0.1.0",
         "score": 85,
@@ -59,7 +59,7 @@ def full_verdict() -> dict:
         ],
         "attachments": [
             {
-                "filename": "invoice.pdf.exe",
+                "filename": "invoice[.]pdf[.]exe",
                 "sha256": "b" * 64,
                 "declared_type": "application/pdf",
                 "real_type": "application/x-dosexec",
@@ -152,6 +152,24 @@ def test_live_values_are_rejected_without_being_printed(value):
 
 
 
+# Task 8 (D-142): free text taken from the email is checked too, not only the URL fields.
+@pytest.mark.parametrize(
+    "path",
+    [
+        ["header_message_id"],
+        ["auth", "dkim", "detail"],
+        ["auth", "receiver_header"],
+        ["sender", "display_name"],
+        ["sender", "mismatches", 0],
+        ["urls", 0, "visible_text"],
+        ["attachments", 0, "filename"],
+    ],
+)
+def test_free_text_with_a_live_link_is_rejected(path):
+    with pytest.raises(ValidationError, match="not defanged"):
+        Verdict.model_validate_json(with_change(path, "Pay at example.com"))
+
+
 def test_defanged_ipv6_url_is_accepted():
     Ioc(kind="url", value="hxxps[://][2001:db8::1]/a", source_field="urls[0]")
 
@@ -215,3 +233,39 @@ def test_defang_output_passes_the_check_for_ipv6():
 
     for value in ("2001:db8::1", "::ffff:192.0.2.1", "from 2001:db8:5::5 via mx"):
         Ioc(kind="ip", value=defang(value), source_field="received[0]")
+
+
+def test_an_address_behind_a_dot_is_defanged_and_passes_every_guard():
+    # "x.::1": the dot hides the address from the first pass; its "[.]" marker exposes it.
+    from litir.defang import defang
+    from litir.parse import parse
+    from litir.sender import sender_signals
+    from litir.verdict import AuthCheck, AuthResults
+
+    raw = b'From: "x.::1 and a.2001:db8::1" <a@example.com>\r\nSubject: t\r\n\r\nhi\r\n'
+    signals = sender_signals(parse(raw), ())
+    assert signals.display_name == "x[.][:][:]1 and a[.]2001[:]db8[:][:]1"
+    check = AuthCheck(result="none", detail=defang("x.::1"))
+    AuthResults(spf=check, dkim=check, dmarc=check, arc=check, receiver_header=defang("mx.::1"))
+
+
+def test_defang_takes_linear_time_on_many_addresses():
+    import time
+
+    from litir.defang import defang
+
+    start = time.monotonic()
+    defang(":: " * 300_000)
+    assert time.monotonic() - start < 3  # the old suffix copies took minutes at this length
+
+
+def test_defang_output_always_passes_the_check():
+    import random
+
+    from litir.defang import defang
+    from litir.verdict import _check_defanged
+
+    rng = random.Random(7)
+    for _ in range(20_000):
+        value = "".join(rng.choice(".:@/af01[]hpts xX。") for _ in range(rng.randint(1, 14)))
+        _check_defanged(defang(value))

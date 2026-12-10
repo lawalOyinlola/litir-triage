@@ -7,12 +7,13 @@ trust nothing they are given. Three settings do that (D-137):
 - extra="forbid": an unknown field is an error, not something to drop without a trace.
 - frozen: a verdict cannot change after it is built. Lists are tuples for the same reason.
 
-The guarantee covers only the fields typed `Defanged` (the URL, domain and address fields): no
-code path can build a verdict with a live link in one of them (D-137). Free-text fields are not
-checked by this model: the display name, a link's visible text, the Message-ID (kept as sent), the
-mismatch notes and attachment file names. Task 8 defangs those before they are stored. Errors
-leave the input out of their message, and the names of unknown fields too, because either can be
-the live link.
+The guarantee covers every field typed `Defanged`: no code path can build a verdict with a live
+link in one of them (D-137). Since task 8 (D-142) that is every field whose text comes from the
+email: the addresses and domains, and also the free text that can hold a domain (the display
+name, a link's visible text, the Message-ID, the mismatch notes, the authentication details and
+the receiver's header, and attachment file names). Those are defanged in full, so "Dr. Smith"
+reads "Dr[.] Smith". Errors leave the input out of their message, and the names of unknown fields
+too, because either can be the live link.
 """
 
 import re
@@ -132,7 +133,7 @@ class RuleHit(_Model):
 
 class AuthCheck(_Model):
     result: Literal["pass", "fail", "none", "error"]
-    detail: str
+    detail: Defanged
 
 
 class AuthResults(_Model):
@@ -141,15 +142,15 @@ class AuthResults(_Model):
     dmarc: AuthCheck
     arc: AuthCheck
     # The receiving server's own Authentication-Results header, kept apart: it can disagree.
-    receiver_header: str | None
+    receiver_header: Defanged | None
 
 
 class SenderSignals(_Model):
     from_address: Defanged | None
-    display_name: str | None
+    display_name: Defanged | None
     reply_to: Defanged | None
     return_path: Defanged | None
-    mismatches: tuple[str, ...]
+    mismatches: tuple[Defanged, ...]
     lookalike_of: Defanged | None  # a watchlist domain
     domain_age_days: Count | None  # None when RDAP has no answer
 
@@ -162,7 +163,7 @@ class IntelResult(_Model):
 
 class UrlFinding(_Model):
     defanged_url: Defanged
-    visible_text: str | None
+    visible_text: Defanged | None
     text_href_mismatch: bool
     shortener: bool
     free_hosting: bool
@@ -170,7 +171,7 @@ class UrlFinding(_Model):
 
 
 class AttachmentFinding(_Model):
-    filename: str | None  # as sent; escaping right-to-left overrides is task 9
+    filename: Defanged | None  # as sent, defanged; escaping right-to-left overrides is task 9
     sha256: Sha256
     declared_type: str | None
     real_type: str | None
@@ -189,7 +190,7 @@ class Ioc(_Model):
 class Verdict(_Model):
     # SHA-256 of the raw bytes. The Message-ID header is attacker-controlled, so it is not the key.
     message_id: Sha256
-    header_message_id: str | None
+    header_message_id: Defanged | None
     analysed_at: UtcTimestamp
     engine_version: str = Field(min_length=1)
     score: int = Field(ge=0, le=100)
