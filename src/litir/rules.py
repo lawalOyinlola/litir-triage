@@ -193,7 +193,11 @@ def score(hits: tuple[RuleHit, ...], bands: Bands) -> tuple[int, str]:
 
 def _matches(condition: Condition, signals: dict[str, object], evidence: list[str]) -> bool:
     if isinstance(condition, All):
-        return all(_matches(part, signals, evidence) for part in condition.all)
+        before = len(evidence)
+        if all(_matches(part, signals, evidence) for part in condition.all):
+            return True
+        del evidence[before:]  # a failed "all" names no evidence, even from its children that matched
+        return False
     if isinstance(condition, Any):
         return any(_matches(part, signals, evidence) for part in condition.any)
     if isinstance(condition, Not):
