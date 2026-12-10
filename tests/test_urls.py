@@ -319,3 +319,60 @@ def test_no_output_path_prints_an_undefanged_url():
         assert not _LIVE.search(json.dumps(output, ensure_ascii=False)), path.name
         checked += 1
     assert checked >= 13  # the public and synthetic emails at least
+
+
+# --- Review round 1 on PR #7 -----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "href, url",
+    [
+        ("https:///example.net/a", "https://example.net/a"),  # extra slashes before the host
+        ("https:\\\\example.net\\a", "https://example.net/a"),
+        ("https:example.net/a", "https://example.net/a"),  # no slashes, no base
+    ],
+)
+def test_special_scheme_authority_is_read_as_a_browser_reads_it(href, url):
+    [link] = html_links(f'<a href="{href}">www.example.net</a>')
+    assert (link.url, link.host) == (url, "example.net")
+    assert not text_href_mismatch(link)
+
+
+def test_relative_links_against_a_base_follow_the_standard():
+    base = '<base href="https://example.com/d/">'
+    found = html_links(
+        base
+        + '<a href="https:page">same scheme, no slashes</a>'
+        + '<a href="\\\\example.net\\x">backslashes</a>'
+        + '<a href="//[broken/x">broken address</a>'
+    )
+    assert [link.url for link in found] == [
+        "https://example.com/d/page",  # read against the base
+        "https://example.net/x",  # "\\" is "//" for a special scheme
+    ]
+
+
+def test_script_and_style_text_is_neither_link_text_nor_a_text_link():
+    html = (
+        '<a href="https://example.net/">Sign in<script>"www.example.com"</script></a>'
+        "<style>.x{background:url(https://example.org/a)}</style>"
+    )
+    [link] = html_links(html)
+    assert link.visible_text == "Sign in"
+    assert not text_href_mismatch(link)
+
+
+def test_signals_count_links_past_the_storage_cap(reserved_lists):
+    # Anchors are read in order, so the last three come after the cap is full.
+    body = "".join(f'<a href="https://example.com/{n}">{n}</a>' for n in range(MAX_LINKS))
+    body += '<a href="https://example.org/">www.example.com</a>'
+    body += '<a href="https://short.invalid/x">x</a>'
+    body += '<a href="https://phish.sites.invalid/">files</a>'
+    email = parse(html_email(f"<p>{body}</p>"))
+    assert not any(f.text_href_mismatch or f.shortener for f in url_findings(email))
+    assert len(url_findings(email)) == MAX_LINKS
+    assert urls.check(email) == {
+        "text_href_mismatch": True,
+        "shortener": True,
+        "free_hosting": True,
+    }
