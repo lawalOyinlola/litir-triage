@@ -47,6 +47,23 @@ def test_unicode_sender_domain_is_compared_as_punycode():
     assert extract(parse(raw))["sender.from_domain"] == "xn--exmple-qta.test"
 
 
+def test_one_bad_label_does_not_stop_the_others_converting():
+    # The middle label is too long for IDNA; the first must still become punycode.
+    raw = ("From: a@exámple.á" + "a" * 70 + ".test\r\n").encode() + HEAD + b"\r\nhi\r\n"
+    domain = extract(parse(raw))["sender.from_domain"]
+    assert domain.startswith("xn--exmple-qta.")
+    assert "sender-punycode-domain" in {h.rule_id for h in evaluate(RULES, {"sender.from_domain": domain})}
+
+
+@pytest.mark.parametrize(
+    "domain, fires",
+    [("xn--exmple-qta.test", True), ("mail.xn--exmple-qta.test", True), ("abxn--c.example.com", False)],
+)
+def test_punycode_rule_matches_only_at_a_label_start(domain, fires):
+    hits = {h.rule_id for h in evaluate(RULES, {"sender.from_domain": domain})}
+    assert ("sender-punycode-domain" in hits) is fires
+
+
 def test_missing_or_malformed_from_gives_no_domain():
     assert extract(parse(HEAD + b"\r\nhi\r\n"))["sender.from_domain"] is None
     raw = b'From: "CEO" <<ceo@@example..com\r\n' + HEAD + b"\r\nhi\r\n"
@@ -103,6 +120,18 @@ def test_a_valid_rule_loads():
 def test_a_bad_rule_is_refused(changes):
     with pytest.raises(ValidationError):
         Rule.model_validate(rule_with(**changes))
+
+
+def test_rule_file_cannot_repeat_a_key(tmp_path):
+    (tmp_path / "x.yml").write_text(yaml.safe_dump(rule_with()) + "weight: 99\n")
+    with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key 'weight'"):
+        load_rules(tmp_path)
+
+
+def test_bands_cannot_repeat_a_key(tmp_path):
+    (tmp_path / "bands.yml").write_text("clean: 0\nsuspicious: 30\nphishing: 70\nphishing: 99\n")
+    with pytest.raises(yaml.constructor.ConstructorError, match="duplicate key"):
+        load_bands(tmp_path)
 
 
 def test_rule_file_cannot_build_python_objects(tmp_path):
@@ -170,7 +199,15 @@ def test_bad_bands_are_refused(bands):
     "value, expected",
     [("https://a.example.test/x.php", "hxxps[://]a[.]example[.]test/x[.]php"),
      ("ceo@example.com", "ceo[@]example[.]com"),
-     ("a。example。test", "a[.]example[.]test")],
+     ("a。example。test", "a[.]example[.]test"),
+     ("HTTPS://A.EXAMPLE.TEST", "HxxPS[://]A[.]EXAMPLE[.]TEST"),
+     ("https:[2001:db8::1]/a", "hxxps[:][2001:db8::1]/a"),
+     ("HTTPS:[2001:db8::1]", "HxxPS[:][2001:db8::1]"),
+     ("ht\ttps:[2001:db8::1]", "hxxps[:][2001:db8::1]"),
+     ("javascript:alert(1)", "javascript[:]alert(1)"),
+     ("mailto:a@example.test", "mailto[:]a[@]example[.]test"),
+     ("hxxps[://]a[.]example[.]test", "hxxps[://]a[.]example[.]test"),
+     ("a[.b@]c.example.test", "a[[.]b[@]]c[.]example[.]test")],  # half brackets are not defanged
 )
 def test_defang_output_passes_the_verdict_check(value, expected):
     assert defang(value) == expected
