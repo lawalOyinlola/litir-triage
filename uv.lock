@@ -123,6 +123,15 @@ wheels = [
 ]
 
 [[package]]
+name = "idna"
+version = "3.21"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/f2/49de8a3ad60ecb57466235a74f9446cf644604ae187b9d8bde736ba95a62/idna-3.21.tar.gz", hash = "sha256:13c8b14853c5c336eaab526f3390817e9c8fcd8fa175abdd1a7480a5c94f99cb", size = 225738, upload-time = "2026-12-04T01:41:56.416Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1a/b2/3b613e8a32f9de30d202ae40031f4946248eb716797a3ecb4fc9d9610ef5/idna-3.21-py3-none-any.whl", hash = "sha256:387ab0bbea1ee7a196ea5b24eb007bad0242cc3127fe96713939942bc9e720d7", size = 69750, upload-time = "2026-12-04T01:41:55.252Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -138,6 +147,7 @@ source = { editable = "." }
 dependencies = [
     { name = "dkimpy", extra = ["ed25519"] },
     { name = "dnspython" },
+    { name = "idna" },
     { name = "publicsuffixlist" },
     { name = "pydantic" },
     { name = "pyspf" },
@@ -155,6 +165,7 @@ dev = [
 requires-dist = [
     { name = "dkimpy", extras = ["ed25519"], specifier = ">=1.1.8" },
     { name = "dnspython", specifier = ">=2.9.2" },
+    { name = "idna", specifier = ">=3.21" },
     { name = "publicsuffixlist", specifier = ">=1.1.2.20261209" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "pyspf", specifier = ">=2.0.14" },
