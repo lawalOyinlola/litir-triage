@@ -36,7 +36,7 @@ choice; the agent explains the options and logs the decision.
    lookalike domains against `rules/watchlist.yml` (UTS #39 skeletons, one edit, or the brand as a
    hyphenated part), domain age over RDAP (off unless the CLI turns it on), and six rules.
    Encoded display names are decoded before addresses are read, and domains convert with
-   IDNA2008 first (`faß` stays `xn--fa-hia`). Checked: `paypa1[.]example` and a punycode
+   IDNA2008 first (`faß` stays `xn--fa-hia`). Checked: `paypa1[.]invalid` and a punycode
    homoglyph are both caught (reserved names stand in for the brand, D-135).
 8. [ ] **URLs.** Extract from text and HTML, compare link text with `href`, flag shorteners and free
    hosting, defang everywhere, including the free-text verdict fields (`docs/data-model.md`). Check: no output path prints an un-defanged URL.
