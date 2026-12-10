@@ -36,24 +36,16 @@ def extract(email: ParsedEmail, auth: AuthResults | None = None) -> dict[str, ob
     }
 
 
-def _from_domain(email: ParsedEmail) -> str | None:
-    # The first From header. Two From headers are already a parser defect; task 7 decides
-    # which one a reader sees.
-    values = email.header("From")
-    if not values:
-        return None
-    # The parser keeps raw 8-bit header bytes as surrogate escapes ("\udcc3\udca1" for "á").
-    # Turn them back into the UTF-8 they were, so the IDNA step below can read them.
-    header = values[0].encode("utf-8", "surrogateescape").decode("utf-8", "replace")
-    try:
-        _, address = parseaddr(header)  # strict by default: a malformed address gives ""
-    except RecursionError:
-        # Comments nested about a thousand deep, "((((x))))", exhaust the stack in parseaddr.
-        return None
-    _, at, domain = address.rpartition("@")
+def decode_header(value: str) -> str:
+    """Turn the parser's surrogate escapes ("\\udcc3\\udca1" for "á") back into the UTF-8 they were."""
+    return value.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
+def normalise_domain(domain: str) -> str | None:
+    """Lower case, in punycode, with every IDNA dot as "." (shared with `auth.py`)."""
     # All four IDNA dots separate labels, so turn them into "." before anything else.
     domain = re.sub(f"[{''.join(DOTS)}]", ".", domain).strip().rstrip(".").lower()
-    if not at or not domain:
+    if not domain:
         return None
     if len(domain) > MAX_DOMAIN:
         return domain
@@ -61,6 +53,21 @@ def _from_domain(email: ParsedEmail) -> str | None:
     # spellings of the same lookalike. Label by label: one bad label (too long, say) must not
     # stop the others from converting, or an attacker could add one to hide a lookalike.
     return ".".join(_to_ascii(label) for label in domain.split("."))
+
+
+def _from_domain(email: ParsedEmail) -> str | None:
+    # The first From header. Two From headers are already a parser defect; task 7 decides
+    # which one a reader sees.
+    values = email.header("From")
+    if not values:
+        return None
+    try:
+        _, address = parseaddr(decode_header(values[0]))  # strict: a malformed address gives ""
+    except RecursionError:
+        # Comments nested about a thousand deep, "((((x))))", exhaust the stack in parseaddr.
+        return None
+    _, at, domain = address.rpartition("@")
+    return normalise_domain(domain) if at else None
 
 
 def _to_ascii(label: str) -> str:
