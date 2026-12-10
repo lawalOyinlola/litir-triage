@@ -1,0 +1,20 @@
+id: url-text-href-mismatch
+name: Link text names another domain
+description: >-
+  A link's visible text names a domain, and the link goes to another organisation's domain: the
+  reader sees one site and gets another. Click-tracking redirects in real marketing mail do this
+  too, so the weight is below the phishing band on its own.
+reason: A link shows one domain in its text and goes to another organisation's domain.
+weight: 40
+attack_technique: T1566.002
+when:
+  field: urls.text_href_mismatch
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/link_text_mismatch.eml
+    - corpus/public/sublime/fedex_brand_impersonation.eml
+  quiet:
+    - corpus/synthetic/link_text_matches.eml
+    - corpus/public/sublime/punycode_robinhood.eml

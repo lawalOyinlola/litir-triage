@@ -1,0 +1,21 @@
+id: url-free-hosting
+name: Link to free file or site hosting
+description: >-
+  A link goes to a free file host or to a subdomain that anyone can create (a hosted site or
+  storage bucket), where a phisher can put a page in minutes. The hosts come from Sublime
+  Security's free_file_hosts and free_subdomain_hosts lists (MIT, vendored in src/litir/data/).
+  Real mail shares documents this way too, so the weight is low.
+reason: A link goes to free file or site hosting that anyone can publish to.
+weight: 20
+attack_technique: T1566.002
+when:
+  field: urls.free_hosting
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/public/sublime/fedex_brand_impersonation.eml
+    - corpus/public/sublime/reported_phish.eml
+  quiet:
+    - corpus/public/sublime/amazon_phish_url_shortener.eml
+    - corpus/synthetic/link_text_matches.eml
