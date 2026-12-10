@@ -5,6 +5,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+from litir.attachments import load_yara
 from litir.defang import defang
 from litir.parse import parse
 from litir.rdap import FixedRdap, domain_age_days
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = load_rules(ROOT / "rules")
 BANDS = load_bands(ROOT / "rules")
 WATCHLIST = load_watchlist(ROOT / "rules" / "watchlist.yml")
+YARA = load_yara(ROOT / "rules" / "yara")
 HEAD = b"Subject: t\r\nMIME-Version: 1.0\r\n"
 
 
@@ -39,7 +41,7 @@ RDAP = FixedRdap({
 def fired(path: str) -> set[str]:
     email = parse((ROOT / path).read_bytes())
     age = domain_age_days(extract(email)["sender.from_domain"], RDAP, NOW)
-    signals = extract(email, watchlist=WATCHLIST, domain_age_days=age)
+    signals = extract(email, watchlist=WATCHLIST, domain_age_days=age, yara_rules=YARA)
     return {hit.rule_id for hit in evaluate(RULES, signals)}
 
 
