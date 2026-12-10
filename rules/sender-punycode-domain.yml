@@ -1,0 +1,19 @@
+id: sender-punycode-domain
+name: Sender domain is punycode
+description: >-
+  The From domain has a label in punycode (xn--), the ASCII form of a Unicode name. A Unicode
+  name can copy a brand with a look-alike letter, such as an i without its dot. Many real
+  international domains are punycode too, so this rule alone only makes an email suspicious.
+reason: The sender's domain is written in punycode, which can hide a look-alike of a known name.
+weight: 30
+attack_technique: T1566
+when:
+  all:
+    - field: sender.from_domain
+      op: contains
+      value: "xn--"
+tests:
+  fires:
+    - corpus/public/sublime/punycode_robinhood.eml
+  quiet:
+    - corpus/public/sublime/fedex_brand_impersonation.eml
