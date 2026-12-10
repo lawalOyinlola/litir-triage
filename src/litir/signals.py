@@ -10,6 +10,7 @@ from encodings.idna import ToASCII
 
 from litir.defang import DOTS
 from litir.parse import ParsedEmail
+from litir.verdict import AuthResults
 
 # Punycode encoding is quadratic: a 16,000-character label took 15 seconds, 1,000 took 0.06. A DNS
 # name is 253 octets at most, so a longer domain cannot be real; it stays in Unicode, unconverted.
@@ -17,11 +18,22 @@ MAX_DOMAIN = 1024
 
 FIELDS: dict[str, type] = {
     "sender.from_domain": str,  # lower case, in its ASCII (punycode) form
+    # pass, fail, none or error (task 6); None when authentication was not checked.
+    "auth.spf": str,
+    "auth.dkim": str,
+    "auth.dmarc": str,
+    "auth.arc": str,
 }
 
 
-def extract(email: ParsedEmail) -> dict[str, object]:
-    return {"sender.from_domain": _from_domain(email)}
+def extract(email: ParsedEmail, auth: AuthResults | None = None) -> dict[str, object]:
+    return {
+        "sender.from_domain": _from_domain(email),
+        "auth.spf": auth.spf.result if auth else None,
+        "auth.dkim": auth.dkim.result if auth else None,
+        "auth.dmarc": auth.dmarc.result if auth else None,
+        "auth.arc": auth.arc.result if auth else None,
+    }
 
 
 def _from_domain(email: ParsedEmail) -> str | None:
