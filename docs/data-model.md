@@ -43,8 +43,7 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   brand from another domain.
 - **`UrlFinding`:** `defanged_url`, `visible_text` (the text of the `<a>`, or an `<area>`'s
   `alt`, cut to 200 characters, then defanged), `text_href_mismatch`, `shortener`, `free_hosting`,
-  `intel` (list of `IntelResult`: `source`, `checked_at` in UTC, `result`; task 10 sets the source
-  names). Built by `src/litir/urls.py` (task 8, D-142), one per distinct URL, at most 200:
+  `intel` (list of `IntelResult`, below). Built by `src/litir/urls.py` (task 8, D-142), one per distinct URL, at most 200:
   - Links come from `<a>` and `<area>` `href`, `<form>` `action` and `<meta>` refresh, made
     absolute against `<base href>`, and from text (in plain-text parts and in HTML outside
     `<a>`): `http`, `https` and `ftp` URLs, `www.` names and bare names that end in a public
@@ -62,8 +61,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   `<U+202E>`, then defanged), `sha256`, `declared_type` (the sender's Content-Type, defanged),
   `real_type` (from the bytes, such as `executable (.exe)`), `type_mismatch`, `macros`,
   `yara_hits`, `extracted_text_chars` (the text itself is not stored in the verdict),
-  `archive_entries` (names inside a ZIP, at most 50, defanged), `encrypted_archive` and
-  `scan_incomplete`. Built by
+  `archive_entries` (names inside a ZIP, at most 50, defanged), `encrypted_archive`,
+  `scan_incomplete` and `intel` (list of `IntelResult` for the SHA-256, task 10). Built by
   `src/litir/attachments.py` (task 9, D-143), which reads the bytes in memory and never opens,
   runs or writes a file:
   - Real type: puremagic, except for ZIP and OLE files. A ZIP is Office only when it holds
@@ -82,11 +81,25 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   - `extracted_text_chars`: pypdf, at most 20 pages, in a child process that is killed after
     5 seconds.
   - `scan_incomplete`: a check could not finish: the YARA scan or the PDF text ran past its
-    time limit, or an Office ZIP was past the unpack limits. A timeout is not a YARA match.
+    time limit, pypdf failed or could not be started (the pages read before a failure still
+    count), a PDF needs a password (the empty one is tried, as viewers do), an Office ZIP was
+    past the unpack limits, or a ZIP had more than 10,000 entries. A timeout is not a YARA
+    match.
   - Names: an executable extension, a double extension (`invoice.pdf.exe`, trailing dots and
     spaces ignored as Windows ignores them) and direction controls, for the attachment and
     each name inside a ZIP. Inside a ZIP the extension comes from the last part of the path
     and a direction control counts anywhere in it. Extension lists from Sublime Security (MIT), vendored with hashes.
+- **`IntelResult`:** what URLhaus or VirusTotal says about a link or an attachment's SHA-256
+  (task 10, D-145): `source` (`urlhaus` or `virustotal`), `checked_at` (UTC, when the answer was
+  fetched, so a cached answer keeps its first time), `result` and `detections`. `result` is one of
+  Litir's own words: `listed` and `not listed` (URLhaus; VirusTotal says `not listed` when it has
+  no report), `detected` and `no detections` (VirusTotal), `not checked` (VirusTotal's minute,
+  day or 429 limit) and `error` (no answer in 10 seconds, a rejected key or a body Litir cannot
+  read). `detections` is the VirusTotal count of engines that call it malicious, else null.
+  Built by `src/litir/intel.py`: lookups only, nothing uploaded; only the sources with a key in
+  `.env` are asked; answers are cached for 24 hours in a SQLite file in the user's cache folder,
+  keyed by the SHA-256 of the indicator, so the file holds no links; errors and skipped lookups
+  are not cached.
 - **`Ioc`:** `kind` (`url`, `domain`, `ip`, `sha256`, `email`), `value` (defanged), `source_field`.
 
 ## Defanged fields
@@ -111,7 +124,7 @@ A refused value is never quoted in the error (D-137). Nor is the name of an unkn
 the error shows as `<unknown field>`.
 
 Not typed `Defanged`: `real_type`, which Litir writes from the bytes, and `yara_hits`, which
-are rule names from `rules/yara/`; `IntelResult.result` is task 10's. The rule fields come from
+are rule names from `rules/yara/`; `IntelResult.result`, which is one of Litir's own words. The rule fields come from
 the files in `rules/`, not from the email.
 
 ## Rules
