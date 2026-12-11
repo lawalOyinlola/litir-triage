@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from litir.attachments import load_yara
 from litir.defang import defang
+from litir.intel import FixedIntel
 from litir.parse import parse
 from litir.rdap import FixedRdap, domain_age_days
 from litir.rules import (
@@ -20,7 +21,7 @@ from litir.rules import (
 from litir.safeyaml import _SafeUniqueLoader
 from litir.sender import load_watchlist
 from litir.signals import extract
-from litir.verdict import Ioc
+from litir.verdict import IntelResult, Ioc
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = load_rules(ROOT / "rules")
@@ -38,10 +39,31 @@ RDAP = FixedRdap({
 })
 
 
+
+def _says(source: str, result: str, detections: int | None = None) -> IntelResult:
+    return IntelResult(source=source, checked_at=NOW, result=result, detections=detections)
+
+
+# Intel answers are fixed too, for the links in the synthetic emails.
+INTEL = FixedIntel({
+    ("url", "https://files.example.org/invoice/download"): (
+        _says("urlhaus", "listed"), _says("virustotal", "detected", 12)
+    ),
+    ("url", "https://docs.example.org/statement"): (
+        _says("urlhaus", "not listed"), _says("virustotal", "detected", 2)
+    ),
+    ("url", "https://news.example.com/december"): (  # link_text_matches.eml
+        _says("urlhaus", "not listed"), _says("virustotal", "no detections", 0)
+    ),
+})
+
+
 def fired(path: str) -> set[str]:
     email = parse((ROOT / path).read_bytes())
     age = domain_age_days(extract(email)["sender.from_domain"], RDAP, NOW)
-    signals = extract(email, watchlist=WATCHLIST, domain_age_days=age, yara_rules=YARA)
+    signals = extract(
+        email, watchlist=WATCHLIST, domain_age_days=age, yara_rules=YARA, intel=INTEL
+    )
     return {hit.rule_id for hit in evaluate(RULES, signals)}
 
 
