@@ -26,7 +26,7 @@ from litir.attachments import (
     yara_hits,
 )
 from litir.parse import parse
-from litir.pdf_worker import MAX_PDF_PAGES
+from litir.pdf_worker import MAX_PDF_PAGES, PARTIAL
 from litir.verdict import _check_defanged
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -329,13 +329,47 @@ def test_a_yara_timeout_is_an_incomplete_scan_not_a_match(monkeypatch):
 
 
 def test_pdf_text_is_read_up_to_the_page_limit():
-    assert pdf_text(pdf_pages(["Quarterly report"])) == "Quarterly report"
-    text = pdf_text(pdf_pages([f"page{n:02d}" for n in range(MAX_PDF_PAGES + 5)]))
-    assert text.split("\n") == [f"page{n:02d}" for n in range(MAX_PDF_PAGES)]
+    assert pdf_text(pdf_pages(["Quarterly report"])) == ("Quarterly report", True)
+    text, read = pdf_text(pdf_pages([f"page{n:02d}" for n in range(MAX_PDF_PAGES + 5)]))
+    assert text.split("\n") == [f"page{n:02d}" for n in range(MAX_PDF_PAGES)] and read
 
 
-def test_a_broken_pdf_gives_no_text_and_no_error():
-    assert pdf_text(b"%PDF-1.7\n garbage") == ""
+def test_a_pdf_with_no_text_is_read_in_full():
+    assert pdf_text(pdf_pages([""])) == ("", True)
+    email = parse(email_with(("scan.pdf", "application/pdf", pdf_pages([""]))))
+    assert check(email)["scan_incomplete"] is False
+
+
+def test_a_pdf_pypdf_cannot_read_is_incomplete():
+    assert pdf_text(b"%PDF-1.7\n garbage") == ("", False)
+    email = parse(email_with(("report.pdf", "application/pdf", b"%PDF-1.7\n garbage")))
+    assert check(email)["scan_incomplete"] is True
+
+
+def encrypted(pdf: bytes, user_password: str) -> bytes:
+    from pypdf import PdfReader, PdfWriter
+
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(pdf)))
+    writer.encrypt(user_password=user_password, owner_password="owner", algorithm="RC4-128")
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_a_pdf_that_opens_without_a_password_is_read():
+    assert pdf_text(encrypted(pdf_pages(["statement"]), "")) == ("statement", True)
+
+
+def test_a_pdf_behind_a_password_is_incomplete():
+    assert pdf_text(encrypted(pdf_pages(["statement"]), "1234")) == ("", False)
+
+
+def test_the_pages_read_before_pypdf_fails_are_kept(monkeypatch):
+    partial = f"import sys; sys.stdout.write('first page'); sys.exit({PARTIAL})"
+    monkeypatch.setattr(attachments, "_PDF_WORKER", [sys.executable, "-c", partial])
+    assert pdf_text(pdf_pages(["x"])) == ("first page", False)
+    [finding] = attachment_findings(parse(email_with(("a.pdf", "application/pdf", pdf_pages(["x"])))))
+    assert finding.extracted_text_chars == len("first page") and finding.scan_incomplete
 
 
 def test_a_pdf_past_the_deadline_is_stopped_and_reported(monkeypatch):
@@ -343,16 +377,23 @@ def test_a_pdf_past_the_deadline_is_stopped_and_reported(monkeypatch):
     monkeypatch.setattr(attachments, "_PDF_WORKER", [sys.executable, "-c", "while True: pass"])
     monkeypatch.setattr(attachments, "PDF_BUDGET", 0.5)
     started = time.monotonic()
-    assert pdf_text(pdf_pages(["slow"])) is None
+    assert pdf_text(pdf_pages(["slow"])) == ("", False)
     assert time.monotonic() - started < 3
     email = parse(email_with(("report.pdf", "application/pdf", pdf_pages(["slow"]))))
     assert check(email)["scan_incomplete"] is True
 
 
-def test_a_pdf_worker_that_fails_gives_no_text(monkeypatch):
+def test_a_pdf_worker_that_fails_gives_no_text_and_is_incomplete(monkeypatch):
     crash = "import sys; sys.stdout.write('half a page'); sys.exit(3)"  # output cut short
     monkeypatch.setattr(attachments, "_PDF_WORKER", [sys.executable, "-c", crash])
-    assert pdf_text(pdf_pages(["x"])) == ""
+    assert pdf_text(pdf_pages(["x"])) == ("", False)
+    email = parse(email_with(("report.pdf", "application/pdf", pdf_pages(["x"]))))
+    assert check(email)["scan_incomplete"] is True
+
+
+def test_a_pdf_worker_that_cannot_start_is_incomplete(monkeypatch):
+    monkeypatch.setattr(attachments, "_PDF_WORKER", ["/nonexistent/litir-python"])
+    assert pdf_text(pdf_pages(["x"])) == ("", False)
 
 
 # --- Archives --------------------------------------------------------------------------------
@@ -383,6 +424,14 @@ def test_a_zip_dressed_as_office_is_checked_as_an_archive():
     assert "scan[.]pdf[.]exe" in finding.archive_entries
     facts = check(email)
     assert facts["executable"] and facts["double_extension"] and facts["encrypted_archive"]
+
+
+def test_a_zip_past_the_entry_cap_is_an_incomplete_scan(monkeypatch):
+    monkeypatch.setattr(attachments, "MAX_ZIP_ENTRIES", 3)
+    capped = parse(email_with(("files.zip", "application/zip", zip_of(["a", "b", "c", "d"]))))
+    assert check(capped)["scan_incomplete"] is True
+    whole = parse(email_with(("files.zip", "application/zip", zip_of(["a", "b", "c"]))))
+    assert check(whole)["scan_incomplete"] is False
 
 
 def test_a_direction_control_in_a_folder_name_inside_a_zip_counts():
