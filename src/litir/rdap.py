@@ -4,24 +4,17 @@ A live lookup tells the domain's registry that someone is checking that domain, 
 run the registry. So nothing here runs unless the caller passes a `LiveRdap`: only the CLI does,
 and only when asked (task 11). Tests use `FixedRdap`.
 
-The outbound request is narrow (security-protocols, control 32):
+The outbound request is narrow (security-protocols, control 32), and goes through `net.py`:
 - The server comes from IANA's bootstrap file, vendored in `data/rdap-dns.json`, and only its
   HTTPS entries are used. The email chooses the domain, so at most it chooses which listed
   registry is asked; it cannot name a host.
 - The domain must be plain ASCII letters, digits and hyphens before it goes into the URL path.
-- Redirects are refused and the body is capped at 1 MB. The whole exchange (name lookup,
-  connection, headers and body) runs in a worker thread that the caller waits for only until the
-  deadline, and an answer that arrives after it is not used. A late worker is left to stop on
-  its own: every socket call in it has a timeout, and the body loop checks the deadline.
+- `net.Fetcher` refuses redirects, caps the body at 1 MB and stops waiting at the deadline.
 - Any failure gives None. No error text or response body is returned or logged.
 """
 
-import http.client
 import json
 import re
-import threading
-import time
-import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -30,13 +23,9 @@ from importlib.resources import files
 from typing import Protocol
 
 from litir.domains import organisational_domain
+from litir.net import Fetcher
 
 RDAP_TIMEOUT = 5.0  # seconds for the whole exchange
-MAX_RESPONSE = 1_000_000  # bytes; a domain record is a few kilobytes
-MAX_WORKERS = 4  # lookups in flight at once, late ones included
-# A worker that missed its deadline keeps running until its socket times out. Over a folder of
-# emails those could pile up, so a lookup that finds every slot taken gives None at once.
-_SLOTS = threading.BoundedSemaphore(MAX_WORKERS)
 _LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
 _DOMAIN = re.compile(rf"(?=.{{1,253}}$)(?:{_LABEL}\.)+{_LABEL}")
 
@@ -70,15 +59,9 @@ def _servers() -> dict[str, str]:
     return servers
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None  # urllib then raises HTTPError for the 3xx, and the lookup gives None
-
-
 class LiveRdap:
     def __init__(self, timeout: float = RDAP_TIMEOUT) -> None:
-        self._timeout = timeout
-        self._opener = urllib.request.build_opener(_NoRedirect)
+        self._fetcher = Fetcher(timeout)
 
     def url(self, domain: str) -> str | None:
         """The query URL, or None for a domain that cannot be asked about."""
@@ -91,48 +74,13 @@ class LiveRdap:
         url = self.url(domain)
         if url is None:
             return None
-        if not _SLOTS.acquire(blocking=False):  # never wait: the caller's deadline still holds
-            return None
-        deadline = time.monotonic() + self._timeout
-        result: list[bytes] = []
-        worker = threading.Thread(target=self._run, args=(url, deadline, result), daemon=True)
-        try:
-            worker.start()
-        except RuntimeError:  # no thread could be started
-            _SLOTS.release()
-            return None
-        worker.join(max(0.0, deadline - time.monotonic()))
-        if worker.is_alive() or not result or time.monotonic() > deadline:
-            return None
-        return registration_date(result[0])
-
-    def _run(self, url: str, deadline: float, result: list[bytes]) -> None:
-        try:
-            self._fetch(url, deadline, result)
-        finally:
-            _SLOTS.release()  # when the worker ends, on time or late
-
-    def _fetch(self, url: str, deadline: float, result: list[bytes]) -> None:
-        """Put the body in `result` if the whole exchange finishes in time; else leave it empty."""
         request = urllib.request.Request(
             url, headers={"Accept": "application/rdap+json", "User-Agent": "litir"}
         )
-        body = b""
-        try:
-            with self._opener.open(request, timeout=self._timeout) as response:
-                if response.status != 200:
-                    return
-                while len(body) <= MAX_RESPONSE:
-                    if time.monotonic() > deadline:
-                        return
-                    chunk = response.read1(65_536)  # what has arrived, not a full 64 KB
-                    if not chunk:
-                        break
-                    body += chunk
-        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError):
-            return
-        if len(body) <= MAX_RESPONSE and time.monotonic() <= deadline:
-            result.append(body)
+        response = self._fetcher.fetch(request)
+        if response is None or response.status != 200:
+            return None
+        return registration_date(response.body)
 
 
 def registration_date(body: bytes) -> datetime | None:
