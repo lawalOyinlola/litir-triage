@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from litir import analyze as analyze_module
+from litir import attachments as attachments_module
 from litir import cli
 from litir.analyze import Engine, Receiver, analyze, load_receiver
 from litir.auth import FixedResolver
@@ -89,6 +90,7 @@ def test_live_asks_intel_only_with_a_key(monkeypatch, tmp_path):
         monkeypatch.delenv(key, raising=False)
     assert cli.live_clients(False) == {}
     assert cli.live_clients(True)["intel"] is None
+    assert not (tmp_path / "cache").exists()  # no key: no cache file either
     (tmp_path / ".env").write_text("ABUSECH_AUTH_KEY='abusech-key'\nOTHER=x\n")
     assert cli.live_clients(True)["intel"] is not None
     assert "OTHER" not in os.environ
@@ -160,6 +162,12 @@ def test_bad_input_gives_a_message_not_a_traceback(in_repo, tmp_path, capsys):
     assert main(["analyze", str(SYNTHETIC / "new_domain.eml"), "--receiver", str(bad)]) == 2
     assert "cannot load the configuration" in capsys.readouterr().err
     assert main(["analyze", str(tmp_path), "--rules", str(tmp_path / "none")]) == 2
+    capsys.readouterr()
+    named = tmp_path / "a\x1b[2Jb.yml"  # a YAML error quotes the file name
+    named.write_text("trusted_hosts: [a\n")
+    assert main(["analyze", str(SYNTHETIC / "new_domain.eml"), "--receiver", str(named)]) == 2
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "<U+001B>[2J" in err
 
 
 @pytest.mark.parametrize(
@@ -168,6 +176,7 @@ def test_bad_input_gives_a_message_not_a_traceback(in_repo, tmp_path, capsys):
         "trusted_hosts: [mx.example.com]\nextra: 1\n",  # an unknown key
         "trusted_networks: [300.1.2.0/24]\n",
         "trusted_hosts: mx.example.com\n",  # a string, not a list
+        "trusted_networks: [192.0.2.1/24]\n",  # host bits set: a /24 or the one address?
     ],
 )
 def test_the_receiver_file_is_strict(tmp_path, text):
@@ -193,6 +202,28 @@ def test_offline_auth_never_reaches_the_rules(monkeypatch):
     verdict = analyze((SYNTHETIC / "new_domain.eml").read_bytes(), Engine.from_folder(RULES))
     assert seen == [None]  # "not checked" is not a result a rule may read
     assert verdict.auth.dmarc.result == "none"
+
+
+def test_each_attachment_is_scanned_once(monkeypatch):
+    """The score and the findings come from one scan, so they cannot disagree on a timeout."""
+    calls = []
+    real = attachments_module._facts
+
+    def spy(attachment, rules):
+        calls.append(attachment.filename)
+        return real(attachment, rules)
+
+    monkeypatch.setattr(attachments_module, "_facts", spy)
+    raw = (SYNTHETIC / "attachment_clean_pdf.eml").read_bytes()
+    verdict = analyze(raw, Engine.from_folder(RULES))
+    assert len(calls) == len(verdict.attachments) == 1
+
+
+def test_an_email_past_the_parse_limits_is_not_scored_clean():
+    raw = (SYNTHETIC / "parse_too_many_parts.eml").read_bytes()
+    verdict = analyze(raw, Engine.from_folder(RULES))
+    assert "email-parse-limit" in {hit.rule_id for hit in verdict.rules_fired}
+    assert verdict.label == "suspicious"
 
 
 def test_intel_answers_reach_the_rules_and_the_findings():
