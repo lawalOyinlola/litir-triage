@@ -21,7 +21,7 @@ from yaml import YAMLError
 
 from litir.analyze import Engine, analyze, load_receiver
 from litir.auth import LiveResolver
-from litir.intel import IntelCache, default_cache_path, from_env
+from litir.intel import default_cache_path, from_env
 from litir.parse import MAX_BYTES
 from litir.rdap import LiveRdap
 from litir.safeyaml import read_yaml
@@ -131,7 +131,7 @@ def live_clients(live: bool) -> dict:
     return {
         "resolver": LiveResolver(),
         "rdap": LiveRdap(),
-        "intel": from_env(IntelCache(default_cache_path())),
+        "intel": from_env(default_cache_path()),
     }
 
 
@@ -165,6 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         tiers = load_tiers(tiers_file) if args.path.is_dir() else {}
     except (OSError, ValueError, YAMLError) as error:  # ValidationError is a ValueError
         detail = error.errors()[0]["msg"] if isinstance(error, ValidationError) else error
+        detail = "\n".join(shown(line) for line in str(detail).splitlines())  # names a file
         print(f"litir: cannot load the configuration: {detail}", file=sys.stderr)
         return 2
 
