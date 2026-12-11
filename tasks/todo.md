@@ -52,8 +52,13 @@ choice; the agent explains the options and logs the decision.
    text (pypdf, capped); seven rules. `declared_type` and the ZIP names are typed `Defanged`.
    Checked: a `.pdf.exe` and a macro document are both flagged (synthetic emails; the macro
    files are oletools' test samples), and breaking each guard fails a test.
-10. [ ] **Threat intel.** VirusTotal and URLhaus lookups with a cache and rate limits. Check: a
-    second run makes no network calls.
+10. [x] **Threat intel.** Done 2026-12-11 (D-145): `src/litir/intel.py`. URLhaus and
+    VirusTotal lookups for each link and attachment SHA-256, lookups only; the standard library
+    through `net.py`, the fenced path RDAP now shares; a SQLite cache (24 hours, keyed by hash,
+    so it holds no links); VirusTotal's 4 a minute and 500 a day kept; three rules (URLhaus
+    listed 70, VirusTotal 5 or more 70, 1 to 4 30). Checked: a second run over the synthetic
+    emails makes no request (a fake fetcher counts them), and breaking each guard fails a test.
+    Not yet run against the live services: no key is set in `.env`.
 11. [ ] **CLI.** `litir analyze <file or folder>`. Check: the README commands work from a fresh
     clone. The CLI passes `rules/watchlist.yml` to `extract` and `sender_signals`, and the receiver's
     `trusted_hosts` and `trusted_networks` to `check_auth`:
