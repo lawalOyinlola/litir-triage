@@ -35,6 +35,7 @@ FIELDS: dict[str, type] = {
     "attachments.macros": bool,  # VBA or Excel 4
     "attachments.yara_match": bool,  # any rule in rules/yara/
     "attachments.encrypted_archive": bool,
+    "attachments.scan_incomplete": bool,  # a check could not finish, so the file was not seen in full
     # pass, fail, none or error (task 6); None when authentication was not checked.
     "auth.spf": str,
     "auth.dkim": str,
