@@ -62,21 +62,31 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   `<U+202E>`, then defanged), `sha256`, `declared_type` (the sender's Content-Type, defanged),
   `real_type` (from the bytes, such as `executable (.exe)`), `type_mismatch`, `macros`,
   `yara_hits`, `extracted_text_chars` (the text itself is not stored in the verdict),
-  `archive_entries` (names inside a ZIP, at most 50, defanged) and `encrypted_archive`. Built by
+  `archive_entries` (names inside a ZIP, at most 50, defanged), `encrypted_archive` and
+  `scan_incomplete`. Built by
   `src/litir/attachments.py` (task 9, D-143), which reads the bytes in memory and never opens,
   runs or writes a file:
-  - Real type: puremagic, except that a ZIP is told apart by its names (`[Content_Types].xml`
-    is Office, `META-INF/MANIFEST.MF` is a Java archive) and an OLE file by its header.
+  - Real type: puremagic, except for ZIP and OLE files. A ZIP is Office only when it holds
+    `[Content_Types].xml`, `_rels/.rels` and a part under `word/`, `xl/`, `ppt/` or `visio/`;
+    with `META-INF/MANIFEST.MF` it is a Java archive; otherwise it is an archive and its names
+    are checked. An OLE file is an executable (`.msi`) when its root storage has a Windows
+    Installer class or a stream name is encoded the way installers encode them, and Office
+    otherwise.
   - `type_mismatch`: the kind of file in the bytes (executable, Office, PDF, archive, HTML or
     image) is not the kind the extension or the declared type claims.
   - `macros`: VBA found by oletools' olevba in an Office container, or an Excel 4 macro sheet.
-    Encrypted documents are not decrypted.
+    Encrypted documents are not decrypted. An Office ZIP that would unpack past 25 MB for one
+    entry, 100 MB in all or 10,000 entries is not given to olevba.
   - `yara_hits`: the rules in `rules/yara/`, compiled by YARA-X with includes off, 5 seconds
     per file.
-  - `extracted_text_chars`: pypdf, at most 20 pages and 5 seconds per PDF.
+  - `extracted_text_chars`: pypdf, at most 20 pages, in a child process that is killed after
+    5 seconds.
+  - `scan_incomplete`: a check could not finish: the YARA scan or the PDF text ran past its
+    time limit, or an Office ZIP was past the unpack limits. A timeout is not a YARA match.
   - Names: an executable extension, a double extension (`invoice.pdf.exe`, trailing dots and
     spaces ignored as Windows ignores them) and direction controls, for the attachment and
-    each name inside a ZIP. Extension lists from Sublime Security (MIT), vendored with hashes.
+    each name inside a ZIP. Inside a ZIP the extension comes from the last part of the path
+    and a direction control counts anywhere in it. Extension lists from Sublime Security (MIT), vendored with hashes.
 - **`Ioc`:** `kind` (`url`, `domain`, `ip`, `sha256`, `email`), `value` (defanged), `source_field`.
 
 ## Defanged fields
