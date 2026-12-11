@@ -1,0 +1,22 @@
+id: intel-virustotal-few
+name: Flagged by one to four VirusTotal engines
+description: >-
+  One to four VirusTotal engines call a link or an attachment malicious. A few engines often
+  flag a clean site, so this alone makes an email suspicious, not phishing.
+reason: One to four VirusTotal engines call a link or attachment in this email malicious.
+weight: 30
+attack_technique: T1566
+when:
+  all:
+    - field: intel.virustotal_detections
+      op: gt
+      value: 0
+    - field: intel.virustotal_detections
+      op: lt
+      value: 5
+tests:
+  fires:
+    - corpus/synthetic/intel_few_detections.eml
+  quiet:
+    - corpus/synthetic/intel_listed_link.eml
+    - corpus/synthetic/link_text_matches.eml
