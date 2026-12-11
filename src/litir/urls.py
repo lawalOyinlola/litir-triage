@@ -24,6 +24,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
+from typing import TYPE_CHECKING
 from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 
 from publicsuffixlist import PublicSuffixList
@@ -33,6 +34,9 @@ from litir.defang import URL_NOISE, defang
 from litir.domains import normalise_domain, organisational_domain
 from litir.parse import ParsedEmail
 from litir.verdict import UrlFinding
+
+if TYPE_CHECKING:  # intel.py imports this module
+    from litir.intel import Intel
 
 MAX_LINKS = 200  # distinct links kept per email; a list of thousands is noise, not evidence
 MAX_URL = 2048  # characters; a longer "link" is kept cut, and cut before it is defanged
@@ -309,8 +313,8 @@ def check(email: ParsedEmail) -> dict[str, object]:
     return fired
 
 
-def url_findings(email: ParsedEmail) -> tuple[UrlFinding, ...]:
-    """The verdict's `urls`, defanged. `intel` is filled by task 10."""
+def url_findings(email: ParsedEmail, intel: "Intel | None" = None) -> tuple[UrlFinding, ...]:
+    """The verdict's `urls`, defanged, with what `intel` says about each (task 10)."""
     return tuple(
         UrlFinding(
             defanged_url=defang(f.url[:MAX_URL]),
@@ -318,7 +322,7 @@ def url_findings(email: ParsedEmail) -> tuple[UrlFinding, ...]:
             text_href_mismatch=f.mismatch,
             shortener=f.shortener,
             free_hosting=f.free_hosting,
-            intel=(),
+            intel=intel.lookup("url", f.url) if intel else (),
         )
         for f in _findings(email)[0]
     )

@@ -40,7 +40,7 @@ The `analyze` command arrives with task 11.
 | Variable | Needed for | Required |
 | --- | --- | --- |
 | `VIRUSTOTAL_API_KEY` | Hash and URL lookups on VirusTotal | No; the engine runs without lookups |
-| `ABUSECH_AUTH_KEY` | URLhaus and MalwareBazaar lookups | No |
+| `ABUSECH_AUTH_KEY` | URLhaus lookups (MalwareBazaar later) | No |
 
 ## Checks
 

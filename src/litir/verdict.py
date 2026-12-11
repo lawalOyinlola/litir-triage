@@ -156,9 +156,11 @@ class SenderSignals(_Model):
 
 
 class IntelResult(_Model):
-    source: str = Field(min_length=1)  # the source names are set in task 10
+    # Task 10 (D-145). `result` is one of Litir's own words; no text from the service is kept.
+    source: Literal["urlhaus", "virustotal"]
     checked_at: UtcTimestamp
-    result: str
+    result: Literal["listed", "not listed", "detected", "no detections", "not checked", "error"]
+    detections: Count | None = None  # VirusTotal engines that call it malicious
 
 
 class UrlFinding(_Model):
@@ -181,7 +183,8 @@ class AttachmentFinding(_Model):
     extracted_text_chars: Count  # the text itself stays out of the verdict
     archive_entries: tuple[Defanged, ...]  # names inside a ZIP, one level, at most 50
     encrypted_archive: bool
-    scan_incomplete: bool  # YARA or PDF text past its deadline, or a ZIP past the unpack limits
+    scan_incomplete: bool  # a check could not finish (see docs/data-model.md)
+    intel: tuple[IntelResult, ...]  # the SHA-256 looked up (task 10)
 
 
 class Ioc(_Model):

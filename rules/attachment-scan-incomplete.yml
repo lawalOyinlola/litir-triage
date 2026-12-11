@@ -2,9 +2,11 @@ id: attachment-scan-incomplete
 name: Attachment could not be checked in full
 description: >-
   A check on an attachment could not finish: the YARA scan or the PDF text ran past its time
-  limit, or an Office ZIP would unpack past the size limits, so its macros were not read. A file
-  built to make a scanner give up is a way to get past it. Real files rarely do this, but nothing
-  was found either, so the weight matches an encrypted archive's.
+  limit, the PDF could not be read or needs a password, an Office ZIP would unpack past the size
+  limits, or a ZIP holds more entries than are checked. A file built to make a scanner give up,
+  or locked with a password given in the email, is a way to get past it. Real files do this
+  too (bank statements behind a password), and nothing was found, so the weight matches an
+  encrypted archive's.
 reason: An attachment could not be checked in full, so what it holds is unknown.
 weight: 30
 attack_technique: T1566.001

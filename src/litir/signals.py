@@ -1,12 +1,14 @@
 """Signals: the named facts that rules test (task 5, D-138).
 
 A rule names a field from `FIELDS`, so a typo in a rule fails when the rules load instead of
-never firing. Tasks 6 to 9 add fields here. A field the email does not have is None.
+never firing. Tasks 6 to 10 add fields here. A field the email does not have is None.
 """
 
 import yara_x
 
 from litir import attachments, urls
+from litir.intel import Intel
+from litir.intel import check as intel_check
 from litir.parse import ParsedEmail
 from litir.sender import Brand, check
 from litir.verdict import AuthResults
@@ -36,6 +38,10 @@ FIELDS: dict[str, type] = {
     "attachments.yara_match": bool,  # any rule in rules/yara/
     "attachments.encrypted_archive": bool,
     "attachments.scan_incomplete": bool,  # a check could not finish, so the file was not seen in full
+    # Task 10, from `intel.py`, over every link and attachment hash; None when nothing was asked
+    # or no source answered.
+    "intel.urlhaus_listed": bool,
+    "intel.virustotal_detections": int,  # the highest count of engines that call one malicious
     # pass, fail, none or error (task 6); None when authentication was not checked.
     "auth.spf": str,
     "auth.dkim": str,
@@ -50,10 +56,12 @@ def extract(
     watchlist: tuple[Brand, ...] = (),
     domain_age_days: int | None = None,  # from `rdap.domain_age_days`, which the CLI decides on
     yara_rules: yara_x.Rules | None = None,  # from `attachments.load_yara`; None scans nothing
+    intel: Intel | None = None,  # from `intel.from_env`, which the CLI decides on; None asks nothing
 ) -> dict[str, object]:
     sender = check(email, watchlist)
     links = urls.check(email)
     files = attachments.check(email, yara_rules)
+    lookups = intel_check(email, intel)
     return {
         "sender.from_domain": sender["from_domain"],
         "sender.lookalike_of": sender["lookalike_of"],
@@ -66,6 +74,7 @@ def extract(
         "urls.shortener": links["shortener"],
         "urls.free_hosting": links["free_hosting"],
         **{f"attachments.{key}": value for key, value in files.items()},
+        **{f"intel.{key}": value for key, value in lookups.items()},
         "auth.spf": auth.spf.result if auth else None,
         "auth.dkim": auth.dkim.result if auth else None,
         "auth.dmarc": auth.dmarc.result if auth else None,

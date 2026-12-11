@@ -21,6 +21,8 @@ person or host. MIT, like the rest of this repository.
 | `attachment_html_login.eml` | An HTML attachment with a password form |
 | `attachment_clean_pdf.eml` | A one-page PDF with a line of text: fires no attachment rule |
 | `attachment_zip_bomb.eml` | A `.docx` whose `word/vbaProject.bin` (an OLE header, then zeros) unpacks to 30 MB from 30 KB: past the unpack limit, so olevba is not run |
+| `intel_listed_link.eml` | A link the rule tests' fixed intel answers call listed on URLhaus and flagged by 12 VirusTotal engines |
+| `intel_few_detections.eml` | A link the fixed answers call flagged by 2 VirusTotal engines: suspicious, not phishing |
 
 The two macro files come unchanged from the oletools test data (`tests/test-data/`, commit
 `ec102609`), BSD licence in `LICENSE-oletools.md`: `sample_with_vba.ppt` (SHA-256

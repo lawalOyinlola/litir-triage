@@ -5,6 +5,7 @@ import hashlib
 import json
 import threading
 import time
+import urllib.request
 from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib.resources import files
@@ -12,7 +13,7 @@ from typing import ClassVar
 
 import pytest
 
-from litir import rdap
+from litir import net, rdap
 from litir.rdap import FixedRdap, LiveRdap, domain_age_days, registration_date
 
 NOW = datetime(2026, 12, 10, tzinfo=UTC)
@@ -109,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             return
-        body = RECORD if Handler.mode != "big" else b" " * (rdap.MAX_RESPONSE + 10) + RECORD
+        body = RECORD if Handler.mode != "big" else b" " * (net.MAX_RESPONSE + 10) + RECORD
         self.send_response(200)
         self.send_header("Content-Type", "application/rdap+json")
         self.end_headers()
@@ -167,21 +168,30 @@ def test_slow_headers_hit_the_same_deadline(local):
 
 def test_a_malformed_status_line_is_handled_in_the_worker(local):
     local.mode = "bad-status"
-    result: list[bytes] = []
+    result: list[net.Response] = []
     client = LiveRdap()
-    client._fetch(client.url("new-domain.test"), time.monotonic() + 5, result)
+    request = urllib.request.Request(client.url("new-domain.test"))
+    client._fetcher._fetch(request, time.monotonic() + 5, result)
     assert result == []  # no exception escaped, and nothing was kept
 
 
 def test_late_workers_are_bounded_and_later_lookups_do_not_wait(local):
     local.mode = "slow-headers"  # each worker stays busy for about 1.7 s
     client = LiveRdap(timeout=0.3)  # longer than the 0.1 s between bytes, so no read times out
-    for _ in range(rdap.MAX_WORKERS):
+    for _ in range(net.MAX_WORKERS):
         assert client.registered("new-domain.test") is None
     start = time.monotonic()
     assert client.registered("new-domain.test") is None  # every slot is taken
     assert time.monotonic() - start < 0.05  # refused at once, not after waiting
-    assert len(local.paths) == rdap.MAX_WORKERS  # no extra request went out
+    assert len(local.paths) == net.MAX_WORKERS  # no extra request went out
     time.sleep(2.5)  # the late workers end and give their slots back
     local.mode = "ok"
     assert client.registered("new-domain.test") is not None
+
+
+@pytest.mark.parametrize("mode, status", [("error", 404), ("redirect", 302), ("ok", 200)])
+def test_the_fetcher_returns_any_status_and_never_follows_a_redirect(local, mode, status):
+    local.mode = mode
+    response = net.Fetcher(5).fetch(urllib.request.Request(rdap._servers()["test"] + "x"))
+    assert response is not None and response.status == status
+    assert local.paths == ["/x"]

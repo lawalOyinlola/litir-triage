@@ -53,7 +53,7 @@ def full_verdict() -> dict:
                 "shortener": False,
                 "free_hosting": True,
                 "intel": [
-                    {"source": "urlhaus", "checked_at": "2026-12-10T09:29:00Z", "result": "no match"}
+                    {"source": "urlhaus", "checked_at": "2026-12-10T09:29:00Z", "result": "not listed"}
                 ],
             }
         ],
@@ -70,6 +70,14 @@ def full_verdict() -> dict:
                 "archive_entries": [],
                 "encrypted_archive": False,
                 "scan_incomplete": False,
+                "intel": [
+                    {
+                        "source": "virustotal",
+                        "checked_at": "2026-12-10T09:29:00Z",
+                        "result": "detected",
+                        "detections": 12,
+                    }
+                ],
             }
         ],
         "iocs": [

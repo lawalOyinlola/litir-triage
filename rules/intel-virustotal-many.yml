@@ -1,0 +1,18 @@
+id: intel-virustotal-many
+name: Flagged by five or more VirusTotal engines
+description: >-
+  Five or more VirusTotal engines call a link or an attachment malicious. At that count the
+  engines rarely all disagree with the truth. Asked only when the analyst has set a VirusTotal key.
+reason: Five or more VirusTotal engines call a link or attachment in this email malicious.
+weight: 70
+attack_technique: T1566
+when:
+  field: intel.virustotal_detections
+  op: gt
+  value: 4
+tests:
+  fires:
+    - corpus/synthetic/intel_listed_link.eml
+  quiet:
+    - corpus/synthetic/intel_few_detections.eml
+    - corpus/synthetic/link_text_matches.eml

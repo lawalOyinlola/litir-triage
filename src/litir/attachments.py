@@ -16,8 +16,9 @@ reads the bytes in memory:
 - YARA: the rules in `rules/yara/`, through YARA-X, with a time limit per file.
 - PDF text: pypdf, in a child process (`pdf_worker.py`) that is killed at the deadline. Only the
   character count reaches the verdict.
-- Scan incomplete: a check that could not finish (YARA or PDF past the deadline, an Office ZIP
-  past the size limits) is reported as such, not as a result.
+- Scan incomplete: a check that could not finish (YARA or PDF past the deadline, a PDF pypdf
+  cannot read or that needs a password, an Office ZIP past the size limits, a ZIP past the entry
+  cap) is reported as such, not as a result.
 - ZIP: the names inside, one level deep, checked like attachment names; an encrypted entry is
   noted.
 
@@ -41,7 +42,9 @@ import yara_x
 from oletools.olevba import TYPE_TEXT, VBA_Parser
 
 from litir.defang import defang
+from litir.intel import Intel
 from litir.parse import Attachment, ParsedEmail
+from litir.pdf_worker import PARTIAL
 from litir.verdict import AttachmentFinding
 
 MAX_ENTRIES = 50  # archive names kept in the verdict; all of them are checked
@@ -288,26 +291,31 @@ def yara_hits(payload: bytes, rules: yara_x.Rules | None) -> tuple[str, ...] | N
         return ()
 
 
-def pdf_text(payload: bytes) -> str | None:
-    """The text of the first pages of a PDF: empty when it cannot be read, None past the deadline.
+def pdf_text(payload: bytes) -> tuple[str, bool]:
+    """The text of the first pages of a PDF, and whether every one of them was read.
 
-    pypdf runs in a child process (`pdf_worker.py`), which is killed at the deadline.
+    pypdf runs in a child process (`pdf_worker.py`), which is killed at the deadline. Past the
+    deadline, when no child can be started, or when the child fails, the reading is incomplete;
+    when pypdf fails part way, the pages read before the failure are kept.
     """
     try:
         done = subprocess.run(  # a fixed command; the PDF goes in on stdin
             _PDF_WORKER, input=payload, capture_output=True, timeout=PDF_BUDGET, check=False
         )
     except subprocess.TimeoutExpired:  # run() has killed the child
-        return None
+        return "", False
     except OSError:  # no child process could be started
-        return ""
-    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else ""
+        return "", False
+    if done.returncode not in (0, PARTIAL):  # the child failed: its output may be cut short
+        return "", False
+    return done.stdout.decode("utf-8", errors="replace"), done.returncode == 0
 
 
 @dataclass(frozen=True)
 class ArchiveFacts:
-    names: tuple[str, ...]  # every name inside, as sent
+    names: tuple[str, ...]  # every name inside, as sent, up to MAX_ZIP_ENTRIES
     encrypted: bool
+    truncated: bool  # more than MAX_ZIP_ENTRIES entries, so the rest were not checked
 
 
 def archive_facts(payload: bytes) -> ArchiveFacts | None:
@@ -315,9 +323,12 @@ def archive_facts(payload: bytes) -> ArchiveFacts | None:
     archive = _zip(payload)
     if archive is None:
         return None
-    infos = archive.infolist()[:MAX_ZIP_ENTRIES]
+    every = archive.infolist()
+    infos = every[:MAX_ZIP_ENTRIES]
     return ArchiveFacts(
-        tuple(info.filename for info in infos), any(info.flag_bits & 0x1 for info in infos)
+        tuple(info.filename for info in infos),
+        any(info.flag_bits & 0x1 for info in infos),
+        len(every) > MAX_ZIP_ENTRIES,
     )
 
 
@@ -355,7 +366,7 @@ def _facts(attachment: Attachment, rules: yara_x.Rules | None) -> _Facts:
     inside = tuple(_entry_facts(n) for n in archive.names) if archive else ()
     macros = has_macros(payload) if kind == OFFICE else False
     yara = yara_hits(payload, rules)
-    text = pdf_text(payload) if kind == PDF else ""
+    text, text_read = pdf_text(payload) if kind == PDF else ("", True)
     return _Facts(
         attachment=attachment,
         sha256=hashlib.sha256(payload).hexdigest(),
@@ -364,10 +375,13 @@ def _facts(attachment: Attachment, rules: yara_x.Rules | None) -> _Facts:
         type_mismatch=bool(kind) and any(k != kind for k in claimed),
         macros=bool(macros),
         yara=yara or (),
-        text_chars=len(text or ""),
+        text_chars=len(text),
         archive=archive,
         names=(own, *inside),
-        incomplete=macros is None or yara is None or text is None,
+        incomplete=macros is None
+        or yara is None
+        or not text_read
+        or bool(archive and archive.truncated),
     )
 
 
@@ -393,9 +407,9 @@ def check(email: ParsedEmail, rules: yara_x.Rules | None = None) -> dict[str, ob
 
 
 def attachment_findings(
-    email: ParsedEmail, rules: yara_x.Rules | None = None
+    email: ParsedEmail, rules: yara_x.Rules | None = None, intel: Intel | None = None
 ) -> tuple[AttachmentFinding, ...]:
-    """The verdict's `attachments`, every name defanged."""
+    """The verdict's `attachments`, every name defanged, with what `intel` says of each hash."""
     return tuple(
         AttachmentFinding(
             filename=shown_name(f.attachment.filename) if f.attachment.filename else None,
@@ -411,6 +425,7 @@ def attachment_findings(
             else (),
             encrypted_archive=bool(f.archive and f.archive.encrypted),
             scan_incomplete=f.incomplete,
+            intel=intel.lookup("file", f.sha256) if intel else (),
         )
         for f in (_facts(a, rules) for a in email.attachments)
     )

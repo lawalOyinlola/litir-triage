@@ -1,0 +1,19 @@
+id: intel-urlhaus-listed
+name: Listed on URLhaus
+description: >-
+  A link or an attachment's SHA-256 is in URLhaus, abuse.ch's list of URLs that served malware
+  and of the files they served. A listed URL stays listed after it goes offline, so an old
+  listing counts too. Asked only when the analyst has set an abuse.ch key.
+reason: A link or attachment in this email is listed on URLhaus.
+weight: 70
+attack_technique: T1566
+when:
+  field: intel.urlhaus_listed
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/intel_listed_link.eml
+  quiet:
+    - corpus/synthetic/intel_few_detections.eml
+    - corpus/synthetic/link_text_matches.eml
