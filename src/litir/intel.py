@@ -111,15 +111,17 @@ class IntelCache:
             (answer.source, key, answer.result, answer.detections, answer.checked_at.isoformat()),
         )
 
-    def reserve_virustotal(self, now: datetime) -> float | None:
-        """Reserve one VirusTotal request at `now`: 0 when reserved, else the seconds to wait for
-        the minute window, or None when the UTC day's requests are used. The check and the
+    def reserve_virustotal(self, now: Callable[[], datetime]) -> float | None:
+        """Reserve one VirusTotal request: 0 when reserved, else the seconds to wait for the
+        minute window, or None when the UTC day's requests are used. The check and the
         reservation are one transaction that holds the write lock, so two clients sharing this
-        file cannot both take the last request."""
-        at = now.timestamp()
-        day_start = datetime(now.year, now.month, now.day, tzinfo=UTC).timestamp()
+        file cannot both take the last request. The clock is read once the lock is held: a wait
+        for another writer must not record a time that has already gone by."""
         self._db.execute("BEGIN IMMEDIATE")
         try:
+            moment = now()
+            at = moment.timestamp()
+            day_start = datetime(moment.year, moment.month, moment.day, tzinfo=UTC).timestamp()
             self._db.execute("DELETE FROM virustotal_requests WHERE at < ?", (day_start - 86_400,))
             [used] = self._db.execute(
                 "SELECT COUNT(*) FROM virustotal_requests WHERE at >= ?", (day_start,)
@@ -226,7 +228,7 @@ class LiveIntel:
         if self._virustotal_refused:
             return self._answer("virustotal", "not checked")
         # After a wait the time, and perhaps the UTC day, has changed, so ask again for a slot.
-        while (wait := self._cache.reserve_virustotal(self._now())) != 0:
+        while (wait := self._cache.reserve_virustotal(self._now)) != 0:
             if wait is None:  # the day's requests are used
                 return self._answer("virustotal", "not checked")
             self._sleep(wait)
@@ -253,13 +255,14 @@ class LiveIntel:
         return self._answer("virustotal", "detected" if malicious else "no detections", malicious)
 
 
-def from_env(cache: IntelCache) -> LiveIntel | None:
-    """A live client from VIRUSTOTAL_API_KEY and ABUSECH_AUTH_KEY, or None when neither is set."""
+def from_env(cache_path: Path | str) -> LiveIntel | None:
+    """A live client from VIRUSTOTAL_API_KEY and ABUSECH_AUTH_KEY, or None when neither is set.
+    The cache at `cache_path` is opened only when a key is set: without one nothing is written."""
     virustotal = os.environ.get("VIRUSTOTAL_API_KEY", "").strip()
     abusech = os.environ.get("ABUSECH_AUTH_KEY", "").strip()
     if not virustotal and not abusech:
         return None
-    return LiveIntel(cache, virustotal or None, abusech or None)
+    return LiveIntel(IntelCache(cache_path), virustotal or None, abusech or None)
 
 
 # --- Signals ---------------------------------------------------------------------------------
