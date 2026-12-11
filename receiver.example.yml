@@ -1,0 +1,14 @@
+# The receiving organisation's own mail servers, for `litir analyze --receiver` (task 11, D-146).
+# SPF is checked against the IP that handed the email to the first of these servers; every
+# Received header below that one was written by the sender and is not trusted (D-140).
+# Copy this file, list your own servers, and pass it with --receiver. Reserved names only here
+# (D-135): SigKollect is fictional.
+
+# Host names of the servers that receive your mail. A subdomain counts too.
+trusted_hosts:
+  - mx.sigkollect.test
+
+# Your own address ranges, for internal relays on public addresses. Private ranges
+# (10.0.0.0/8 and the like) are always internal and need not be listed.
+trusted_networks:
+  - 192.0.2.0/24
