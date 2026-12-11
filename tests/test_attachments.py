@@ -1,6 +1,8 @@
 import hashlib
 import io
 import json
+import sys
+import time
 import zipfile
 from email import policy
 from email.message import EmailMessage
@@ -13,7 +15,6 @@ import yara_x
 from litir import attachments
 from litir.attachments import (
     MAX_ENTRIES,
-    MAX_PDF_PAGES,
     attachment_findings,
     check,
     has_macros,
@@ -25,6 +26,7 @@ from litir.attachments import (
     yara_hits,
 )
 from litir.parse import parse
+from litir.pdf_worker import MAX_PDF_PAGES
 from litir.verdict import _check_defanged
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +36,24 @@ YARA = load_yara(ROOT / "rules" / "yara")
 PE = bytearray(512)
 PE[0:2], PE[0x3C:0x40], PE[0x80:0x84] = b"MZ", (0x80).to_bytes(4, "little"), b"PE\0\0"
 PE = bytes(PE)
+# The smallest set of names that makes a ZIP an Office Open XML package.
+OOXML = ["[Content_Types].xml", "_rels/.rels", "word/document.xml"]
+
+
+def payload_of(path: str) -> bytes:
+    return parse((SYNTHETIC / path).read_bytes()).attachments[0].payload
+
+
+def with_root_class(ole: bytes, clsid: str) -> bytes:
+    """An OLE file with its root storage's class changed, such as to a Windows Installer's."""
+    data = bytearray(ole)
+    directory = (int.from_bytes(data[48:52], "little") + 1) * 512  # 512-byte sectors (v3)
+    a, b, c, d, e = clsid.split("-")
+    data[directory + 80 : directory + 96] = (
+        bytes.fromhex(a)[::-1] + bytes.fromhex(b)[::-1] + bytes.fromhex(c)[::-1]
+        + bytes.fromhex(d) + bytes.fromhex(e)
+    )
+    return bytes(data)
 
 
 def email_with(*parts: tuple[str, str, bytes]) -> bytes:
@@ -140,7 +160,9 @@ def test_a_name_is_shown_with_its_direction_controls_written_out_and_defanged():
     [
         (PE, "executable"),
         (zip_of(["a.txt"]), "archive"),
-        (zip_of(["[Content_Types].xml", "word/document.xml"]), "office"),
+        (zip_of(OOXML), "office"),
+        (zip_of(["[Content_Types].xml", "scan.exe"]), "archive"),  # only one Office file name
+        (zip_of(["[Content_Types].xml", "_rels/.rels", "scan.exe"]), "archive"),  # no main part
         (zip_of(["META-INF/MANIFEST.MF", "a.class"]), "executable"),  # a Java archive
         (bytes.fromhex("d0cf11e0a1b11ae1") + bytes(504), "office"),
         (pdf_pages(["hello"]), "pdf"),
@@ -150,6 +172,27 @@ def test_a_name_is_shown_with_its_direction_controls_written_out_and_defanged():
 )
 def test_real_kind_comes_from_the_bytes(data, kind):
     assert real_kind(data)[0] == kind
+
+
+MSI = "000C1084-0000-0000-C000-000000000046"
+
+
+def test_an_installer_is_an_executable_whatever_its_name_and_type_claim():
+    ppt = payload_of("attachment_vba_macro.eml")
+    assert real_kind(ppt)[0] == "office"
+    msi = with_root_class(ppt, MSI)
+    assert real_kind(msi) == ("executable", "executable (.msi)")
+    email = parse(email_with(("deck.ppt", "application/vnd.ms-powerpoint", msi)))
+    facts = check(email)
+    assert facts["executable"] and facts["type_mismatch"]
+
+
+def test_an_installer_is_known_by_its_stream_names_too():
+    ppt = payload_of("attachment_vba_macro.eml")
+    name = "PowerPoint Document".encode("utf-16-le")
+    at = ppt.rindex(name)  # the directory entry; the same text comes earlier in a stream
+    renamed = ppt[:at] + "\u4840".encode("utf-16-le") + ppt[at + 2 :]  # an encoded name
+    assert real_kind(renamed)[0] == "executable"
 
 
 def test_an_ole_file_is_labelled_by_its_format():
@@ -191,8 +234,32 @@ def test_macros(path, macros):
 
 
 def test_bytes_that_are_not_office_have_no_macros():
-    assert not has_macros(b"\xd0\xcf\x11\xe0 not really OLE")
-    assert not has_macros(zip_of(["a.txt"]))
+    assert has_macros(b"\xd0\xcf\x11\xe0 not really OLE") is False
+    assert has_macros(zip_of(["a.txt"])) is False
+
+
+def test_an_office_zip_past_the_unpack_limits_is_not_given_to_olevba(monkeypatch):
+    # 30 KB that unpacks to 30 MB: an OLE header and zeros in word/vbaProject.bin.
+    [finding] = attachment_findings(parse((SYNTHETIC / "attachment_zip_bomb.eml").read_bytes()))
+    assert finding.real_type == "office (Office Open XML)"
+    assert finding.scan_incomplete and not finding.macros
+
+    def refuse(*args, **kwargs):
+        raise AssertionError("olevba was run")
+
+    monkeypatch.setattr(attachments, "VBA_Parser", refuse)
+    assert has_macros(payload_of("attachment_zip_bomb.eml")) is None
+
+
+@pytest.mark.parametrize(
+    "limit, value",
+    [("MAX_MEMBER_BYTES", 0), ("MAX_UNPACKED_BYTES", 2), ("MAX_ZIP_ENTRIES", 2)],
+)
+def test_each_unpack_limit_holds_on_its_own(monkeypatch, limit, value):
+    data = zip_of(OOXML)  # three entries of one byte each
+    assert has_macros(data) is False
+    monkeypatch.setattr(attachments, limit, value)
+    assert has_macros(data) is None
 
 
 @pytest.mark.parametrize(
@@ -241,6 +308,26 @@ def test_no_rules_means_no_scan():
     assert yara_hits(b"anything", None) == ()
 
 
+def test_a_yara_timeout_is_an_incomplete_scan_not_a_match(monkeypatch):
+    class SlowScanner:
+        def __init__(self, rules):
+            pass
+
+        def set_timeout(self, seconds):
+            pass
+
+        def scan(self, data):
+            raise yara_x.TimeoutError("timed out")
+
+    monkeypatch.setattr(attachments.yara_x, "Scanner", SlowScanner)
+    assert yara_hits(b"anything", YARA) is None
+    email = parse(email_with(("notes.txt", "text/plain", b"hello")))
+    facts = check(email, YARA)
+    assert facts["yara_match"] is False and facts["scan_incomplete"] is True
+    [finding] = attachment_findings(email, YARA)
+    assert finding.yara_hits == () and finding.scan_incomplete
+
+
 def test_pdf_text_is_read_up_to_the_page_limit():
     assert pdf_text(pdf_pages(["Quarterly report"])) == "Quarterly report"
     text = pdf_text(pdf_pages([f"page{n:02d}" for n in range(MAX_PDF_PAGES + 5)]))
@@ -249,6 +336,23 @@ def test_pdf_text_is_read_up_to_the_page_limit():
 
 def test_a_broken_pdf_gives_no_text_and_no_error():
     assert pdf_text(b"%PDF-1.7\n garbage") == ""
+
+
+def test_a_pdf_past_the_deadline_is_stopped_and_reported(monkeypatch):
+    # A child that never finishes stands in for a page that keeps pypdf busy.
+    monkeypatch.setattr(attachments, "_PDF_WORKER", [sys.executable, "-c", "while True: pass"])
+    monkeypatch.setattr(attachments, "PDF_BUDGET", 0.5)
+    started = time.monotonic()
+    assert pdf_text(pdf_pages(["slow"])) is None
+    assert time.monotonic() - started < 3
+    email = parse(email_with(("report.pdf", "application/pdf", pdf_pages(["slow"]))))
+    assert check(email)["scan_incomplete"] is True
+
+
+def test_a_pdf_worker_that_fails_gives_no_text(monkeypatch):
+    crash = "import sys; sys.stdout.write('half a page'); sys.exit(3)"  # output cut short
+    monkeypatch.setattr(attachments, "_PDF_WORKER", [sys.executable, "-c", crash])
+    assert pdf_text(pdf_pages(["x"])) == ""
 
 
 # --- Archives --------------------------------------------------------------------------------
@@ -266,9 +370,27 @@ def test_names_inside_a_zip_are_listed_checked_and_capped():
 
 
 def test_an_office_file_is_not_listed_as_an_archive():
-    data = zip_of(["[Content_Types].xml", "word/document.xml"])
+    data = zip_of(OOXML)
     [finding] = attachment_findings(parse(email_with(("a.docx", "application/zip", data))))
     assert finding.archive_entries == () and not finding.encrypted_archive
+
+
+def test_a_zip_dressed_as_office_is_checked_as_an_archive():
+    data = zip_of(["[Content_Types].xml", "word/document.xml", "scan.pdf.exe"], encrypted=True)
+    email = parse(email_with(("contract.docx", "application/msword", data)))
+    [finding] = attachment_findings(email)
+    assert finding.real_type == "archive (.zip)" and finding.type_mismatch
+    assert "scan[.]pdf[.]exe" in finding.archive_entries
+    facts = check(email)
+    assert facts["executable"] and facts["double_extension"] and facts["encrypted_archive"]
+
+
+def test_a_direction_control_in_a_folder_name_inside_a_zip_counts():
+    data = zip_of(["dir\u202e/safe.txt"])
+    email = parse(email_with(("files.zip", "application/zip", data)))
+    assert check(email)["rtlo_filename"] is True
+    [finding] = attachment_findings(email)
+    assert finding.archive_entries == ("dir<U+202E>/safe[.]txt",)
 
 
 # --- Signals and output ----------------------------------------------------------------------
