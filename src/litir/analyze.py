@@ -19,7 +19,7 @@ import yara_x
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from litir import urls
-from litir.attachments import attachment_findings, load_yara
+from litir.attachments import attachment_findings, load_yara, scan
 from litir.auth import Resolver, check_auth, offline_auth
 from litir.defang import defang
 from litir.intel import Intel
@@ -52,7 +52,9 @@ class Receiver(BaseModel):
     @classmethod
     def _networks(cls, networks: list[str]) -> list[str]:
         for network in networks:
-            ipaddress.ip_network(network, strict=False)  # a ValueError names the bad entry
+            # Strict, as `auth.trusted_hop` reads it: "10.0.0.1/8" is refused, not widened to a
+            # whole /8 the analyst may not have meant to trust. A ValueError names the entry.
+            ipaddress.ip_network(network)
         return networks
 
 
@@ -122,6 +124,7 @@ def analyze(raw: bytes, engine: Engine) -> Verdict:
     )
     from_domain = sender_check(email, engine.watchlist)["from_domain"]
     age = domain_age_days(from_domain, engine.rdap, engine.now()) if engine.rdap else None
+    scanned = scan(email, engine.yara)  # once: the score and the findings share one scan
     signals = extract(
         email,
         auth=auth if engine.resolver else None,  # "not checked" is not a result a rule may read
@@ -129,13 +132,14 @@ def analyze(raw: bytes, engine: Engine) -> Verdict:
         domain_age_days=age,
         yara_rules=engine.yara,
         intel=engine.intel,
+        scanned=scanned,
     )
     hits = evaluate(engine.rules, signals)
     total, label = score(hits, engine.bands)
     parts = {
         "sender": sender_signals(email, engine.watchlist, age),
         "urls": urls.url_findings(email, engine.intel),
-        "attachments": attachment_findings(email, engine.yara, engine.intel),
+        "attachments": attachment_findings(email, engine.yara, engine.intel, scanned),
     }
     message_ids = email.header("Message-ID")
     return Verdict(
