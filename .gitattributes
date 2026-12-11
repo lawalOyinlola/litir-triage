@@ -6,3 +6,6 @@ src/litir/data/rdap-dns.json -text
 src/litir/data/url_shorteners.txt -text
 src/litir/data/free_file_hosts.txt -text
 src/litir/data/free_subdomain_hosts.txt -text
+src/litir/data/file_extensions_executables.txt -text
+src/litir/data/file_extensions_macros.txt -text
+src/litir/data/file_extensions_common_archives.txt -text

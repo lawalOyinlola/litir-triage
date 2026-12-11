@@ -58,9 +58,35 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   - `shortener` and `free_hosting`: the host, or a domain it is under, is in Sublime Security's
     `url_shorteners`, `free_file_hosts` or `free_subdomain_hosts` list. On a subdomain host the
     bare name and `www.` are the provider's own site and do not count.
-- **`AttachmentFinding`:** `filename` (as sent, including any right-to-left override characters,
-  shown escaped), `sha256`, `declared_type`, `real_type`, `type_mismatch`, `macros`, `yara_hits`,
-  `extracted_text_chars` (the text itself is not stored in the verdict).
+- **`AttachmentFinding`:** `filename` (as sent, with direction controls written out as
+  `<U+202E>`, then defanged), `sha256`, `declared_type` (the sender's Content-Type, defanged),
+  `real_type` (from the bytes, such as `executable (.exe)`), `type_mismatch`, `macros`,
+  `yara_hits`, `extracted_text_chars` (the text itself is not stored in the verdict),
+  `archive_entries` (names inside a ZIP, at most 50, defanged), `encrypted_archive` and
+  `scan_incomplete`. Built by
+  `src/litir/attachments.py` (task 9, D-143), which reads the bytes in memory and never opens,
+  runs or writes a file:
+  - Real type: puremagic, except for ZIP and OLE files. A ZIP is Office only when it holds
+    `[Content_Types].xml`, `_rels/.rels` and a part under `word/`, `xl/`, `ppt/` or `visio/`;
+    with `META-INF/MANIFEST.MF` it is a Java archive; otherwise it is an archive and its names
+    are checked. An OLE file is an executable (`.msi`) when its root storage has a Windows
+    Installer class or a stream name is encoded the way installers encode them, and Office
+    otherwise.
+  - `type_mismatch`: the kind of file in the bytes (executable, Office, PDF, archive, HTML or
+    image) is not the kind the extension or the declared type claims.
+  - `macros`: VBA found by oletools' olevba in an Office container, or an Excel 4 macro sheet.
+    Encrypted documents are not decrypted. An Office ZIP that would unpack past 25 MB for one
+    entry, 100 MB in all or 10,000 entries is not given to olevba.
+  - `yara_hits`: the rules in `rules/yara/`, compiled by YARA-X with includes off, 5 seconds
+    per file.
+  - `extracted_text_chars`: pypdf, at most 20 pages, in a child process that is killed after
+    5 seconds.
+  - `scan_incomplete`: a check could not finish: the YARA scan or the PDF text ran past its
+    time limit, or an Office ZIP was past the unpack limits. A timeout is not a YARA match.
+  - Names: an executable extension, a double extension (`invoice.pdf.exe`, trailing dots and
+    spaces ignored as Windows ignores them) and direction controls, for the attachment and
+    each name inside a ZIP. Inside a ZIP the extension comes from the last part of the path
+    and a direction control counts anywhere in it. Extension lists from Sublime Security (MIT), vendored with hashes.
 - **`Ioc`:** `kind` (`url`, `domain`, `ip`, `sha256`, `email`), `value` (defanged), `source_field`.
 
 ## Defanged fields
@@ -68,7 +94,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 Every field whose text comes from the email is typed `Defanged` (D-137, D-142):
 `UrlFinding.defanged_url` and `visible_text`, `Ioc.value`, `header_message_id`, the sender's
 `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches` and `lookalike_of`, each
-authentication `detail` and `receiver_header`, and `AttachmentFinding.filename`. Free text is
+authentication `detail` and `receiver_header`, and `AttachmentFinding.filename`,
+`declared_type` and `archive_entries` (D-143). Free text is
 defanged in full, so a sentence keeps its words and every dot is in brackets ("Dr[.] Smith"). Each
 of these fields refuses a value that has, outside brackets:
 
@@ -83,9 +110,9 @@ of these fields refuses a value that has, outside brackets:
 A refused value is never quoted in the error (D-137). Nor is the name of an unknown field, which
 the error shows as `<unknown field>`.
 
-Not typed `Defanged` yet: `declared_type` and `real_type` of an attachment (task 9: a declared
-type is attacker text too) and `IntelResult.result` (task 10). The rule fields come from the
-files in `rules/`, not from the email.
+Not typed `Defanged`: `real_type`, which Litir writes from the bytes, and `yara_hits`, which
+are rule names from `rules/yara/`; `IntelResult.result` is task 10's. The rule fields come from
+the files in `rules/`, not from the email.
 
 ## Rules
 

@@ -1,0 +1,18 @@
+id: attachment-encrypted-archive
+name: Encrypted archive
+description: >-
+  A ZIP has an encrypted entry, which mail filters cannot scan; the password is usually in the
+  email body. Real mail does this too, so the weight is low.
+reason: An attachment is an encrypted archive that filters cannot scan.
+weight: 30
+attack_technique: T1566.001
+when:
+  field: attachments.encrypted_archive
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_zip_executable.eml
+  quiet:
+    - corpus/synthetic/attachment_clean_pdf.eml
+    - corpus/synthetic/attachment_vba_macro.eml

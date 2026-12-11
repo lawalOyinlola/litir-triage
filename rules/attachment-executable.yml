@@ -1,0 +1,21 @@
+id: attachment-executable
+name: Executable attachment
+description: >-
+  An attachment is a program or script: by its bytes (a Windows or Linux executable, a Java
+  archive) or by its extension (Sublime Security's executables list: exe, scr, js, vbs, lnk, iso
+  launchers and more), or a ZIP holds one. Real mail rarely sends programs.
+reason: The email carries a program or script, directly or inside a ZIP.
+weight: 60
+attack_technique: T1566.001
+when:
+  field: attachments.executable
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_double_extension.eml
+    - corpus/synthetic/attachment_rtlo.eml
+    - corpus/synthetic/attachment_zip_executable.eml
+  quiet:
+    - corpus/synthetic/attachment_clean_pdf.eml
+    - corpus/synthetic/attachment_vba_macro.eml

@@ -45,9 +45,13 @@ choice; the agent explains the options and logs the decision.
    with their hashes; three rules. Every free-text verdict field is now typed `Defanged`.
    Checked: no output path prints an un-defanged URL (a test runs the sender and URL sections of
    every corpus email through the checker), and breaking each guard fails a test.
-9. [ ] **Attachments.** Hash, real type, double extensions and right-to-left override, macros,
-   YARA, PDF text. Check: a `.pdf.exe` and a macro document are both flagged. `filename` is
-   typed `Defanged` (task 8); decide the same for `declared_type`, which the sender writes.
+9. [x] **Attachments.** Done 2026-12-10 (D-143): `src/litir/attachments.py`. Hash; real type
+   from the bytes (puremagic, with ZIP and OLE told apart); executable and double extensions and
+   direction controls in names, inside a ZIP too; type mismatch against the name and the
+   declared type; VBA and Excel 4 macros (olevba); YARA-X with four rules in `rules/yara/`; PDF
+   text (pypdf, capped); seven rules. `declared_type` and the ZIP names are typed `Defanged`.
+   Checked: a `.pdf.exe` and a macro document are both flagged (synthetic emails; the macro
+   files are oletools' test samples), and breaking each guard fails a test.
 10. [ ] **Threat intel.** VirusTotal and URLhaus lookups with a cache and rate limits. Check: a
     second run makes no network calls.
 11. [ ] **CLI.** `litir analyze <file or folder>`. Check: the README commands work from a fresh

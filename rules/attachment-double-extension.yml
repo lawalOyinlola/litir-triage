@@ -1,0 +1,20 @@
+id: attachment-double-extension
+name: Executable behind a document extension
+description: >-
+  A file name ends in an executable extension after a harmless-looking one ("invoice.pdf.exe"),
+  so a reader who sees only the first part, or a system that hides known extensions, takes it
+  for a document. Names inside a ZIP count too.
+reason: An attachment name hides an executable behind a document extension.
+weight: 50
+attack_technique: T1566.001
+when:
+  field: attachments.double_extension
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_double_extension.eml
+    - corpus/synthetic/attachment_zip_executable.eml
+  quiet:
+    - corpus/synthetic/attachment_rtlo.eml
+    - corpus/synthetic/attachment_clean_pdf.eml

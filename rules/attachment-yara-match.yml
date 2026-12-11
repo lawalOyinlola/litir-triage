@@ -1,0 +1,18 @@
+id: attachment-yara-match
+name: Attachment matches a YARA rule
+description: >-
+  An attachment matches a rule in rules/yara/: an HTML login form, HTML smuggling, a PDF with
+  script or a launch action, or script that runs a decoded string.
+reason: An attachment matches a YARA rule for phishing or hidden code.
+weight: 40
+attack_technique: T1566.001
+when:
+  field: attachments.yara_match
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_html_login.eml
+  quiet:
+    - corpus/synthetic/attachment_clean_pdf.eml
+    - corpus/synthetic/attachment_double_extension.eml

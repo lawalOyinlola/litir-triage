@@ -37,15 +37,16 @@ corpus/
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
 docs/              prd.md, stack.md, data-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
+  yara/            YARA rules for attachments, compiled by YARA-X (D-143)
 scripts/           fetch_corpus.py (downloads and checks the corpus)
 src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
-                   Sublime's shortener and free-hosting lists)
+                   Sublime's shortener, free-hosting and file extension lists)
 tasks/             todo.md (milestone tasks), security-audit.md (later)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ```
 
-Planned, created by their tasks: YARA rules, `corpus/benign/` (synthetic
+Planned, created by their tasks: `corpus/benign/` (synthetic
 legitimate emails), `corpus/private/` (gitignored, never committed), `ui/`. Keep this
 tree equal to `ls`.
 

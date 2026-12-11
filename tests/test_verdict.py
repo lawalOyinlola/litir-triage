@@ -67,6 +67,9 @@ def full_verdict() -> dict:
                 "macros": False,
                 "yara_hits": [],
                 "extracted_text_chars": 0,
+                "archive_entries": [],
+                "encrypted_archive": False,
+                "scan_incomplete": False,
             }
         ],
         "iocs": [
@@ -163,11 +166,14 @@ def test_live_values_are_rejected_without_being_printed(value):
         ["sender", "mismatches", 0],
         ["urls", 0, "visible_text"],
         ["attachments", 0, "filename"],
+        ["attachments", 0, "declared_type"],
+        ["attachments", 0, "archive_entries"],
     ],
 )
 def test_free_text_with_a_live_link_is_rejected(path):
     with pytest.raises(ValidationError, match="not defanged"):
-        Verdict.model_validate_json(with_change(path, "Pay at example.com"))
+        live = "Pay at example.com"
+        Verdict.model_validate_json(with_change(path, [live] if path[-1] == "archive_entries" else live))
 
 
 def test_defanged_ipv6_url_is_accepted():

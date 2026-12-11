@@ -1,0 +1,20 @@
+id: attachment-macros
+name: Office document with macros
+description: >-
+  An Office document holds VBA macros or Excel 4 macro sheets, the classic way to run code from a
+  document. Found with oletools' olevba and a check for macro sheets; encrypted documents are
+  not decrypted.
+reason: An Office attachment contains macros.
+weight: 40
+attack_technique: T1566.001
+when:
+  field: attachments.macros
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_vba_macro.eml
+    - corpus/synthetic/attachment_xlm_macro.eml
+  quiet:
+    - corpus/synthetic/attachment_clean_pdf.eml
+    - corpus/synthetic/attachment_zip_executable.eml
