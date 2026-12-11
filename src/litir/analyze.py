@@ -1,0 +1,152 @@
+"""One email in, one verdict out: every check, the rules and the score (task 11, D-146).
+
+`Engine` holds what every email shares: the rules, the bands, the watchlist, the YARA rules, the
+receiver's trusted hosts and networks, and the clients for live lookups. Each client is None
+unless the analyst asked for live lookups (`litir analyze --live`): DNS tells the sender's DNS
+server, and RDAP the domain's registry, that someone is reading the email, and intel lookups
+spend the analyst's quotas.
+"""
+
+import hashlib
+import ipaddress
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from importlib.metadata import version
+from pathlib import Path
+
+import yara_x
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from litir import urls
+from litir.attachments import attachment_findings, load_yara
+from litir.auth import Resolver, check_auth, offline_auth
+from litir.defang import defang
+from litir.intel import Intel
+from litir.parse import parse
+from litir.rdap import Rdap, domain_age_days
+from litir.rules import Bands, Rule, evaluate, load_bands, load_rules, score
+from litir.safeyaml import read_yaml
+from litir.sender import Brand, load_watchlist, sender_signals
+from litir.sender import check as sender_check
+from litir.signals import extract
+from litir.verdict import Ioc, Verdict
+
+
+class Receiver(BaseModel):
+    """`receiver.yml`: the receiving organisation's own mail servers (task 6, D-140)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    # Host names of the receiver's mail servers; a subdomain counts too.
+    trusted_hosts: list[str] = Field(default_factory=list)
+    # The receiver's own address ranges, for internal relays on public addresses.
+    trusted_networks: list[str] = Field(default_factory=list)
+
+    @field_validator("trusted_hosts")
+    @classmethod
+    def _hosts(cls, hosts: list[str]) -> list[str]:
+        return [host.strip().lower().rstrip(".") for host in hosts if host.strip()]
+
+    @field_validator("trusted_networks")
+    @classmethod
+    def _networks(cls, networks: list[str]) -> list[str]:
+        for network in networks:
+            ipaddress.ip_network(network, strict=False)  # a ValueError names the bad entry
+        return networks
+
+
+def load_receiver(path: Path | None) -> Receiver:
+    return Receiver() if path is None else Receiver.model_validate(read_yaml(path))
+
+
+@dataclass
+class Engine:
+    rules: tuple[Rule, ...]
+    bands: Bands
+    watchlist: tuple[Brand, ...]
+    yara: yara_x.Rules | None
+    receiver: Receiver = field(default_factory=Receiver)
+    resolver: Resolver | None = None  # None: no DNS, so authentication is not checked
+    rdap: Rdap | None = None  # None: no domain age
+    intel: Intel | None = None  # None: no URLhaus or VirusTotal
+    now: Callable[[], datetime] = lambda: datetime.now(UTC)
+
+    @classmethod
+    def from_folder(cls, rules_folder: Path, **live) -> "Engine":
+        """The rules, bands, watchlist and YARA rules from `rules/`."""
+        return cls(
+            rules=load_rules(rules_folder),
+            bands=load_bands(rules_folder),
+            watchlist=load_watchlist(rules_folder / "watchlist.yml"),
+            yara=load_yara(rules_folder / "yara"),
+            **live,
+        )
+
+
+def iocs(verdict_parts: dict, live_urls: list[str]) -> tuple[Ioc, ...]:
+    """Each link and its host, each attachment's SHA-256 and each sender address, defanged."""
+    found: list[Ioc] = []
+    seen: set[tuple[str, str]] = set()
+
+    def add(kind: str, value: str | None, source: str) -> None:
+        if value and (kind, value) not in seen:
+            seen.add((kind, value))
+            found.append(Ioc(kind=kind, value=value, source_field=source))
+
+    for n, url in enumerate(live_urls):
+        add("url", defang(url[: urls.MAX_URL]), f"urls[{n}]")
+        host = urls.host_of(url)
+        if host:
+            try:
+                ipaddress.ip_address(host.strip("[]"))
+                add("ip", defang(host), f"urls[{n}]")
+            except ValueError:
+                add("domain", defang(host), f"urls[{n}]")
+    for n, attachment in enumerate(verdict_parts["attachments"]):
+        add("sha256", attachment.sha256, f"attachments[{n}]")
+    sender = verdict_parts["sender"]
+    for name in ("from_address", "reply_to", "return_path"):
+        add("email", getattr(sender, name), f"sender.{name}")
+    return tuple(found)
+
+
+def analyze(raw: bytes, engine: Engine) -> Verdict:
+    email = parse(raw)
+    hosts = tuple(engine.receiver.trusted_hosts)
+    networks = tuple(engine.receiver.trusted_networks)
+    auth = (
+        check_auth(email, raw, engine.resolver, hosts, networks)
+        if engine.resolver
+        else offline_auth(email, hosts)
+    )
+    from_domain = sender_check(email, engine.watchlist)["from_domain"]
+    age = domain_age_days(from_domain, engine.rdap, engine.now()) if engine.rdap else None
+    signals = extract(
+        email,
+        auth=auth if engine.resolver else None,  # "not checked" is not a result a rule may read
+        watchlist=engine.watchlist,
+        domain_age_days=age,
+        yara_rules=engine.yara,
+        intel=engine.intel,
+    )
+    hits = evaluate(engine.rules, signals)
+    total, label = score(hits, engine.bands)
+    parts = {
+        "sender": sender_signals(email, engine.watchlist, age),
+        "urls": urls.url_findings(email, engine.intel),
+        "attachments": attachment_findings(email, engine.yara, engine.intel),
+    }
+    message_ids = email.header("Message-ID")
+    return Verdict(
+        message_id=hashlib.sha256(raw).hexdigest(),
+        header_message_id=(defang(message_ids[0].strip()) or None) if message_ids else None,
+        analysed_at=engine.now(),
+        engine_version=version("litir"),
+        score=total,
+        label=label,
+        rules_fired=hits,
+        auth=auth,
+        **parts,
+        iocs=iocs(parts, [f.url for f in urls._findings(email)[0]]),
+    )
