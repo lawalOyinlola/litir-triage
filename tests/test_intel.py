@@ -322,7 +322,7 @@ def test_two_processes_cannot_both_take_the_last_request(tmp_path):
     def reserve():  # each with its own connection, as a second process would have
         cache = IntelCache(path)
         start.wait()
-        results.append(cache.reserve_virustotal(NOW))
+        results.append(cache.reserve_virustotal(lambda: NOW))
 
     threads = [threading.Thread(target=reserve) for _ in range(2)]
     for thread in threads:
@@ -339,12 +339,32 @@ def test_a_reservation_waits_for_another_writer_and_then_sees_its_request(tmp_pa
     other.execute("BEGIN IMMEDIATE")  # another process is taking the last request
     other.execute("INSERT INTO virustotal_requests VALUES (?)", (NOW.timestamp() - 30,))
     results = []
-    thread = threading.Thread(target=lambda: results.append(IntelCache(path).reserve_virustotal(NOW)))
+    thread = threading.Thread(target=lambda: results.append(IntelCache(path).reserve_virustotal(lambda: NOW)))
     thread.start()
     time.sleep(0.3)  # the reservation is now waiting for the lock, not reading old counts
     other.execute("COMMIT")
     thread.join()
     assert results == [None]
+
+
+def test_the_clock_is_read_after_the_lock_is_held(tmp_path):
+    path = tmp_path / "intel.sqlite"
+    IntelCache(path)
+    other = sqlite3.connect(path, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")  # another process holds the write lock
+    events = []
+
+    def clock():
+        events.append("clock read")
+        return NOW
+
+    thread = threading.Thread(target=lambda: IntelCache(path).reserve_virustotal(clock))
+    thread.start()
+    time.sleep(0.3)
+    events.append("lock released")
+    other.execute("COMMIT")
+    thread.join()
+    assert events == ["lock released", "clock read"]
 
 
 def test_more_than_four_in_the_window_waits_for_the_right_one():
@@ -358,7 +378,7 @@ def test_more_than_four_in_the_window_waits_for_the_right_one():
 def test_requests_from_before_yesterday_are_forgotten():
     cache = IntelCache(":memory:")
     used(cache, [NOW - timedelta(days=3)])
-    cache.reserve_virustotal(NOW)
+    cache.reserve_virustotal(lambda: NOW)
     assert cache._db.execute("SELECT COUNT(*) FROM virustotal_requests").fetchone() == (1,)
 
 
@@ -383,9 +403,9 @@ def test_only_sources_with_a_key_are_asked():
 def test_no_key_means_no_client(monkeypatch):
     monkeypatch.delenv("VIRUSTOTAL_API_KEY", raising=False)
     monkeypatch.setenv("ABUSECH_AUTH_KEY", "  ")
-    assert from_env(IntelCache(":memory:")) is None
+    assert from_env(":memory:") is None
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "vt-key")
-    assert isinstance(from_env(IntelCache(":memory:")), LiveIntel)
+    assert isinstance(from_env(":memory:"), LiveIntel)
 
 
 def test_the_default_cache_is_in_the_user_cache_folder(monkeypatch, tmp_path):
