@@ -5,6 +5,8 @@ import hashlib
 import json
 import os
 import sqlite3
+import threading
+import time
 import urllib.parse
 from datetime import UTC, datetime, timedelta
 from email import policy
@@ -64,22 +66,27 @@ class FakeFetcher:
 
 
 class Clock:
-    def __init__(self):
-        self.now, self.slept = 0.0, []
+    """UTC time that moves only when the client sleeps, or when a test moves it."""
+
+    def __init__(self, at=NOW):
+        self.at, self.slept = at, []
 
     def __call__(self):
-        return self.now
+        return self.at
 
     def sleep(self, seconds):
         self.slept.append(seconds)
-        self.now += seconds
+        self.at += timedelta(seconds=seconds)
 
 
 def live(cache, fetcher, now=NOW, clock=None, keys=("vt-key", "abusech-key")):
-    clock = clock or Clock()
-    return LiveIntel(
-        cache, keys[0], keys[1], fetcher=fetcher, now=lambda: now, clock=clock, sleep=clock.sleep
-    )
+    clock = clock or Clock(now)
+    return LiveIntel(cache, keys[0], keys[1], fetcher=fetcher, now=clock, sleep=clock.sleep)
+
+
+def used(cache, times):
+    """Record VirusTotal requests already made at these times, as another run would have."""
+    cache._db.executemany("INSERT INTO virustotal_requests VALUES (?)", [(t.timestamp(),) for t in times])
 
 
 # --- The task 10 check -----------------------------------------------------------------------
@@ -249,7 +256,7 @@ def test_virustotal_waits_for_the_minute_window():
     client = live(IntelCache(":memory:"), fetcher, clock=clock, keys=("vt-key", None))
     for n in range(4):
         client.lookup("file", f"{n:064x}")
-        clock.now += 1
+        clock.at += timedelta(seconds=1)
     assert clock.slept == []
     client.lookup("file", f"{4:064x}")
     assert clock.slept == [56.0]  # the first of the four was 4 s ago
@@ -266,8 +273,7 @@ def test_virustotal_is_not_asked_again_in_a_run_after_a_refusal():
 
 def test_virustotal_stops_at_the_daily_cap_and_after_a_refusal():
     cache = IntelCache(":memory:")
-    for _ in range(VT_PER_DAY - 1):
-        cache.count_virustotal(NOW.date().isoformat())
+    used(cache, [NOW - timedelta(hours=1, seconds=n) for n in range(VT_PER_DAY - 1)])
     fetcher = FakeFetcher(virustotal=Response(429, b""))
     client = live(cache, fetcher, keys=("vt-key", None))
     assert client.lookup("file", f"{1:064x}")[0].result == "not checked"  # refused by VirusTotal
@@ -278,6 +284,90 @@ def test_virustotal_stops_at_the_daily_cap_and_after_a_refusal():
         "not checked"
     )  # the day's 500 are used
     assert fresh.requests == []
+
+
+def test_clients_that_share_a_cache_share_the_minute_window(tmp_path):
+    path = tmp_path / "intel.sqlite"
+    first = live(IntelCache(path), FakeFetcher(), keys=("vt-key", None))
+    for n in range(4):
+        first.lookup("file", f"{n:064x}")
+    clock = Clock(NOW + timedelta(seconds=10))
+    second = live(IntelCache(path), FakeFetcher(), clock=clock, keys=("vt-key", None))
+    second.lookup("file", f"{4:064x}")
+    assert clock.slept == [50.0]  # the next run waits for the first run's minute
+
+
+def test_a_wait_into_the_next_utc_day_counts_against_that_day():
+    cache = IntelCache(":memory:")
+    late = datetime(2026, 12, 10, 23, 59, 50, tzinfo=UTC)
+    earlier = [late - timedelta(hours=2, seconds=n) for n in range(VT_PER_DAY - 5)]
+    used(cache, [*earlier, *(late - timedelta(seconds=n) for n in range(1, 5))])  # 499 that day
+    clock = Clock(late)
+    fetcher = FakeFetcher()
+    assert live(cache, fetcher, clock=clock, keys=("vt-key", None)).lookup("file", SHA)[0].result == (
+        "not listed"
+    )
+    assert clock.slept == [56.0] and len(fetcher.requests) == 1
+    next_day = datetime(2026, 12, 11, tzinfo=UTC).timestamp()
+    assert cache._db.execute(
+        "SELECT COUNT(*) FROM virustotal_requests WHERE at >= ?", (next_day,)
+    ).fetchone() == (1,)
+
+
+def test_two_processes_cannot_both_take_the_last_request(tmp_path):
+    path = tmp_path / "intel.sqlite"
+    used(IntelCache(path), [NOW - timedelta(hours=1, seconds=n) for n in range(VT_PER_DAY - 1)])
+    start, results = threading.Barrier(2), []
+
+    def reserve():  # each with its own connection, as a second process would have
+        cache = IntelCache(path)
+        start.wait()
+        results.append(cache.reserve_virustotal(NOW))
+
+    threads = [threading.Thread(target=reserve) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert sorted(results, key=lambda r: r is None) == [0.0, None]
+
+
+def test_a_reservation_waits_for_another_writer_and_then_sees_its_request(tmp_path):
+    path = tmp_path / "intel.sqlite"
+    used(IntelCache(path), [NOW - timedelta(hours=1, seconds=n) for n in range(VT_PER_DAY - 1)])
+    other = sqlite3.connect(path, isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")  # another process is taking the last request
+    other.execute("INSERT INTO virustotal_requests VALUES (?)", (NOW.timestamp() - 30,))
+    results = []
+    thread = threading.Thread(target=lambda: results.append(IntelCache(path).reserve_virustotal(NOW)))
+    thread.start()
+    time.sleep(0.3)  # the reservation is now waiting for the lock, not reading old counts
+    other.execute("COMMIT")
+    thread.join()
+    assert results == [None]
+
+
+def test_more_than_four_in_the_window_waits_for_the_right_one():
+    cache = IntelCache(":memory:")
+    used(cache, [NOW - timedelta(seconds=n) for n in range(1, 6)])  # five, from an older run
+    clock = Clock()
+    live(cache, FakeFetcher(), clock=clock, keys=("vt-key", None)).lookup("file", SHA)
+    assert clock.slept == [56.0]  # until only three are left in the minute
+
+
+def test_requests_from_before_yesterday_are_forgotten():
+    cache = IntelCache(":memory:")
+    used(cache, [NOW - timedelta(days=3)])
+    cache.reserve_virustotal(NOW)
+    assert cache._db.execute("SELECT COUNT(*) FROM virustotal_requests").fetchone() == (1,)
+
+
+def test_an_older_cache_file_is_made_private(tmp_path):
+    path = tmp_path / "intel.sqlite"
+    path.touch(mode=0o644)
+    path.chmod(0o644)
+    IntelCache(path)
+    assert path.stat().st_mode & 0o777 == 0o600
 
 
 # --- Keys, sources and signals ---------------------------------------------------------------
