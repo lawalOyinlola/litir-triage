@@ -1,0 +1,21 @@
+id: attachment-scan-incomplete
+name: Attachment could not be checked in full
+description: >-
+  A check on an attachment could not finish: the YARA scan or the PDF text ran past its time
+  limit, or an Office ZIP would unpack past the size limits, so its macros were not read. A file
+  built to make a scanner give up is a way to get past it. Real files rarely do this, but nothing
+  was found either, so the weight matches an encrypted archive's.
+reason: An attachment could not be checked in full, so what it holds is unknown.
+weight: 30
+attack_technique: T1566.001
+when:
+  field: attachments.scan_incomplete
+  op: equals
+  value: true
+tests:
+  fires:
+    - corpus/synthetic/attachment_zip_bomb.eml
+  quiet:
+    - corpus/synthetic/attachment_clean_pdf.eml
+    - corpus/synthetic/attachment_xlm_macro.eml
+    - corpus/synthetic/attachment_zip_executable.eml
