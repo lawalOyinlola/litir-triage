@@ -181,6 +181,7 @@ class AttachmentFinding(_Model):
     extracted_text_chars: Count  # the text itself stays out of the verdict
     archive_entries: tuple[Defanged, ...]  # names inside a ZIP, one level, at most 50
     encrypted_archive: bool
+    scan_incomplete: bool  # YARA or PDF text past its deadline, or a ZIP past the unpack limits
 
 
 class Ioc(_Model):

@@ -69,6 +69,7 @@ def full_verdict() -> dict:
                 "extracted_text_chars": 0,
                 "archive_entries": [],
                 "encrypted_archive": False,
+                "scan_incomplete": False,
             }
         ],
         "iocs": [
