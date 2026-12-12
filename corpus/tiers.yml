@@ -1,8 +1,0 @@
-# What each folder's emails should be, for `litir analyze corpus/` (task 11, D-146). The summary
-# gives the detection rate on the phishing tier and the false-positive rate on the clean tier.
-# Folders that are not listed (synthetic/) are analysed but not counted in either rate: they
-# test single rules, and some are written to stay quiet.
-phishing:
-  - public/sublime
-  - external/phishing-pot  # fetched by scripts/fetch_corpus.py; not in the repository
-clean: []  # the benign set comes with task 12

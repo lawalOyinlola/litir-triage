@@ -385,18 +385,7 @@ def _facts(attachment: Attachment, rules: yara_x.Rules | None) -> _Facts:
     )
 
 
-def scan(email: ParsedEmail, rules: yara_x.Rules | None = None) -> tuple[_Facts, ...]:
-    """Every check on every attachment, once. Pass the result to `check` and to
-    `attachment_findings`, so the score and the verdict's findings come from the same scan: a
-    second scan can time out where the first did not."""
-    return tuple(_facts(a, rules) for a in email.attachments)
-
-
-def check(
-    email: ParsedEmail,
-    rules: yara_x.Rules | None = None,
-    scanned: tuple[_Facts, ...] | None = None,
-) -> dict[str, object]:
+def check(email: ParsedEmail, rules: yara_x.Rules | None = None) -> dict[str, object]:
     """The attachment facts the rules read. Each is None when the email has no attachment."""
     keys = (
         "executable", "double_extension", "rtlo_filename", "type_mismatch", "macros",
@@ -404,7 +393,7 @@ def check(
     )
     if not email.attachments:
         return dict.fromkeys(keys)
-    facts = scan(email, rules) if scanned is None else scanned
+    facts = [_facts(a, rules) for a in email.attachments]
     return {
         "executable": any(f.kind == EXECUTABLE or any(n.executable for n in f.names) for f in facts),
         "double_extension": any(n.double_extension for f in facts for n in f.names),
@@ -418,10 +407,7 @@ def check(
 
 
 def attachment_findings(
-    email: ParsedEmail,
-    rules: yara_x.Rules | None = None,
-    intel: Intel | None = None,
-    scanned: tuple[_Facts, ...] | None = None,
+    email: ParsedEmail, rules: yara_x.Rules | None = None, intel: Intel | None = None
 ) -> tuple[AttachmentFinding, ...]:
     """The verdict's `attachments`, every name defanged, with what `intel` says of each hash."""
     return tuple(
@@ -441,5 +427,5 @@ def attachment_findings(
             scan_incomplete=f.incomplete,
             intel=intel.lookup("file", f.sha256) if intel else (),
         )
-        for f in (scan(email, rules) if scanned is None else scanned)
+        for f in (_facts(a, rules) for a in email.attachments)
     )

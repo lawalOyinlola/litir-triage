@@ -75,9 +75,6 @@ class Fetcher:
                 response = error
             with response:
                 status, body = response.status, b""
-                if status == 429:  # the answer is the status; a body of any size is not read
-                    result.append(Response(status, b""))
-                    return
                 while len(body) <= MAX_RESPONSE:
                     if time.monotonic() > deadline:
                         return
