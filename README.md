@@ -5,8 +5,8 @@ email and gives a verdict with the rules that fired and defanged indicators. Lat
 assistant explains the verdict, and the design limits what it can do when an email takes control of
 it.
 
-**Status:** milestone 1 (the analyzer) has started. Nothing runs yet beyond the package scaffold.
-See `tasks/todo.md`.
+**Status:** milestone 1 (the analyzer): the engine and the `litir analyze` command work. The
+benign set, the rest of CI and the UI are still to come. See `tasks/todo.md`.
 
 ## Requirements
 
@@ -30,10 +30,17 @@ redistributed (CC BY-NC 4.0); the script downloads exactly the files in
 ## Run
 
 ```bash
-uv run litir
+uv run litir analyze corpus/public/sublime/fedex_brand_impersonation.eml  # one email: its verdict as JSON
+uv run litir analyze corpus/  # every email, then the detection rate per tier (corpus/tiers.yml)
+uv run litir analyze corpus/ --json > verdicts.jsonl  # one JSON verdict per line
+uv run litir analyze message.eml --live --receiver receiver.yml  # with DNS, RDAP and intel lookups
 ```
 
-The `analyze` command arrives with task 11.
+Without `--live`, nothing leaves the machine: SPF, DKIM, DMARC and ARC show "not checked", and
+there is no domain age and no URLhaus or VirusTotal lookup. With `--live`, the sender's DNS
+server and the domain's registry can see that someone is reading the email, and each intel key
+set in `.env` is used. `--receiver` names your own mail servers, so SPF checks the right hop:
+copy `receiver.example.yml`. The verdict format is in `docs/data-model.md`.
 
 ## Environment variables
 

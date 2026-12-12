@@ -10,7 +10,9 @@ when the analyst has set a key (`.env.example`), and the CLI (task 11) decides w
 - VirusTotal API v3: GET `files/<sha256>` and `urls/<id>` with the `x-apikey` header. The result
   is the number of engines that call it malicious (`last_analysis_stats.malicious`). The free
   API allows 4 requests a minute and 500 a day, so requests wait for the minute window and stop
-  for the day at the cap. The free API is not for commercial products.
+  for the day at the cap. Each request is reserved in the cache first, in one locked transaction,
+  so every client and process that shares the cache shares the limits. The free API is not for
+  commercial products.
 - Cache: one SQLite file (`default_cache_path`), keyed by source and the SHA-256 of the
   indicator, so the file holds no links. An answer is kept for CACHE_TTL; an error or a skipped
   lookup is not kept. A second run over the same emails makes no request.
@@ -21,7 +23,6 @@ when the analyst has set a key (`.env.example`), and the CLI (task 11) decides w
 """
 
 import base64
-import collections
 import hashlib
 import json
 import os
@@ -76,22 +77,21 @@ def default_cache_path() -> Path:
 
 
 class IntelCache:
-    """Answers by source and indicator hash, and VirusTotal requests per UTC day."""
+    """Answers by source and indicator hash, and the time of each VirusTotal request."""
 
     def __init__(self, path: Path | str) -> None:
         if str(path) != ":memory:":
             path = Path(path)
             path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-            path.touch(mode=0o600, exist_ok=True)  # only this user can read which links were seen
-        self._db = sqlite3.connect(path, timeout=5)
-        with self._db:
-            self._db.execute(
-                "CREATE TABLE IF NOT EXISTS answers (source TEXT, key TEXT, result TEXT,"
-                " detections INTEGER, checked_at TEXT, PRIMARY KEY (source, key))"
-            )
-            self._db.execute(
-                "CREATE TABLE IF NOT EXISTS virustotal_usage (day TEXT PRIMARY KEY, used INTEGER)"
-            )
+            path.touch(mode=0o600, exist_ok=True)
+            os.chmod(path, 0o600)  # an older file too: only this user can read which links were seen
+        # Autocommit: each write is its own transaction, and `reserve_virustotal` locks its own.
+        self._db = sqlite3.connect(path, timeout=5, isolation_level=None)
+        self._db.execute(
+            "CREATE TABLE IF NOT EXISTS answers (source TEXT, key TEXT, result TEXT,"
+            " detections INTEGER, checked_at TEXT, PRIMARY KEY (source, key))"
+        )
+        self._db.execute("CREATE TABLE IF NOT EXISTS virustotal_requests (at REAL)")
 
     def get(self, source: str, key: str, now: datetime) -> IntelResult | None:
         row = self._db.execute(
@@ -106,23 +106,37 @@ class IntelCache:
         return IntelResult(source=source, checked_at=checked_at, result=row[0], detections=row[1])
 
     def put(self, key: str, answer: IntelResult) -> None:
-        with self._db:
-            self._db.execute(
-                "INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?, ?)",
-                (answer.source, key, answer.result, answer.detections, answer.checked_at.isoformat()),
-            )
+        self._db.execute(
+            "INSERT OR REPLACE INTO answers VALUES (?, ?, ?, ?, ?)",
+            (answer.source, key, answer.result, answer.detections, answer.checked_at.isoformat()),
+        )
 
-    def virustotal_used(self, day: str) -> int:
-        row = self._db.execute("SELECT used FROM virustotal_usage WHERE day = ?", (day,)).fetchone()
-        return row[0] if row else 0
-
-    def count_virustotal(self, day: str) -> None:
-        with self._db:
-            self._db.execute(
-                "INSERT INTO virustotal_usage VALUES (?, 1)"
-                " ON CONFLICT (day) DO UPDATE SET used = used + 1",
-                (day,),
-            )
+    def reserve_virustotal(self, now: Callable[[], datetime]) -> float | None:
+        """Reserve one VirusTotal request: 0 when reserved, else the seconds to wait for the
+        minute window, or None when the UTC day's requests are used. The check and the
+        reservation are one transaction that holds the write lock, so two clients sharing this
+        file cannot both take the last request. The clock is read once the lock is held: a wait
+        for another writer must not record a time that has already gone by."""
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            moment = now()
+            at = moment.timestamp()
+            day_start = datetime(moment.year, moment.month, moment.day, tzinfo=UTC).timestamp()
+            self._db.execute("DELETE FROM virustotal_requests WHERE at < ?", (day_start - 86_400,))
+            [used] = self._db.execute(
+                "SELECT COUNT(*) FROM virustotal_requests WHERE at >= ?", (day_start,)
+            ).fetchone()
+            if used >= VT_PER_DAY:
+                return None
+            recent = [row[0] for row in self._db.execute(
+                "SELECT at FROM virustotal_requests WHERE at > ? ORDER BY at", (at - 60.0,)
+            )]
+            if len(recent) >= VT_PER_MINUTE:  # wait until the oldest of these is 60 s old
+                return max(0.001, 60.0 - (at - recent[-VT_PER_MINUTE]))
+            self._db.execute("INSERT INTO virustotal_requests VALUES (?)", (at,))
+            return 0.0
+        finally:
+            self._db.execute("COMMIT")
 
     def close(self) -> None:
         self._db.close()
@@ -153,14 +167,12 @@ class LiveIntel:
         *,
         fetcher: Fetcher | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
-        clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._cache = cache
         self._keys = {"urlhaus": abusech_key or None, "virustotal": virustotal_key or None}
         self._fetcher = fetcher or Fetcher(INTEL_TIMEOUT)
-        self._now, self._clock, self._sleep = now, clock, sleep
-        self._recent: collections.deque[float] = collections.deque(maxlen=VT_PER_MINUTE)
+        self._now, self._sleep = now, sleep
         self._virustotal_refused = False  # a 429: no more VirusTotal requests in this run
         # This run's answers, skipped and failed ones included, so no indicator is asked twice.
         self._seen: dict[tuple[str, str], IntelResult] = {}
@@ -213,15 +225,13 @@ class LiveIntel:
         return self._answer("urlhaus", "error")
 
     def _virustotal(self, kind: Kind, indicator: str) -> IntelResult:
-        day = self._now().date().isoformat()
-        if self._virustotal_refused or self._cache.virustotal_used(day) >= VT_PER_DAY:
+        if self._virustotal_refused:
             return self._answer("virustotal", "not checked")
-        if len(self._recent) == VT_PER_MINUTE:  # wait until the oldest of the last four is 60 s old
-            wait = 60.0 - (self._clock() - self._recent[0])
-            if wait > 0:
-                self._sleep(wait)
-        self._recent.append(self._clock())
-        self._cache.count_virustotal(day)
+        # After a wait the time, and perhaps the UTC day, has changed, so ask again for a slot.
+        while (wait := self._cache.reserve_virustotal(self._now)) != 0:
+            if wait is None:  # the day's requests are used
+                return self._answer("virustotal", "not checked")
+            self._sleep(wait)
         path = f"files/{indicator}" if kind == "file" else f"urls/{virustotal_url_id(indicator)}"
         request = urllib.request.Request(
             VIRUSTOTAL + path,
@@ -245,13 +255,14 @@ class LiveIntel:
         return self._answer("virustotal", "detected" if malicious else "no detections", malicious)
 
 
-def from_env(cache: IntelCache) -> LiveIntel | None:
-    """A live client from VIRUSTOTAL_API_KEY and ABUSECH_AUTH_KEY, or None when neither is set."""
+def from_env(cache_path: Path | str) -> LiveIntel | None:
+    """A live client from VIRUSTOTAL_API_KEY and ABUSECH_AUTH_KEY, or None when neither is set.
+    The cache at `cache_path` is opened only when a key is set: without one nothing is written."""
     virustotal = os.environ.get("VIRUSTOTAL_API_KEY", "").strip()
     abusech = os.environ.get("ABUSECH_AUTH_KEY", "").strip()
     if not virustotal and not abusech:
         return None
-    return LiveIntel(cache, virustotal or None, abusech or None)
+    return LiveIntel(IntelCache(cache_path), virustotal or None, abusech or None)
 
 
 # --- Signals ---------------------------------------------------------------------------------

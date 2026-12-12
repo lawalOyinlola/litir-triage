@@ -26,7 +26,8 @@ Python 3.13 and `uv` for the engine, Next.js 16 with pnpm for `ui/`. Reasons and
 CLAUDE.md          these instructions
 README.md          run it from a fresh clone
 .env.example       the variables .env needs (no values)
-pyproject.toml     package `litir`, CLI `litir`
+pyproject.toml     package `litir`, CLI `litir` (src/litir/cli.py)
+receiver.example.yml  the receiver's trusted hosts and networks, for --receiver (D-146)
 .python-version    3.13
 .gitattributes     keeps .eml bytes exact (no line-ending changes)
 .github/workflows/ ci.yml: tests, ruff and Gitleaks on every pull request (D-133)
@@ -35,6 +36,7 @@ corpus/
   synthetic/       emails written for the rules no public sample triggers; reserved names (D-135)
   manifests/       file names and SHA-256 hashes per source, pinned commits
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
+  tiers.yml        which folders are phishing and which clean, for the rates (D-146)
 docs/              prd.md, stack.md, data-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
   yara/            YARA rules for attachments, compiled by YARA-X (D-143)
@@ -55,7 +57,7 @@ tree equal to `ls`.
 ```bash
 uv sync                      # install the Python and the packages
 uv run scripts/fetch_corpus.py phishing-pot   # rebuild the gitignored sample from its manifest
-uv run litir                 # the CLI
+uv run litir analyze <file or folder>   # the CLI; --live for DNS, RDAP and intel
 uv run pytest                # tests
 uv run ruff check .          # lint (the version is pinned in uv.lock)
 ```
