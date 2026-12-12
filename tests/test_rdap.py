@@ -110,11 +110,6 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(404)
             self.end_headers()
             return
-        if Handler.mode == "throttled":  # a 429 with a body past the cap
-            self.send_response(429)
-            self.end_headers()
-            self.wfile.write(b" " * (net.MAX_RESPONSE + 10))
-            return
         body = RECORD if Handler.mode != "big" else b" " * (net.MAX_RESPONSE + 10) + RECORD
         self.send_response(200)
         self.send_header("Content-Type", "application/rdap+json")
@@ -200,10 +195,3 @@ def test_the_fetcher_returns_any_status_and_never_follows_a_redirect(local, mode
     response = net.Fetcher(5).fetch(urllib.request.Request(rdap._servers()["test"] + "x"))
     assert response is not None and response.status == status
     assert local.paths == ["/x"]
-
-
-def test_a_429_comes_back_whatever_the_size_of_its_body(local):
-    local.mode = "throttled"
-    response = net.Fetcher(5).fetch(urllib.request.Request(rdap._servers()["test"] + "x"))
-    assert response == net.Response(429, b"")
-

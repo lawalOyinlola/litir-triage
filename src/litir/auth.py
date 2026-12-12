@@ -540,19 +540,3 @@ def _receiver_header(email: ParsedEmail, trusted_hosts: tuple[str, ...]) -> str 
         if _is_trusted(first[0], trusted_hosts):
             return defang(text)
     return None
-
-
-def offline_auth(email: ParsedEmail, trusted_hosts: tuple[str, ...]) -> AuthResults:
-    """The verdict's auth section when no DNS lookup may be made (the CLI without --live).
-
-    Every check is "none", with the reason in `detail`, so a reader can tell "not checked" from
-    a real result. The receiver's own Authentication-Results header needs no lookup and is kept.
-    """
-    unchecked = AuthCheck(result="none", detail="not checked: no DNS lookups without --live")
-    return AuthResults(
-        spf=unchecked,
-        dkim=unchecked,
-        dmarc=unchecked,
-        arc=unchecked,
-        receiver_header=_receiver_header(email, trusted_hosts),
-    )

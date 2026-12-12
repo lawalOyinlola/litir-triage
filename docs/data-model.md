@@ -34,9 +34,7 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   sender can write that name too, so it is the receiver's own header only if the receiver removes
   such copies from incoming mail (RFC 8601 section 5). It is kept for comparison and never changes
   the four results. Built by `src/litir/auth.py` (D-140); each `detail` and the receiver header
-  are defanged. Without `--live` the CLI makes no DNS lookup: each result is `none` with the
-  detail "not checked: no DNS lookups without --live", and the rules see no auth signals
-  (D-146).
+  are defanged.
 - **`SenderSignals`:** `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches`
   (list), `lookalike_of` (a watchlist domain or null), `domain_age_days` (null when RDAP has no
   answer). Built by `src/litir/sender.py` (task 7, D-141). `mismatches` holds fixed sentences:
@@ -95,18 +93,14 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   (task 10, D-145): `source` (`urlhaus` or `virustotal`), `checked_at` (UTC, when the answer was
   fetched, so a cached answer keeps its first time), `result` and `detections`. `result` is one of
   Litir's own words: `listed` and `not listed` (URLhaus; VirusTotal says `not listed` when it has
-  no report), `detected` and `no detections` (VirusTotal), `not checked` (VirusTotal's day or 429
-  limit; for the minute limit the request waits. Both limits are counted in the cache, so runs
-  that share it share them) and `error` (no answer in 10 seconds, a rejected key or a body Litir cannot
+  no report), `detected` and `no detections` (VirusTotal), `not checked` (VirusTotal's minute,
+  day or 429 limit) and `error` (no answer in 10 seconds, a rejected key or a body Litir cannot
   read). `detections` is the VirusTotal count of engines that call it malicious, else null.
   Built by `src/litir/intel.py`: lookups only, nothing uploaded; only the sources with a key in
   `.env` are asked; answers are cached for 24 hours in a SQLite file in the user's cache folder,
   keyed by the SHA-256 of the indicator, so the file holds no links; errors and skipped lookups
   are not cached.
 - **`Ioc`:** `kind` (`url`, `domain`, `ip`, `sha256`, `email`), `value` (defanged), `source_field`.
-  Built by `src/litir/analyze.py` (task 11): each URL, then its host (an `ip` or a `domain`), with
-  `urls[n]`; each attachment's SHA-256 with `attachments[n]`; the From, Reply-To and Return-Path
-  addresses with `sender.<field>`. Each kind and value appears once, at its first source.
 
 ## Defanged fields
 
