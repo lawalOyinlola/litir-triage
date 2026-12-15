@@ -5,4 +5,5 @@
 phishing:
   - public/sublime
   - external/phishing-pot  # fetched by scripts/fetch_corpus.py; not in the repository
-clean: []  # the benign set comes with task 12
+clean:
+  - benign  # 30 synthetic legitimate emails, written by scripts/make_benign.py (task 12)
