@@ -34,13 +34,14 @@ receiver.example.yml  the receiver's trusted hosts and networks, for --receiver 
 corpus/
   public/sublime/  6 sublime-rules emails, unchanged, MIT (D-131)
   synthetic/       emails written for the rules no public sample triggers; reserved names (D-135)
+  benign/          30 synthetic legitimate emails, the clean tier, written by make_benign.py (D-148)
   manifests/       file names and SHA-256 hashes per source, pinned commits
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
   tiers.yml        which folders are phishing and which clean, for the rates (D-146)
 docs/              prd.md, stack.md, data-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
   yara/            YARA rules for attachments, compiled by YARA-X (D-143)
-scripts/           fetch_corpus.py (downloads and checks the corpus)
+scripts/           fetch_corpus.py (downloads and checks the corpus), make_benign.py (D-148)
 src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
                    Sublime's shortener, free-hosting and file extension lists)
@@ -48,15 +49,15 @@ tasks/             todo.md (milestone tasks), security-audit.md (later)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ```
 
-Planned, created by their tasks: `corpus/benign/` (synthetic
-legitimate emails), `corpus/private/` (gitignored, never committed), `ui/`. Keep this
-tree equal to `ls`.
+Planned, created by their tasks: `corpus/private/` (gitignored, never committed), `ui/`.
+Keep this tree equal to `ls`.
 
 ## Commands
 
 ```bash
 uv sync                      # install the Python and the packages
 uv run scripts/fetch_corpus.py phishing-pot   # rebuild the gitignored sample from its manifest
+uv run python scripts/make_benign.py         # rewrite corpus/benign/ after changing the script
 uv run litir analyze <file or folder>   # the CLI; --live for DNS, RDAP and intel
 uv run pytest                # tests
 uv run ruff check .          # lint (the version is pinned in uv.lock)
