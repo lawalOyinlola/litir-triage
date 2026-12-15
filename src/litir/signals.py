@@ -14,6 +14,9 @@ from litir.sender import Brand, check
 from litir.verdict import AuthResults
 
 FIELDS: dict[str, type] = {
+    # From `parse.py`: True when a size, depth or part limit stopped the parser, so no body or
+    # attachment was read and every check below saw an empty email.
+    "email.parse_limit_hit": bool,
     "sender.from_domain": str,  # lower case, in its ASCII (punycode) form
     # Task 7, from `sender.py`. The two domains are watchlist entries; None when nothing matched.
     "sender.lookalike_of": str,  # the watchlist domain the From domain imitates
@@ -57,12 +60,14 @@ def extract(
     domain_age_days: int | None = None,  # from `rdap.domain_age_days`, which the CLI decides on
     yara_rules: yara_x.Rules | None = None,  # from `attachments.load_yara`; None scans nothing
     intel: Intel | None = None,  # from `intel.from_env`, which the CLI decides on; None asks nothing
+    scanned: tuple | None = None,  # from `attachments.scan`, to reuse a scan already made
 ) -> dict[str, object]:
     sender = check(email, watchlist)
     links = urls.check(email)
-    files = attachments.check(email, yara_rules)
+    files = attachments.check(email, yara_rules, scanned)
     lookups = intel_check(email, intel)
     return {
+        "email.parse_limit_hit": email.limit_hit is not None,
         "sender.from_domain": sender["from_domain"],
         "sender.lookalike_of": sender["lookalike_of"],
         "sender.impersonated_brand": sender["impersonated_brand"],
