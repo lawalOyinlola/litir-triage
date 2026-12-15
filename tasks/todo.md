@@ -71,8 +71,15 @@ choice; the agent explains the options and logs the decision.
     call without `--live`, the watchlist and the receiver reach their checks, and breaking each
     guard fails a test. Offline, on the 506-email phishing tier: 76 flagged (15.0%), 15 of them
     phishing. One live run on a synthetic email: DNS, RDAP and both intel sources answered.
-12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
-    measured and written down.
+12. [x] **Benign set.** Done 2026-12-12 (D-148): `scripts/make_benign.py` writes 30 synthetic
+    legitimate emails to `corpus/benign/`, the `clean` tier: 20 everyday emails and 10 hard
+    cases (click tracking, a bulk sender's Return-Path, help desk and mailing list Reply-To, a
+    locked statement, an encrypted payslip ZIP, a Factur-X e-invoice, a punycode sender).
+    Reserved names only; real brands only in body text. Measured offline, untuned: 7 of 30
+    flagged (23.3%), all suspicious, all hard cases; no everyday email flagged. Written down in
+    `corpus/benign/README.md` with the rule behind each. Checked: a test rebuilds the set and
+    compares the bytes, every host, address and link is reserved, and each hard case is real
+    (the PDF opens only with its password, the ZIP decrypts, the e-invoice holds its XML).
 13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
     On 2026-12-10 a ruleset made "Tests and lint" and "Secret scan" required on `main` (D-136).
     Left: Semgrep and Trivy. Check: a planted fake key fails the run.
