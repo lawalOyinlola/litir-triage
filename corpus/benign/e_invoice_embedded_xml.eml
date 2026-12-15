@@ -1,0 +1,56 @@
+Return-Path: <accounts@brightline.test>
+Received: from mail.brightline.test (mail.brightline.test [203.0.113.61])
+	by mx.sigkollect.test with ESMTPS id 22dfac9540f9;
+	Thu, 10 Dec 2026 09:10:00 +0100
+From: Brightline Supplies <accounts@brightline.test>
+To: SigKollect Finance <finance@sigkollect.test>
+Subject: Invoice BL-2026-1187 (e-invoice)
+Date: Thu, 10 Dec 2026 09:10:00 +0100
+Message-ID: <inv-bl-2026-1187@brightline.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="bl-mix-1187"
+
+--bl-mix-1187
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Good morning,
+
+Invoice BL-2026-1187 is attached. From this month our invoices are e-invoices: the PDF carries
+the invoice data as an XML file inside it (Factur-X), so your accounts software can read it.
+
+Regards,
+Chidi Nwosu
+Brightline Supplies
+--bl-mix-1187
+Content-Type: application/pdf; name="Invoice-BL-2026-1187.pdf"
+Content-Disposition: attachment; filename="Invoice-BL-2026-1187.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgL05h
+bWVzIDw8IC9FbWJlZGRlZEZpbGVzIDw8IC9OYW1lcyBbKGZhY3R1ci14LnhtbCkgNyAwIFJdID4+
+ID4+IC9BRiBbNyAwIFJdID4+CmVuZG9iagoyIDAgb2JqCjw8IC9UeXBlIC9QYWdlcyAvS2lkcyBb
+MyAwIFJdIC9Db3VudCAxID4+CmVuZG9iagozIDAgb2JqCjw8IC9UeXBlIC9QYWdlIC9QYXJlbnQg
+MiAwIFIgL01lZGlhQm94IFswIDAgNTk1IDg0Ml0gL0NvbnRlbnRzIDUgMCBSIC9SZXNvdXJjZXMg
+PDwgL0ZvbnQgPDwgL0YxIDQgMCBSID4+ID4+ID4+CmVuZG9iago0IDAgb2JqCjw8IC9UeXBlIC9G
+b250IC9TdWJ0eXBlIC9UeXBlMSAvQmFzZUZvbnQgL0hlbHZldGljYSA+PgplbmRvYmoKNSAwIG9i
+ago8PCAvTGVuZ3RoIDIwMiA+PgpzdHJlYW0KQlQgL0YxIDExIFRmIDU2IDc4MCBUZCAxNSBUTCAo
+QnJpZ2h0bGluZSBTdXBwbGllcyAtIEludm9pY2UgQkwtMjAyNi0xMTg3KSBUaiBUKiAoKSBUaiBU
+KiAoVG86IFNpZ0tvbGxlY3QgTGltaXRlZCkgVGogVCogKDEwIGJveGVzIEE0IHBhcGVyICAgIE5H
+TiA0OCwwMDApIFRqIFQqIChUb3RhbCAgICAgICAgICAgICAgICBOR04gNDgsMDAwKSBUaiBUKiBF
+VAplbmRzdHJlYW0KZW5kb2JqCjYgMCBvYmoKPDwgL1R5cGUgL0VtYmVkZGVkRmlsZSAvU3VidHlw
+ZSAvdGV4dCMyRnhtbCAvTGVuZ3RoIDIzOCA+PgpzdHJlYW0KPD94bWwgdmVyc2lvbj0iMS4wIiBl
+bmNvZGluZz0iVVRGLTgiPz4KPHJzbTpDcm9zc0luZHVzdHJ5SW52b2ljZSB4bWxuczpyc209InVy
+bjp1bjp1bmVjZTp1bmNlZmFjdDpkYXRhOnN0YW5kYXJkOkNyb3NzSW5kdXN0cnlJbnZvaWNlOjEw
+MCI+CiAgPHJzbTpFeGNoYW5nZWREb2N1bWVudD48SUQ+QkwtMjAyNi0xMTg3PC9JRD48L3JzbTpF
+eGNoYW5nZWREb2N1bWVudD4KPC9yc206Q3Jvc3NJbmR1c3RyeUludm9pY2U+CgplbmRzdHJlYW0K
+ZW5kb2JqCjcgMCBvYmoKPDwgL1R5cGUgL0ZpbGVzcGVjIC9GIChmYWN0dXIteC54bWwpIC9VRiAo
+ZmFjdHVyLXgueG1sKSAvQUZSZWxhdGlvbnNoaXAgL0RhdGEgL0VGIDw8IC9GIDYgMCBSID4+ID4+
+CmVuZG9iagp4cmVmCjAgOAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMTUgMDAwMDAgbiAK
+MDAwMDAwMDE0MCAwMDAwMCBuIAowMDAwMDAwMTk3IDAwMDAwIG4gCjAwMDAwMDAzMjMgMDAwMDAg
+biAKMDAwMDAwMDM5MyAwMDAwMCBuIAowMDAwMDAwNjQ2IDAwMDAwIG4gCjAwMDAwMDA5NzYgMDAw
+MDAgbiAKdHJhaWxlcgo8PCAvU2l6ZSA4IC9Sb290IDEgMCBSIC9JRCBbPGUxOGFmMDRlMGMwZmJl
+YjFlOGZhZjBhZjUwMDBmODc3PiA8ZTE4YWYwNGUwYzBmYmViMWU4ZmFmMGFmNTAwMGY4Nzc+XSAv
+SW5mbyA8PCAvVGl0bGUgKEJyaWdodGxpbmUgU3VwcGxpZXMgLSBJbnZvaWNlIEJMLTIwMjYtMTE4
+NykgPj4gPj4Kc3RhcnR4cmVmCjEwOTEKJSVFT0YK
+--bl-mix-1187--

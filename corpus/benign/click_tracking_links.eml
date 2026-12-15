@@ -1,0 +1,31 @@
+Return-Path: <bounce-oh-1211@mail.sendwave.example.com>
+Received: from out.sendwave.example.com (out.sendwave.example.com [198.51.100.99])
+	by mx.sigkollect.test with ESMTPS id 2474165588db;
+	Fri, 11 Dec 2026 07:00:00 +0100
+Received: from mail.shop.example.org (localhost [127.0.0.1])
+	by out.sendwave.example.com; Fri, 11 Dec 2026 07:00:00 +0100
+From: Okra Home <deals@shop.example.org>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Up to 40% off home office, this weekend only
+Date: Fri, 11 Dec 2026 07:00:00 +0100
+Message-ID: <deals-1211@shop.example.org>
+List-Unsubscribe: <https://click.sendwave.example.com/unsub/oh-1211>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="oh-alt-1211"
+
+--oh-alt-1211
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Up to 40% off home office this weekend: shop.example.org/sale
+Unsubscribe: https://click.sendwave.example.com/unsub/oh-1211
+--oh-alt-1211
+Content-Type: text/html; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+<html><body>
+<h2>Up to 40% off home office, this weekend only</h2>
+<p>Desks, chairs and lamps: <a href="https://click.sendwave.example.com/l/oh-1211/a81f">shop.example.org/sale</a></p>
+<p style="font-size:11px"><a href="https://click.sendwave.example.com/unsub/oh-1211">Unsubscribe</a></p>
+</body></html>
+--oh-alt-1211--

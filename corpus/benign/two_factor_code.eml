@@ -1,0 +1,16 @@
+Return-Path: <no-reply@tallyapp.test>
+Received: from mail.tallyapp.test (mail.tallyapp.test [203.0.113.12])
+	by mx.sigkollect.test with ESMTPS id 0a121416d42f;
+	Tue, 08 Dec 2026 14:25:40 +0100
+From: Tally <no-reply@tallyapp.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Your Tally sign-in code
+Date: Tue, 08 Dec 2026 14:25:40 +0100
+Message-ID: <otp-4e81@tallyapp.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Your sign-in code is 482913. It expires in 10 minutes.
+
+Tally will never ask you for this code by phone or email.
