@@ -5,8 +5,10 @@ email and gives a verdict with the rules that fired and defanged indicators. Lat
 assistant explains the verdict, and the design limits what it can do when an email takes control of
 it.
 
-**Status:** milestone 1 (the analyzer): the engine and the `litir analyze` command work. The
-benign set, the rest of CI and the UI are still to come. See `tasks/todo.md`.
+**Status:** milestone 1 (the analyzer): the engine, the `litir analyze` command and the benign
+set work. Offline and untuned, the rules flag 15.0% of the 506-email phishing tier and 23.3% of
+the 30-email benign set (`corpus/benign/README.md`). The rest of CI and the UI are still to come.
+See `tasks/todo.md`.
 
 ## Requirements
 
@@ -23,7 +25,8 @@ cp .env.example .env    # optional: threat-intel keys, see the comments in the f
 uv run scripts/fetch_corpus.py phishing-pot   # optional: 500 real phishing emails, about 60 MB
 ```
 
-The 6 `sublime-rules` sample emails are in the repository. The Phishing Pot sample is not
+The 6 `sublime-rules` sample emails and the 30 synthetic legitimate emails of the benign set
+are in the repository. The Phishing Pot sample is not
 redistributed (CC BY-NC 4.0); the script downloads exactly the files in
 `corpus/manifests/phishing-pot.tsv` and refuses any whose hash differs. It takes a few minutes.
 
@@ -31,7 +34,7 @@ redistributed (CC BY-NC 4.0); the script downloads exactly the files in
 
 ```bash
 uv run litir analyze corpus/public/sublime/fedex_brand_impersonation.eml  # one email: its verdict as JSON
-uv run litir analyze corpus/  # every email, then the detection rate per tier (corpus/tiers.yml)
+uv run litir analyze corpus/  # every email, then the detection and false-positive rates (corpus/tiers.yml)
 uv run litir analyze corpus/ --json > verdicts.jsonl  # one JSON verdict per line
 uv run litir analyze message.eml --live --receiver receiver.yml  # with DNS, RDAP and intel lookups
 ```
