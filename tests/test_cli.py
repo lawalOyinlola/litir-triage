@@ -1,6 +1,7 @@
 """CLI tests (task 11). No test makes a network call: without --live none is made, and the --live
 tests swap every live client for a fixed one. Every invented name is reserved (D-135)."""
 
+import hashlib
 import os
 import shutil
 import socket
@@ -147,11 +148,40 @@ def test_a_file_name_cannot_write_to_the_terminal(in_repo, no_network, tmp_path,
     assert "\x1b" not in out and "a<U+001B>[2Jb.eml" in out
 
 
-def test_a_huge_file_is_not_read_in_full(monkeypatch, tmp_path):
+def test_a_huge_file_is_not_kept_in_full_but_its_id_hashes_every_byte(monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "MAX_BYTES", 10)
     big = tmp_path / "big.eml"
-    big.write_bytes(b"x" * 1000)
-    assert len(cli.read_email(big)) == 11
+    big.write_bytes(b"x" * 3_000_000)  # past one 1 MiB block, so the loop runs
+    kept, digest = cli.read_email(big)
+    assert len(kept) == 11
+    assert digest == hashlib.sha256(big.read_bytes()).hexdigest()
+
+
+def test_two_huge_files_with_the_same_start_get_different_ids(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(cli, "MAX_BYTES", 10)
+    for name, tail in (("a.eml", b"a"), ("b.eml", b"b")):
+        (tmp_path / name).write_bytes(b"x" * 100 + tail)
+    ids = []
+    for name in ("a.eml", "b.eml"):
+        main(["analyze", str(tmp_path / name)])
+        ids.append(Verdict.model_validate_json(capsys.readouterr().out).message_id)
+    assert ids == [hashlib.sha256(b"x" * 100 + t).hexdigest() for t in (b"a", b"b")]
+
+
+def test_a_message_id_that_is_not_utf8_still_gives_json(in_repo, tmp_path, capsys):
+    path = tmp_path / "m.eml"
+    path.write_bytes(b"From: <a@example.com>\r\nMessage-ID: <\xff\xfe@example.com>\r\n\r\nhi\r\n")
+    assert main(["analyze", str(path)]) == 0
+    verdict = Verdict.model_validate_json(capsys.readouterr().out)
+    assert verdict.header_message_id == "<\ufffd\ufffd[@]example[.]com>"
+
+
+def test_a_yara_rule_that_does_not_compile_is_a_configuration_error(in_repo, tmp_path, capsys):
+    rules = tmp_path / "rules"
+    shutil.copytree(RULES, rules)
+    (rules / "yara" / "broken.yar").write_text("rule broken { condition: nonsense }\n")
+    assert main(["analyze", str(SYNTHETIC / "new_domain.eml"), "--rules", str(rules)]) == 2
+    assert "cannot load the configuration" in capsys.readouterr().err
 
 
 def test_bad_input_gives_a_message_not_a_traceback(in_repo, tmp_path, capsys):
