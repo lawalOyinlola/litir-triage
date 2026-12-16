@@ -10,8 +10,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `message_id` | string | SHA-256 of the raw bytes. The `Message-ID` header is attacker-controlled, so it is a field, not the key |
-| `header_message_id` | string or null | The `Message-ID` header as sent, defanged |
+| `message_id` | string | SHA-256 of every byte of the file, a file past the 25 MB limit included. The `Message-ID` header is attacker-controlled, so it is a field, not the key |
+| `header_message_id` | string or null | The `Message-ID` header as sent, defanged; a byte that is not UTF-8 becomes U+FFFD |
 | `analysed_at` | UTC timestamp | |
 | `engine_version` | string | Ties the verdict to the rules that produced it |
 | `score` | integer, 0 to 100 | Sum of the fired rules' weights, capped |
