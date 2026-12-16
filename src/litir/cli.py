@@ -11,11 +11,13 @@
 """
 
 import argparse
+import hashlib
 import os
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import yara_x
 from pydantic import BaseModel, ConfigDict, ValidationError
 from yaml import YAMLError
 
@@ -36,10 +38,16 @@ def shown(text: str) -> str:
     return "".join(c if c.isprintable() else f"<U+{ord(c):04X}>" for c in text)
 
 
-def read_email(path: Path) -> bytes:
-    """At most one byte past the parse limit: a bigger file is refused by the parser, unread."""
+def read_email(path: Path) -> tuple[bytes, str]:
+    """At most one byte past the parse limit, which the parser then refuses, and the SHA-256 of
+    the whole file, read in blocks: a verdict's `message_id` names the file, not its first bytes."""
+    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        return handle.read(MAX_BYTES + 1)
+        kept = handle.read(MAX_BYTES + 1)
+        digest.update(kept)
+        while block := handle.read(1 << 20):
+            digest.update(block)
+    return kept, digest.hexdigest()
 
 
 def load_env_keys(path: Path = Path(".env")) -> None:
@@ -163,7 +171,8 @@ def main(argv: list[str] | None = None) -> int:
         if tiers_file is None and (args.path / "tiers.yml").is_file():
             tiers_file = args.path / "tiers.yml"
         tiers = load_tiers(tiers_file) if args.path.is_dir() else {}
-    except (OSError, ValueError, YAMLError) as error:  # ValidationError is a ValueError
+    # ValidationError is a ValueError; a YARA rule that does not compile is a CompileError.
+    except (OSError, ValueError, YAMLError, yara_x.CompileError) as error:
         detail = error.errors()[0]["msg"] if isinstance(error, ValidationError) else error
         detail = "\n".join(shown(line) for line in str(detail).splitlines())  # names a file
         print(f"litir: cannot load the configuration: {detail}", file=sys.stderr)
@@ -171,11 +180,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.path.is_file():
         try:
-            raw = read_email(args.path)
+            raw, digest = read_email(args.path)
         except OSError:
             print(f"litir: cannot read {shown(str(args.path))}", file=sys.stderr)
             return 2
-        print(analyze(raw, engine).model_dump_json(indent=2))
+        print(analyze(raw, engine, digest).model_dump_json(indent=2))
         return 0
     if not args.path.is_dir():
         print(f"litir: no such file or folder: {shown(str(args.path))}", file=sys.stderr)
@@ -185,12 +194,12 @@ def main(argv: list[str] | None = None) -> int:
     report = sys.stderr if args.json else sys.stdout
     for path in sorted(args.path.rglob("*.eml")):
         try:
-            raw = read_email(path)
+            raw, digest = read_email(path)
         except OSError:
             summary.unreadable += 1
             print(f"cannot read {shown(str(path))}", file=sys.stderr)
             continue
-        verdict = analyze(raw, engine)
+        verdict = analyze(raw, engine, digest)
         summary.add(path, verdict)
         if args.json:
             print(verdict.model_dump_json())
