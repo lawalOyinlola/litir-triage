@@ -22,6 +22,7 @@ from litir import urls
 from litir.attachments import attachment_findings, load_yara, scan
 from litir.auth import Resolver, check_auth, offline_auth
 from litir.defang import defang
+from litir.domains import decode_header
 from litir.intel import Intel
 from litir.parse import parse
 from litir.rdap import Rdap, domain_age_days
@@ -113,7 +114,8 @@ def iocs(verdict_parts: dict, live_urls: list[str]) -> tuple[Ioc, ...]:
     return tuple(found)
 
 
-def analyze(raw: bytes, engine: Engine) -> Verdict:
+def analyze(raw: bytes, engine: Engine, sha256: str | None = None) -> Verdict:
+    """`sha256` is the whole file's digest when `raw` is only its first bytes (`cli.read_email`)."""
     email = parse(raw)
     hosts = tuple(engine.receiver.trusted_hosts)
     networks = tuple(engine.receiver.trusted_networks)
@@ -143,8 +145,11 @@ def analyze(raw: bytes, engine: Engine) -> Verdict:
     }
     message_ids = email.header("Message-ID")
     return Verdict(
-        message_id=hashlib.sha256(raw).hexdigest(),
-        header_message_id=(defang(message_ids[0].strip()) or None) if message_ids else None,
+        message_id=sha256 or hashlib.sha256(raw).hexdigest(),
+        # Decoded: a raw non-UTF-8 byte would stay a lone surrogate, which JSON cannot hold.
+        header_message_id=(defang(decode_header(message_ids[0]).strip()) or None)
+        if message_ids
+        else None,
         analysed_at=engine.now(),
         engine_version=version("litir"),
         score=total,
