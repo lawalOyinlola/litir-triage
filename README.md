@@ -42,7 +42,10 @@ uv run litir analyze message.eml --live --receiver receiver.yml  # with DNS, RDA
 Without `--live`, nothing leaves the machine: SPF, DKIM, DMARC and ARC show "not checked", and
 there is no domain age and no URLhaus or VirusTotal lookup. With `--live`, the sender's DNS
 server and the domain's registry can see that someone is reading the email, and each intel key
-set in `.env` is used. `--receiver` names your own mail servers, so SPF checks the right hop:
+set in `.env` is used. **With an intel key set, every link in the email is sent in full to URLhaus
+or VirusTotal, query string included.** A link in legitimate mail can carry the recipient's
+address or a sign-in token, and VirusTotal's base64url form of the link hides nothing: it decodes
+back to the link. Attachments are looked up by their SHA-256 only and are never uploaded. `--receiver` names your own mail servers, so SPF checks the right hop:
 copy `receiver.example.yml`. The verdict format is in `docs/data-model.md`.
 
 ## Environment variables
