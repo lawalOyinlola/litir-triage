@@ -85,7 +85,13 @@ def test_the_payslip_zip_is_really_encrypted():
 
 def test_the_e_invoice_carries_its_xml():
     reader = pypdf.PdfReader(io.BytesIO(attachment("e_invoice_embedded_xml.eml", "Invoice-BL-2026-1187.pdf")))
-    assert b"CrossIndustryInvoice" in reader.attachments["factur-x.xml"][0]
+    xml = reader.attachments["factur-x.xml"][0]
+    assert b"CrossIndustryInvoice" in xml
+    # The same invoice as the PDF's text: its number, buyer and total.
+    text = reader.pages[0].extract_text()
+    assert b"<ram:ID>BL-2026-1187<" in xml and "BL-2026-1187" in text
+    assert b"<ram:Name>SigKollect Limited<" in xml and "SigKollect Limited" in text
+    assert b"<ram:GrandTotalAmount>48000.00<" in xml and "NGN 48,000" in text
 
 
 def test_the_clean_tier_is_the_benign_set():
