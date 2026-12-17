@@ -120,7 +120,8 @@ def analyze(raw: bytes, engine: Engine, sha256: str | None = None) -> Verdict:
     hosts = tuple(engine.receiver.trusted_hosts)
     networks = tuple(engine.receiver.trusted_networks)
     auth = (
-        check_auth(email, raw, engine.resolver, hosts, networks)
+        # Past the size limit, `raw` may be only the file's first bytes (`cli.read_email`).
+        check_auth(email, raw, engine.resolver, hosts, networks, email.limit_hit != "size")
         if engine.resolver
         else offline_auth(email, hosts)
     )

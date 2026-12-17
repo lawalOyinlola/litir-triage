@@ -121,15 +121,24 @@ def check_auth(
     resolver: Resolver,
     trusted_hosts: tuple[str, ...],
     trusted_networks: tuple[str, ...] = (),
+    body_complete: bool = True,
 ) -> AuthResults:
+    """`body_complete` is False when `raw` is not the whole message (the CLI reads at most one
+    byte past the parse limit). DKIM and ARC sign the body, so a cut body would fail them for a
+    reason the sender did not cause: they are reported as "error", not checked."""
     hop = trusted_hop(email, trusted_hosts, trusted_networks)
     spf_outcome = _spf(hop, _return_path(email), resolver)
-    dkim_check, dkim_domains, dkim_unfinished = _dkim(raw, resolver)
+    if body_complete:
+        dkim_check, dkim_domains, dkim_unfinished = _dkim(raw, resolver)
+        arc_check = _arc(raw, resolver)
+    else:
+        cut = AuthCheck(result="error", detail="not checked: the email is past the size limit")
+        dkim_check, dkim_domains, dkim_unfinished, arc_check = cut, [], True, cut
     return AuthResults(
         spf=spf_outcome.check,
         dkim=dkim_check,
         dmarc=_dmarc(email, resolver, spf_outcome, dkim_domains, dkim_unfinished),
-        arc=_arc(raw, resolver),
+        arc=arc_check,
         receiver_header=_receiver_header(email, trusted_hosts),
     )
 

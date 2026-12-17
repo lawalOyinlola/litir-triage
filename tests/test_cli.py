@@ -70,9 +70,9 @@ def test_live_passes_the_receiver_to_the_auth_checks(in_repo, no_network, monkey
     seen = []
     real = analyze_module.check_auth
 
-    def spy(email, raw, resolver, hosts, networks):
+    def spy(email, raw, resolver, hosts, networks, body_complete):
         seen.append((hosts, networks))
-        return real(email, raw, resolver, hosts, networks)
+        return real(email, raw, resolver, hosts, networks, body_complete)
 
     monkeypatch.setattr(analyze_module, "check_auth", spy)
     receiver = tmp_path / "receiver.yml"
