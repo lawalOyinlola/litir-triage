@@ -80,9 +80,13 @@ choice; the agent explains the options and logs the decision.
     `corpus/benign/README.md` with the rule behind each. Checked: a test rebuilds the set and
     compares the bytes, every host, address and link is reserved, and each hard case is real
     (the PDF opens only with its password, the ZIP decrypts, the e-invoice holds its XML).
-13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
+13. [x] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
     On 2026-12-10 a ruleset made "Tests and lint" and "Secret scan" required on `main` (D-136).
-    Left: Semgrep and Trivy. Check: a planted fake key fails the run.
+    2026-12-17 (D-149): Semgrep 1.189.0 and Trivy 0.77.0 joined, both pinned and hash-checked.
+    Any Semgrep result blocks, and so does a HIGH or CRITICAL with a fix; one Semgrep dependency
+    CVE is accepted in `.trivyignore.yaml` until 2027-01-31. Checked locally: a planted MD5 call,
+    a planted `jinja2==2.10` and a tree with no lockfile each fail their gate, and a planted fake
+    token fails the Gitleaks command.
 
 ## UI
 

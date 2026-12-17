@@ -157,7 +157,7 @@ def pdf(title: str, lines: list[str], embedded: tuple[str, bytes] | None = None)
     xref = len(out)
     out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
     out += "".join(f"{o:010d} 00000 n \n" for o in offsets).encode()
-    file_id = hashlib.md5(title.encode()).hexdigest()
+    file_id = hashlib.md5(title.encode(), usedforsecurity=False).hexdigest()  # the PDF /ID, not security
     out += (
         f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R /ID [<{file_id}> <{file_id}>]"
         f" /Info << /Title {_pdf_string(title)} >> >>\nstartxref\n{xref}\n%%EOF\n"
