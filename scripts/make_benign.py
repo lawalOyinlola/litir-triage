@@ -123,7 +123,7 @@ def _pdf_string(line: str) -> str:
 
 
 def pdf(title: str, lines: list[str], embedded: tuple[str, bytes] | None = None) -> bytes:
-    """A one-page PDF with lines of Helvetica, and optionally one embedded file (Factur-X)."""
+    """A one-page PDF with lines of Helvetica, and optionally one embedded file (a mock e-invoice XML)."""
     content = "BT /F1 11 Tf 56 780 Td 15 TL " + " ".join(
         f"{_pdf_string(line)} Tj T*" for line in [title, "", *lines]
     ) + " ET"
@@ -293,12 +293,28 @@ def ics(uid: str, summary: str, start: str, end: str, organiser: str, attendee: 
 # --- The emails ------------------------------------------------------------------------------
 
 STAFF = "Tolu Adeyemi <tolu.adeyemi@sigkollect.test>"
-FACTURX = (
-    b'<?xml version="1.0" encoding="UTF-8"?>\n'
-    b"<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:"
-    b'CrossIndustryInvoice:100">\n  <rsm:ExchangedDocument><ID>BL-2026-1187</ID>'
-    b"</rsm:ExchangedDocument>\n</rsm:CrossIndustryInvoice>\n"
-)
+# A mock of a Factur-X invoice: the shape of the UN/CEFACT Cross Industry Invoice, with the same
+# invoice number, parties and total as the PDF, but not a conforming Factur-X file (that needs
+# PDF/A-3 and the profile's required fields). The rule fires on the embedded file, not its content.
+FACTURX = b"""<?xml version="1.0" encoding="UTF-8"?>
+<rsm:CrossIndustryInvoice
+    xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100"
+    xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100">
+  <rsm:ExchangedDocument><ram:ID>BL-2026-1187</ram:ID><ram:TypeCode>380</ram:TypeCode></rsm:ExchangedDocument>
+  <rsm:SupplyChainTradeTransaction>
+    <ram:ApplicableHeaderTradeAgreement>
+      <ram:SellerTradeParty><ram:Name>Brightline Supplies</ram:Name></ram:SellerTradeParty>
+      <ram:BuyerTradeParty><ram:Name>SigKollect Limited</ram:Name></ram:BuyerTradeParty>
+    </ram:ApplicableHeaderTradeAgreement>
+    <ram:ApplicableHeaderTradeSettlement>
+      <ram:InvoiceCurrencyCode>NGN</ram:InvoiceCurrencyCode>
+      <ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+        <ram:GrandTotalAmount>48000.00</ram:GrandTotalAmount>
+      </ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+    </ram:ApplicableHeaderTradeSettlement>
+  </rsm:SupplyChainTradeTransaction>
+</rsm:CrossIndustryInvoice>
+"""
 
 
 def everyday() -> dict[str, bytes]:
