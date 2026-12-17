@@ -18,7 +18,7 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Rules | YAML files in `rules/`, modelled on `sublime-rules` (MIT) | Rules are data that can be reviewed and tested; every verdict names the rules that fired |
 | Threat intel | VirusTotal API v3 and URLhaus (abuse.ch) over the standard library's `urllib`, through the same fenced path as RDAP (`net.py`); answers cached for 24 hours in a `sqlite3` file in the user's cache folder (D-145) | Free tiers with rate limits (VirusTotal: 4 a minute, 500 a day); lookups only, never uploads; no new package |
 | Tests | `pytest` | Each rule has an email that fires it |
-| CI | GitHub Actions, actions pinned to commit SHAs (D-133) | Tests, ruff and a Gitleaks history scan on every pull request; Semgrep and Trivy in task 13 |
+| CI | GitHub Actions, actions pinned to commit SHAs (D-133); Gitleaks, Semgrep and Trivy installed at pinned versions and checked against SHA-256 hashes (D-149) | Tests, ruff, a Gitleaks history scan, Semgrep (`p/python`, `p/owasp-top-ten`) and Trivy (every lockfile, dev dependencies too) on every pull request; any Semgrep result or a fixable HIGH or CRITICAL blocks |
 | Lint | `ruff`, pinned in `uv.lock` | One fast tool for lint and format; CI runs the same version |
 | API for the UI | FastAPI | Serves verdicts to the UI locally; Pydantic models are its schemas |
 
