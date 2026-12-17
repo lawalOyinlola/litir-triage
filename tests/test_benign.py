@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from decimal import Decimal
 from email.utils import getaddresses
 from pathlib import Path
 
@@ -91,7 +92,10 @@ def test_the_e_invoice_carries_its_xml():
     text = reader.pages[0].extract_text()
     assert b"<ram:ID>BL-2026-1187<" in xml and "BL-2026-1187" in text
     assert b"<ram:Name>SigKollect Limited<" in xml and "SigKollect Limited" in text
-    assert b"<ram:GrandTotalAmount>48000.00<" in xml and "NGN 48,000" in text
+    # The total from the PDF's Total line, not "NGN 48,000" anywhere: the line item says it too.
+    [pdf_total] = re.findall(r"^Total\s+NGN\s+([\d,]+)\s*$", text, re.MULTILINE)
+    [xml_total] = re.findall(rb"<ram:GrandTotalAmount>([\d.]+)</ram:GrandTotalAmount>", xml)
+    assert Decimal(pdf_total.replace(",", "")) == Decimal(xml_total.decode()) == Decimal(48000)
 
 
 def test_the_clean_tier_is_the_benign_set():
