@@ -1,0 +1,5 @@
+# The Semgrep version CI installs (D-149). After changing it, rebuild the hashed file:
+#   uv pip compile .github/semgrep/requirements.in --generate-hashes --python-version 3.13 \
+#     --python-platform x86_64-manylinux_2_28 --no-header -o .github/semgrep/requirements.txt
+# Then check .trivyignore.yaml: its entries name this file's packages.
+semgrep==1.189.0
