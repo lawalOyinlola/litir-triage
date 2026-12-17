@@ -5,6 +5,7 @@ from pathlib import Path
 import dkim
 import pytest
 
+from litir.analyze import Engine, analyze
 from litir.auth import (
     DnsTempError,
     FixedResolver,
@@ -12,7 +13,7 @@ from litir.auth import (
     organisational_domain,
     trusted_hop,
 )
-from litir.parse import parse
+from litir.parse import MAX_BYTES, parse
 from litir.rules import evaluate, load_rules
 from litir.signals import extract
 
@@ -513,3 +514,20 @@ def test_an_ipv6_connection_address_is_defanged_in_the_spf_detail():
     auth = run(header + BODY_HEADERS, resolver)
     assert auth.spf.result == "pass"
     assert "2001[:]db8[:]5[:][:]5" in auth.spf.detail and "2001:db8" not in auth.spf.detail
+
+
+def test_a_cut_body_is_not_checked_for_dkim_or_arc(key):
+    # The CLI reads one byte past the parse limit; the rest of the file is never read.
+    raw = signed(key, BODY_HEADERS + b"x" * MAX_BYTES)[: MAX_BYTES + 1]
+    assert run(raw, records(key)).dkim.detail == "fail d=example[.]com: body hash mismatch"  # cut
+    verdict = analyze(raw, Engine.from_folder(ROOT / "rules", resolver=records(key)))
+    assert (verdict.auth.dkim.result, verdict.auth.arc.result) == ("error", "error")
+    assert verdict.auth.dkim.detail == "not checked: the email is past the size limit"
+    assert verdict.auth.dmarc.result == "error"  # unparsed, so no From address to align
+    assert "email-parse-limit" in {hit.rule_id for hit in verdict.rules_fired}
+
+
+def test_a_whole_body_is_still_checked(key):
+    auth = check_auth(parse(signed(key)), signed(key), records(key), TRUSTED, NETWORKS, True)
+    assert auth.dkim.result == "pass"
+

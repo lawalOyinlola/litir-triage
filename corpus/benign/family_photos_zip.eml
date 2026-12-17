@@ -1,0 +1,34 @@
+Return-Path: <tunde.adeyemi@example.net>
+Received: from mail.example.net (mail.example.net [198.51.100.230])
+	by mx.sigkollect.test with ESMTPS id aee5ee394b7c;
+	Mon, 07 Dec 2026 20:11:37 +0100
+From: Tunde Adeyemi <tunde.adeyemi@example.net>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Photos from Sunday
+Date: Mon, 07 Dec 2026 20:11:37 +0100
+Message-ID: <CAJt2photos@example.net>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="tu-mix-photos"
+
+--tu-mix-photos
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Here are the photos from Sunday. Mum wants copies of the second one.
+
+Tunde
+--tu-mix-photos
+Content-Type: application/zip; name="sunday-photos.zip"
+Content-Disposition: attachment; filename="sunday-photos.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBBQAAAAAAABIil2xmbGWawAAAGsAAAATAAAAc3VuZGF5L0lNR18yMDQxLnBuZ4lQTkcNChoK
+AAAADUlIRFIAAAAEAAAAAwgCAAAAO5Y5kQAAADJJREFUeAEBJwDY/wDIeDzIeDzIeDzIeDwAyHg8
+yHg8yHg8yHg8AMh4PMh4PMh4PMh4PGIeEdF2ex3AAAAAAElFTkSuQmCCUEsDBBQAAAAAAABIil0q
+/BPsawAAAGsAAAATAAAAc3VuZGF5L0lNR18yMDQyLnBuZ4lQTkcNChoKAAAADUlIRFIAAAAEAAAA
+AwgCAAAAO5Y5kQAAADJJREFUeAEBJwDY/wA8eMg8eMg8eMg8eMgAPHjIPHjIPHjIPHjIADx4yDx4
+yDx4yDx4yFT+EdGCDUkDAAAAAElFTkSuQmCCUEsBAhQAFAAAAAAAAEiKXbGZsZZrAAAAawAAABMA
+AAAAAAAAAAAAAAAAAAAAAHN1bmRheS9JTUdfMjA0MS5wbmdQSwECFAAUAAAAAAAASIpdKvwT7GsA
+AABrAAAAEwAAAAAAAAAAAAAAAACcAAAAc3VuZGF5L0lNR18yMDQyLnBuZ1BLBQYAAAAAAgACAIIA
+AAA4AQAAAAA=
+--tu-mix-photos--

@@ -1,0 +1,45 @@
+Return-Path: <payslips@northwind.test>
+Received: from mail.northwind.test (mail.northwind.test [203.0.113.120])
+	by mx.sigkollect.test with ESMTPS id 4387d6211ddb;
+	Fri, 27 Nov 2026 16:00:00 +0100
+From: Northwind Payroll <payslips@northwind.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Your payslip for November 2026
+Date: Fri, 27 Nov 2026 16:00:00 +0100
+Message-ID: <payslip-2026-11-0117@northwind.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="nw-mix-0117"
+
+--nw-mix-0117
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Hello Tolu,
+
+Your November payslip is attached in an encrypted ZIP. The password is the one we sent to
+your phone when you joined; it has not changed.
+
+Northwind Payroll, for SigKollect Limited
+--nw-mix-0117
+Content-Type: application/zip; name="payslip-2026-11.zip"
+Content-Disposition: attachment; filename="payslip-2026-11.zip"
+Content-Transfer-Encoding: base64
+
+UEsDBBQAAQAAAABIil2qA15VJgMAABoDAAATAAAAcGF5c2xpcC0yMDI2LTExLnBkZivT2CHA0Dbe
+SelnCLOTjC4GewA/SzDD2WFbtaVRS7rByuz6VVmTse/UG4ff4RHD3X4Em5FHkG4YrbuARwWUibKY
+ab6qG9z2RZGRC0OeEekbJj+OglKNvSCphWmg+PQZKg3tav5qXaie2te4F751eJV/HoPv70rNbrge
+ouzW+OAzh982XBXbhxLcvJM9U8yq8lGEiqQ74DnVwVctHUWjBY1S6NFOF+kVNH8BeGzS5UEia5Vm
+CJBaa22Gd/qqGjmlQbKQP3/XUWxJB5/ML6YSW5a/lxk9CnbURT7Xt3+KDVNHK+uInC7P5Kw4o4DD
+oosRws0zizYpt1zOsNlkYqTRGed7Wan3ndkjVvkm9E0uUekpwiXlYeHsYhGNXAE9aHPn445Z3HOn
+jsqVhx3KLbUWtFSMPGYeTTff9n7mEdDCWInI8m4OrB2rG4YsVrRjBeQD3RA7abnDJxgcGnQL1BSx
+2mToi1/iM+iK8YBoh1Rv+/2vLEyECXzAQRGgNUxycwLr2oLEcKq0mLcK58wYpzSYvJ2CAtZMOdQR
+C/qqNeQoy4HxtBiZ+sH9nR4Exjy0JsU+gWLb8xPRirVT0edTusevAPRwJ6K7Z4EeBuZJKc8nD3oi
+kwVBktnWmboJwYuEvIibkT6Odoc34CrhLUyIHtdyQCu7F6mLGjlsPgDKw9nvjYfVe7NAZYLXSd+8
+1GGfDShSe+GSVuOZX1Ul+N/9eyra0cPBx+j4qGDA2NIAkhwTYSnuD90FPG7J7jLWBgOBoRIjGvci
+xl0QLi98YqhWh7tsZNFa4fvTt67gPCXZQb1wvxoUHEFLGKWfU+EnwsRJpqudZIO8ERPaXEQpTiXK
+BQ0qet5Hz/AIWCWXrAAdJweVAmDfza3DkROanLmGKGrSxVLaXZOLIV35cSq4m4HjZvz6Sqa08Cmv
+DRgv4movMmtWKb9n3ElVdAjReezYF0gi9sJm4fQqolsgdfuHO4ytsYDZpEAHFT+8FuKt+3kETcfp
+RIvU9dX3TayAHeX6exGni5KYmXTs1P9VRXJ3uZ84tyXQSE3G4gqm7Kn9u94eG+AFhPBZwbEtzWRp
+UEsBAhQAFAABAAAAAEiKXaoDXlUmAwAAGgMAABMAAAAAAAAAAAAAAAAAAAAAAHBheXNsaXAtMjAy
+Ni0xMS5wZGZQSwUGAAAAAAEAAQBBAAAAVwMAAAAA
+--nw-mix-0117--

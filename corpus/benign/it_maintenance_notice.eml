@@ -1,0 +1,21 @@
+Return-Path: <it@sigkollect.test>
+Received: from mail.sigkollect.test (mail.sigkollect.test [192.0.2.30])
+	by mx.sigkollect.test with ESMTPS id b6c5d9c3ccd7;
+	Wed, 09 Dec 2026 16:00:00 +0100
+From: SigKollect IT <it@sigkollect.test>
+To: All staff <staff@sigkollect.test>
+Subject: Planned maintenance on Saturday 12 December
+Date: Wed, 09 Dec 2026 16:00:00 +0100
+Message-ID: <it-maint-1212@sigkollect.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Hello,
+
+The VPN and the file server will be unavailable on Saturday 12 December from 22:00 to 02:00
+while we apply updates. You do not need to do anything.
+
+Status updates: https://status.sigkollect.test
+
+SigKollect IT

@@ -58,13 +58,28 @@ choice; the agent explains the options and logs the decision.
     so it holds no links); VirusTotal's 4 a minute and 500 a day kept; three rules (URLhaus
     listed 70, VirusTotal 5 or more 70, 1 to 4 30). Checked: a second run over the synthetic
     emails makes no request (a fake fetcher counts them), and breaking each guard fails a test.
-    Not yet run against the live services: no key is set in `.env`.
-11. [ ] **CLI.** `litir analyze <file or folder>`. Check: the README commands work from a fresh
-    clone. The CLI passes `rules/watchlist.yml` to `extract` and `sender_signals`, and the receiver's
-    `trusted_hosts` and `trusted_networks` to `check_auth`:
-    without the networks, an internal relay on a public address is read as the entry hop.
-12. [ ] **Benign set.** About 30 synthetic legitimate emails. Check: the false-positive rate is
-    measured and written down.
+    Live check on 2026-12-11: VirusTotal gave 64 detections for the EICAR test file's hash and
+    none for `hxxps[://]example[.]com/`; URLhaus listed a URL from its own recent list. After
+    review, the VirusTotal limits are kept in the cache, so every run sharing it shares them.
+11. [x] **CLI.** Done 2026-12-11 (D-146): `src/litir/cli.py` (argparse) and `analyze.py`.
+    `litir analyze <file or folder>`: a file gives its JSON verdict; a folder gives a line per
+    email and a summary. The summary gives the rate per tier only when the folder holds a
+    `tiers.yml` (as `corpus/` does) or `--tiers` names one; else it gives one `All` line.
+    `--json` gives JSON Lines. Offline unless `--live` (DNS, RDAP, and intel for each key set); `--receiver` passes
+    `trusted_hosts` and `trusted_networks` to `check_auth`; the watchlist and YARA rules come
+    from `rules/`. Checked: the README commands run in a fresh clone; tests prove no network
+    call without `--live`, the watchlist and the receiver reach their checks, and breaking each
+    guard fails a test. Offline, on the 506-email phishing tier: 76 flagged (15.0%), 15 of them
+    phishing. One live run on a synthetic email: DNS, RDAP and both intel sources answered.
+12. [x] **Benign set.** Done 2026-12-12 (D-148): `scripts/make_benign.py` writes 30 synthetic
+    legitimate emails to `corpus/benign/`, the `clean` tier: 20 everyday emails and 10 hard
+    cases (click tracking, a bulk sender's Return-Path, help desk and mailing list Reply-To, a
+    locked statement, an encrypted payslip ZIP, a Factur-X e-invoice, a punycode sender).
+    Reserved names only; real brands only in body text. Measured offline, untuned: 7 of 30
+    flagged (23.3%), all suspicious, all hard cases; no everyday email flagged. Written down in
+    `corpus/benign/README.md` with the rule behind each. Checked: a test rebuilds the set and
+    compares the bytes, every host, address and link is reserved, and each hard case is real
+    (the PDF opens only with its password, the ZIP decrypts, the e-invoice holds its XML).
 13. [ ] **CI.** Started 2026-12-09 (D-133): pytest, ruff and Gitleaks run on every pull request.
     On 2026-12-10 a ruleset made "Tests and lint" and "Secret scan" required on `main` (D-136).
     Left: Semgrep and Trivy. Check: a planted fake key fails the run.

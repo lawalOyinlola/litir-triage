@@ -1,0 +1,25 @@
+Return-Path: <appsec-lagos-bounces@lists.example.net>
+Received: from lists.example.net (lists.example.net [198.51.100.180])
+	by mx.sigkollect.test with ESMTPS id bca6664e0d76;
+	Thu, 10 Dec 2026 21:05:00 +0100
+Received: from mail.example.org (localhost [127.0.0.1])
+	by lists.example.net; Thu, 10 Dec 2026 21:05:00 +0100
+From: Ngozi Eze <ngozi.eze@example.org>
+To: AppSec Lagos <appsec-lagos@lists.example.net>
+Subject: [appsec-lagos] December meetup: slides and recording
+Date: Thu, 10 Dec 2026 21:05:00 +0100
+Message-ID: <CAN9meetup@example.org>
+Reply-To: AppSec Lagos <appsec-lagos@lists.example.net>
+List-Id: AppSec Lagos <appsec-lagos.lists.example.net>
+List-Unsubscribe: <https://lists.example.net/unsubscribe/appsec-lagos>
+Precedence: list
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Thanks to everyone who came on Tuesday. The slides and the recording are on the group page:
+https://lists.example.net/appsec-lagos/2026-12
+
+Next meetup: 14 January. Talk proposals welcome.
+
+Ngozi

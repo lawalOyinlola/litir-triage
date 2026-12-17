@@ -1,0 +1,43 @@
+Return-Path: <bills@lagoonpower.test>
+Received: from mail.lagoonpower.test (mail.lagoonpower.test [203.0.113.150])
+	by mx.sigkollect.test with ESMTPS id 8e27a7510337;
+	Tue, 01 Dec 2026 07:15:00 +0100
+From: Lagoon Power <bills@lagoonpower.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Your December bill
+Date: Tue, 01 Dec 2026 07:15:00 +0100
+Message-ID: <bill-122026-5531@lagoonpower.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="lp-mix-5531"
+
+--lp-mix-5531
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Dear customer,
+
+Your bill for account 0045531 is attached. Amount due: NGN 21,380, by 15 December 2026.
+
+Lagoon Power
+--lp-mix-5531
+Content-Type: application/pdf; name="Lagoon-Power-bill-December-2026.pdf"
+Content-Disposition: attachment; filename="Lagoon-Power-bill-December-2026.pdf"
+Content-Transfer-Encoding: base64
+
+JVBERi0xLjcKJeLjz9MKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4K
+ZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4K
+ZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAg
+MCA1OTUgODQyXSAvQ29udGVudHMgNSAwIFIgL1Jlc291cmNlcyA8PCAvRm9udCA8PCAvRjEgNCAw
+IFIgPj4gPj4gPj4KZW5kb2JqCjQgMCBvYmoKPDwgL1R5cGUgL0ZvbnQgL1N1YnR5cGUgL1R5cGUx
+IC9CYXNlRm9udCAvSGVsdmV0aWNhID4+CmVuZG9iago1IDAgb2JqCjw8IC9MZW5ndGggMTkwID4+
+CnN0cmVhbQpCVCAvRjEgMTEgVGYgNTYgNzgwIFRkIDE1IFRMIChMYWdvb24gUG93ZXIgLSBEZWNl
+bWJlciBiaWxsKSBUaiBUKiAoKSBUaiBUKiAoQWNjb3VudCAwMDQ1NTMxKSBUaiBUKiAoVW5pdHMg
+dXNlZDogMzEyIGtXaCkgVGogVCogKEFtb3VudCBkdWU6IE5HTiAyMSwzODApIFRqIFQqIChEdWU6
+IDE1IERlY2VtYmVyIDIwMjYpIFRqIFQqIEVUCmVuZHN0cmVhbQplbmRvYmoKeHJlZgowIDYKMDAw
+MDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDE1IDAwMDAwIG4gCjAwMDAwMDAwNjQgMDAwMDAgbiAK
+MDAwMDAwMDEyMSAwMDAwMCBuIAowMDAwMDAwMjQ3IDAwMDAwIG4gCjAwMDAwMDAzMTcgMDAwMDAg
+biAKdHJhaWxlcgo8PCAvU2l6ZSA2IC9Sb290IDEgMCBSIC9JRCBbPDI5MmUzODcwMGE0NzhiMGE0
+OTg2ODE4NjAzMGY5ODUwPiA8MjkyZTM4NzAwYTQ3OGIwYTQ5ODY4MTg2MDMwZjk4NTA+XSAvSW5m
+byA8PCAvVGl0bGUgKExhZ29vbiBQb3dlciAtIERlY2VtYmVyIGJpbGwpID4+ID4+CnN0YXJ0eHJl
+Zgo1NTgKJSVFT0YK
+--lp-mix-5531--

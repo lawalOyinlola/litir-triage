@@ -1,0 +1,21 @@
+Return-Path: <alerts@harbourbank.test>
+Received: from mail.harbourbank.test (mail.harbourbank.test [198.51.100.5])
+	by mx.sigkollect.test with ESMTPS id d5212b8a7d17;
+	Tue, 01 Dec 2026 08:00:00 +0100
+From: Harbour Bank <alerts@harbourbank.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Your November statement is ready
+Date: Tue, 01 Dec 2026 08:00:00 +0100
+Message-ID: <stmt-2026-11@harbourbank.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Dear Tolu Adeyemi,
+
+Your statement for November 2026 is ready. Sign in to online banking to view it:
+https://online.harbourbank.test/statements
+
+For your security, we never include links that ask for your PIN or password.
+
+Harbour Bank

@@ -1,0 +1,46 @@
+Return-Path: <bounces@mail.koramarket.test>
+Received: from mail.koramarket.test (mail.koramarket.test [198.51.100.21])
+	by mx.sigkollect.test with ESMTPS id 689218946630;
+	Mon, 07 Dec 2026 10:02:11 +0100
+From: Kora Market <orders@koramarket.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Your Kora Market order KM-48213 is confirmed
+Date: Mon, 07 Dec 2026 10:02:11 +0100
+Message-ID: <km48213.receipt@koramarket.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="km-alt-48213"
+
+--km-alt-48213
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Hi Tolu,
+
+Thanks for your order. We will email you again when it ships.
+
+Order KM-48213
+1 x Desk lamp, warm white      NGN 18,500
+1 x USB-C cable, 2 m           NGN 4,200
+Delivery                       NGN 2,000
+Total                          NGN 24,700
+Paid with PayPal.
+
+View your order: https://www.koramarket.test/account/orders/KM-48213
+
+Kora Market, 12 Adeola Odeku Street, Lagos
+--km-alt-48213
+Content-Type: text/html; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+<html><body style="font-family:Arial,sans-serif">
+<p>Hi Tolu,</p>
+<p>Thanks for your order. We will email you again when it ships.</p>
+<table><tr><td>1 x Desk lamp, warm white</td><td>NGN 18,500</td></tr>
+<tr><td>1 x USB-C cable, 2 m</td><td>NGN 4,200</td></tr>
+<tr><td>Delivery</td><td>NGN 2,000</td></tr>
+<tr><td><b>Total</b></td><td><b>NGN 24,700</b></td></tr></table>
+<p>Paid with PayPal.</p>
+<p><a href="https://www.koramarket.test/account/orders/KM-48213">View your order</a></p>
+<p style="color:#777">Kora Market, 12 Adeola Odeku Street, Lagos</p>
+</body></html>
+--km-alt-48213--

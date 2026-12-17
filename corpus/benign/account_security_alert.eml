@@ -1,0 +1,21 @@
+Return-Path: <security@tallyapp.test>
+Received: from mail.tallyapp.test (mail.tallyapp.test [203.0.113.12])
+	by mx.sigkollect.test with ESMTPS id d88913e6e476;
+	Tue, 08 Dec 2026 14:26:02 +0100
+From: Tally <security@tallyapp.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: New sign-in to your Tally account
+Date: Tue, 08 Dec 2026 14:26:02 +0100
+Message-ID: <signin-77aa@tallyapp.test>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+We noticed a new sign-in to your Tally account.
+
+When: 8 December 2026, 14:25 WAT
+Device: Chrome on Windows
+Where: Lagos, Nigeria (approximate)
+
+If this was you, there is nothing to do.
+If it was not, change your password now: https://app.tallyapp.test/security

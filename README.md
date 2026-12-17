@@ -5,7 +5,9 @@ email and gives a verdict with the rules that fired and defanged indicators. Lat
 assistant explains the verdict, and the design limits what it can do when an email takes control of
 it.
 
-**Status:** milestone 1 (the analyzer) has started. Nothing runs yet beyond the package scaffold.
+**Status:** milestone 1 (the analyzer): the engine, the `litir analyze` command and the benign
+set work. Offline and untuned, the rules flag 15.0% of the 506-email phishing tier and 23.3% of
+the 30-email benign set (`corpus/benign/README.md`). The rest of CI and the UI are still to come.
 See `tasks/todo.md`.
 
 ## Requirements
@@ -23,17 +25,28 @@ cp .env.example .env    # optional: threat-intel keys, see the comments in the f
 uv run scripts/fetch_corpus.py phishing-pot   # optional: 500 real phishing emails, about 60 MB
 ```
 
-The 6 `sublime-rules` sample emails are in the repository. The Phishing Pot sample is not
+The 6 `sublime-rules` sample emails and the 30 synthetic legitimate emails of the benign set
+are in the repository. The Phishing Pot sample is not
 redistributed (CC BY-NC 4.0); the script downloads exactly the files in
 `corpus/manifests/phishing-pot.tsv` and refuses any whose hash differs. It takes a few minutes.
 
 ## Run
 
 ```bash
-uv run litir
+uv run litir analyze corpus/public/sublime/fedex_brand_impersonation.eml  # one email: its verdict as JSON
+uv run litir analyze corpus/  # every email, then the detection and false-positive rates (corpus/tiers.yml)
+uv run litir analyze corpus/ --json > verdicts.jsonl  # one JSON verdict per line
+uv run litir analyze message.eml --live --receiver receiver.yml  # with DNS, RDAP and intel lookups
 ```
 
-The `analyze` command arrives with task 11.
+Without `--live`, nothing leaves the machine: SPF, DKIM, DMARC and ARC show "not checked", and
+there is no domain age and no URLhaus or VirusTotal lookup. With `--live`, the sender's DNS
+server and the domain's registry can see that someone is reading the email, and each intel key
+set in `.env` is used. **With an intel key set, every link in the email is sent in full to URLhaus
+or VirusTotal, query string included.** A link in legitimate mail can carry the recipient's
+address or a sign-in token, and VirusTotal's base64url form of the link hides nothing: it decodes
+back to the link. Attachments are looked up by their SHA-256 only and are never uploaded. `--receiver` names your own mail servers, so SPF checks the right hop:
+copy `receiver.example.yml`. The verdict format is in `docs/data-model.md`.
 
 ## Environment variables
 

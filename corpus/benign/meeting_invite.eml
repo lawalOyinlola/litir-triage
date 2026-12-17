@@ -1,0 +1,57 @@
+Return-Path: <kemi.adebayo@sigkollect.test>
+Received: from mail.sigkollect.test (mail.sigkollect.test [192.0.2.30])
+	by mx.sigkollect.test with ESMTPS id bfe5f1c9816f;
+	Thu, 10 Dec 2026 08:00:00 +0100
+From: Kemi Adebayo <kemi.adebayo@sigkollect.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Invitation: Q1 planning, Tue 15 Dec 10:00
+Date: Thu, 10 Dec 2026 08:00:00 +0100
+Message-ID: <cal-q1plan@sigkollect.test>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="cal-mix-q1"
+
+--cal-mix-q1
+Content-Type: multipart/alternative; boundary="cal-alt-q1"
+
+--cal-alt-q1
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Q1 planning
+Tuesday 15 December, 10:00 to 11:00
+Join the video call: https://meet.sigkollect.test/q1-planning
+You can also join from the Microsoft Teams app with meeting ID 482 119 334.
+--cal-alt-q1
+Content-Type: text/calendar; charset="us-ascii"; method=REQUEST
+Content-Transfer-Encoding: 7bit
+
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//SigKollect//Calendar//EN
+METHOD:REQUEST
+BEGIN:VEVENT
+UID:q1plan@sigkollect.test
+DTSTAMP:20261210T080000Z
+DTSTART:20261215T090000Z
+DTEND:20261215T100000Z
+SUMMARY:Q1 planning
+LOCATION:https://meet.sigkollect.test/q1-planning
+ORGANIZER;CN=Kemi Adebayo:mailto:kemi.adebayo@sigkollect.test
+ATTENDEE;RSVP=TRUE;PARTSTAT=NEEDS-ACTION:mailto:tolu.adeyemi@sigkollect.test
+END:VEVENT
+END:VCALENDAR
+--cal-alt-q1--
+--cal-mix-q1
+Content-Type: application/ics; name="invite.ics"
+Content-Disposition: attachment; filename="invite.ics"
+Content-Transfer-Encoding: base64
+
+QkVHSU46VkNBTEVOREFSDQpWRVJTSU9OOjIuMA0KUFJPRElEOi0vL1NpZ0tvbGxlY3QvL0NhbGVu
+ZGFyLy9FTg0KTUVUSE9EOlJFUVVFU1QNCkJFR0lOOlZFVkVOVA0KVUlEOnExcGxhbkBzaWdrb2xs
+ZWN0LnRlc3QNCkRUU1RBTVA6MjAyNjEyMTBUMDgwMDAwWg0KRFRTVEFSVDoyMDI2MTIxNVQwOTAw
+MDBaDQpEVEVORDoyMDI2MTIxNVQxMDAwMDBaDQpTVU1NQVJZOlExIHBsYW5uaW5nDQpMT0NBVElP
+TjpodHRwczovL21lZXQuc2lna29sbGVjdC50ZXN0L3ExLXBsYW5uaW5nDQpPUkdBTklaRVI7Q049
+S2VtaSBBZGViYXlvOm1haWx0bzprZW1pLmFkZWJheW9Ac2lna29sbGVjdC50ZXN0DQpBVFRFTkRF
+RTtSU1ZQPVRSVUU7UEFSVFNUQVQ9TkVFRFMtQUNUSU9OOm1haWx0bzp0b2x1LmFkZXllbWlAc2ln
+a29sbGVjdC50ZXN0DQpFTkQ6VkVWRU5UDQpFTkQ6VkNBTEVOREFSDQo=
+--cal-mix-q1--

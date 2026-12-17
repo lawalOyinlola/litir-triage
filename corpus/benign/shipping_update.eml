@@ -1,0 +1,33 @@
+Return-Path: <tracking@swiftparcel.test>
+Received: from mail.swiftparcel.test (mail.swiftparcel.test [203.0.113.40])
+	by mx.sigkollect.test with ESMTPS id 81ff37a38d80;
+	Wed, 09 Dec 2026 07:41:55 +0100
+From: Swift Parcel <tracking@swiftparcel.test>
+To: Tolu Adeyemi <tolu.adeyemi@sigkollect.test>
+Subject: Your parcel SP7730192 is out for delivery
+Date: Wed, 09 Dec 2026 07:41:55 +0100
+Message-ID: <sp7730192.out@swiftparcel.test>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="sp-alt-7730192"
+
+--sp-alt-7730192
+Content-Type: text/plain; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+Your parcel from Kora Market is out for delivery today between 10:00 and 14:00.
+
+Tracking number: SP7730192
+Track it: https://swiftparcel.test/track/SP7730192
+
+If nobody is in, the driver will leave a card and try again tomorrow.
+--sp-alt-7730192
+Content-Type: text/html; charset="us-ascii"
+Content-Transfer-Encoding: 7bit
+
+<html><body>
+<p>Your parcel from Kora Market is out for delivery today between 10:00 and 14:00.</p>
+<p>Tracking number: <b>SP7730192</b><br>
+<a href="https://swiftparcel.test/track/SP7730192">https://swiftparcel.test/track/SP7730192</a></p>
+<p>If nobody is in, the driver will leave a card and try again tomorrow.</p>
+</body></html>
+--sp-alt-7730192--
