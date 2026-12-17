@@ -1,5 +1,5 @@
-# Tests, lint and a secret scan on every pull request and every push to main (D-133).
-# Semgrep and Trivy join in task 13.
+# Tests, lint, a secret scan, static analysis and a dependency scan on every pull request and
+# every push to main (D-133, D-149).
 name: CI
 
 on:
@@ -65,3 +65,106 @@ jobs:
         run: >-
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1
           --log-opts="--all --full-history -m --diff-filter=uxdb" .
+
+  semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Semgrep and every package it pulls in, each checked against the SHA-256 in the file
+      # (D-149). The file is made by `uv pip compile --generate-hashes` from requirements.in; a
+      # package whose hash is missing or different stops the install.
+      - name: Install Semgrep
+        run: |
+          uv venv "$RUNNER_TEMP/semgrep" --python 3.13
+          uv pip install --python "$RUNNER_TEMP/semgrep" --require-hashes \
+            -r .github/semgrep/requirements.txt
+
+      # Registry rulesets, no account or token. Semgrep exits 0 when it finds something and
+      # non-zero when the scan itself fails, so a failed scan fails this step and the gate below
+      # decides on findings.
+      - name: Scan
+        run: >-
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan
+          --config=p/python --config=p/owasp-top-ten
+          --metrics=off --json --output semgrep.json .
+
+      # Strict (D-149): any result blocks, and so does a file Semgrep could not fully parse, since
+      # a file it could not read is a file it did not check.
+      - name: Gate
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          d = json.load(open("semgrep.json"))
+          results, errors = d["results"], d.get("errors", [])
+          lines = [f"## SAST (Semgrep)\n\n{len(d['paths']['scanned'])} files scanned, "
+                   f"{len(results)} result(s), {len(errors)} error(s).\n"]
+          for r in results:
+              lines.append(f"- {r['extra']['severity']} `{r['check_id'].split('.')[-1]}` "
+                           f"at `{r['path']}:{r['start']['line']}`")
+          for e in errors:
+              lines.append(f"- error: {e.get('type')} {e.get('path', '')}")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          sys.exit(1 if results or errors else 0)
+          PY
+
+  trivy:
+    name: Dependencies (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Trivy binary, not trivy-action. In March 2026 an attacker force-pushed trivy-action's
+      # and setup-trivy's tags and published a malicious Trivy v0.69.4 (CVE-2026-33634). The
+      # binary is pinned to a release and checked against the SHA-256 in its checksums file, the
+      # same as Gitleaks above (D-149).
+      - name: Install Trivy
+        env:
+          VERSION: 0.77.0
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/trivy.tar.gz" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/trivy_${VERSION}_Linux-64bit.tar.gz"
+          echo "${SHA256}  $RUNNER_TEMP/trivy.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/trivy.tar.gz" -C "$RUNNER_TEMP" trivy
+
+      # Every lockfile in the tree: uv.lock (dev dependencies too, since they run here in CI and
+      # on developer machines) and the Semgrep requirements file. Accepted findings are in
+      # .trivyignore.yaml, each with a reason and an expiry date.
+      - name: Scan
+        run: >-
+          "$RUNNER_TEMP/trivy" fs --scanners vuln --include-dev-deps
+          --ignorefile .trivyignore.yaml
+          --format json --output trivy.json .
+
+      # Strict (D-149): a HIGH or CRITICAL finding with a fixed version blocks. The rest is listed.
+      - name: Gate
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          d = json.load(open("trivy.json"))
+          found = [(r["Target"], v) for r in d.get("Results") or [] for v in r.get("Vulnerabilities") or []]
+          blocking = [(t, v) for t, v in found
+                      if v["Severity"] in ("HIGH", "CRITICAL") and v.get("FixedVersion")]
+          targets = ", ".join(f"`{r['Target']}`" for r in d.get("Results") or [])
+          lines = [f"## Dependencies (Trivy)\n\nScanned: {targets or 'no lockfile found'}. "
+                   f"{len(found)} finding(s), {len(blocking)} blocking.\n"]
+          for t, v in found:
+              lines.append(f"- {v['Severity']} {v['VulnerabilityID']} in {v['PkgName']} "
+                           f"{v['InstalledVersion']} (fixed: {v.get('FixedVersion') or 'none'}), `{t}`")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          sys.exit(1 if blocking or not d.get("Results") else 0)
+          PY
