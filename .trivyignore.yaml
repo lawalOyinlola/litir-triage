@@ -1,0 +1,11 @@
+# Accepted findings for the Trivy job in CI (D-149). Each entry names one finding in one file,
+# says why it does not apply, and expires, so it comes back for review.
+vulnerabilities:
+  # MCP Python SDK: an OAuth client could send credentials to an authorization server that the
+  # MCP server chose. Semgrep 1.189.0 pins mcp==1.29.0 exactly; the fix is in 1.30.0. The CI job
+  # runs `semgrep scan` only, which acts as no MCP OAuth client. Review when Semgrep moves its pin.
+  - id: CVE-2026-115563
+    paths:
+      - ".github/semgrep/requirements.txt"
+    statement: "Semgrep's pinned mcp; semgrep scan uses no MCP OAuth client"
+    expired_at: 2027-01-31
