@@ -34,8 +34,8 @@ export default function Home() {
         <p className="text-base">
           The link says one site and goes to another, and the sender&apos;s domain is four days old.
         </p>
-        <p className="font-mono text-sm">it-support@mail.sigkollect-helpdesk.test</p>
-        <p className="font-mono text-sm text-muted-foreground">paypa1.example · rnicrosoft.example · O0 Il1</p>
+        <p className="font-mono text-sm">it-support[@]mail[.]sigkollect-helpdesk[.]test</p>
+        <p className="font-mono text-sm text-muted-foreground">paypa1[.]example · rnicrosoft[.]example · O0 Il1</p>
       </section>
 
       <Separator />
