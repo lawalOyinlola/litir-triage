@@ -200,9 +200,21 @@ def test_control_characters_in_the_subject_become_spaces(in_repo, tmp_path, caps
     assert verdict.subject == "a [2Jb"
 
 
-def test_a_broken_encoded_word_is_kept_as_sent(in_repo, tmp_path, capsys):
-    verdict = verdict_for(tmp_path, capsys, b"Subject: =?x-unknown?Q?hi?=\r\n")
-    assert verdict.subject == "=?x-unknown?Q?hi?="
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        # Unencoded UTF-8 next to an encoded word stays as it is.
+        ("caf\u00e9 =?UTF-8?Q?test?=".encode(), "caf\u00e9 test"),
+        ("\u4f60\u597d =?UTF-8?Q?test?=".encode(), "\u4f60\u597d test"),
+        (b"=?x-unknown?Q?hi?=", "hi"),  # an unknown charset still gives its text
+        (b"=?utf-8\x00?Q?hello?=", "=?utf-8 ?Q?hello?="),  # a broken charset: kept, no crash
+    ],
+)
+def test_encoded_words_decode_and_a_broken_one_does_not_stop_the_analysis(
+    in_repo, tmp_path, capsys, raw, expected
+):
+    verdict = verdict_for(tmp_path, capsys, b"Subject: " + raw + b"\r\n")
+    assert verdict.subject == expected
 
 
 def test_a_long_subject_is_cut(in_repo, tmp_path, capsys):
