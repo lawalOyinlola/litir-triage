@@ -14,8 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.errors import HeaderParseError
-from email.header import decode_header as decode_words
-from email.header import make_header
+from email.policy import default as email_policy
 from email.utils import parsedate_to_datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -130,9 +129,11 @@ def subject_of(email: ParsedEmail) -> str | None:
         return None
     text = decode_header(values[0])
     try:
-        text = str(make_header(decode_words(text)))  # "=?UTF-8?B?...?=" words
-    except (HeaderParseError, LookupError, UnicodeError):
-        pass  # a broken encoded word or an unknown charset: keep the text as sent
+        # Decodes "=?UTF-8?B?...?=" words and keeps the text around them as it is. The older
+        # email.header.decode_header turns that text into escapes ("\\u4f60") or fails on it.
+        text = str(email_policy.header_factory("Subject", text))
+    except (HeaderParseError, LookupError, ValueError):
+        pass  # a header the parser cannot read: keep the text as sent
     # Line breaks and other control characters become spaces, so the subject is one line.
     text = " ".join(_CONTROLS.sub(" ", text).split())[:MAX_SUBJECT]
     # Direction controls written out: "<U+202E>" could otherwise show the subject reversed.
