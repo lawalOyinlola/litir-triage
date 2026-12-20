@@ -79,6 +79,7 @@ describe("contrast", () => {
     ["primary button text", token("primary-foreground"), token("primary")],
     ["ink link on paper", token("primary"), token("background")],
     ["selected row text", token("accent-foreground"), token("accent")],
+    ["selected row date", token("muted-foreground"), token("accent")],
     ["error text on paper", token("destructive"), token("background")],
   ]
   // A verdict badge: its colour as text, on 10% of itself over the card (VerdictBadge).
@@ -86,6 +87,9 @@ describe("contrast", () => {
     const ink = token(`verdict-${v}`)
     pairs.push([`${v} badge on card`, ink, over(ink, 0.1, token("card"))])
     pairs.push([`${v} badge on background`, ink, over(ink, 0.1, token("background"))])
+    // In the triage list (task 15): a row on the desk, and the selected row.
+    pairs.push([`${v} badge on desk`, ink, over(ink, 0.1, token("desk"))])
+    pairs.push([`${v} badge on a selected row`, ink, over(ink, 0.1, token("accent"))])
   }
 
   test.each(pairs)("%s is at least 4.5:1", (_, text, ground) => {
