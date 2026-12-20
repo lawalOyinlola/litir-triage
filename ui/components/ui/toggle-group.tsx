@@ -35,6 +35,7 @@ function ToggleGroup({
   return (
     <ToggleGroupPrimitive.Root
       data-slot="toggle-group"
+      orientation={orientation}
       data-variant={variant}
       data-size={size}
       data-spacing={spacing}
