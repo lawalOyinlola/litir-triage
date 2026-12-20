@@ -1,5 +1,5 @@
-# Tests, lint, a secret scan, static analysis and a dependency scan on every pull request and
-# every push to main (D-133, D-149).
+# Tests, lint, a secret scan, static analysis, a dependency scan and the UI's checks and build on
+# every pull request and every push to main (D-133, D-149, D-150).
 name: CI
 
 on:
@@ -66,6 +66,41 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --exit-code 1
           --log-opts="--all --full-history -m --diff-filter=uxdb" .
 
+  ui:
+    name: UI
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # The pnpm version comes from "packageManager" in ui/package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: ui/package.json
+
+      # --frozen-lockfile fails if ui/pnpm-lock.yaml does not match ui/package.json, instead of
+      # resolving new versions on the runner. pnpm 10 runs no dependency's install scripts unless
+      # ui/pnpm-workspace.yaml allows it.
+      - run: pnpm install --frozen-lockfile
+      # Route types (LayoutProps and the like) come from next typegen; tsc alone cannot see them.
+      - run: pnpm exec next typegen
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm lint
+      - run: pnpm test
+      # No secrets: the UI reads static JSON (D-150), so the build needs none.
+      - run: pnpm build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
   semgrep:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
@@ -93,6 +128,7 @@ jobs:
         run: >-
           "$RUNNER_TEMP/semgrep/bin/semgrep" scan
           --config=p/python --config=p/owasp-top-ten
+          --config=p/typescript --config=p/react --config=p/nextjs
           --metrics=off --json --output semgrep.json .
 
       # Strict (D-149): any result blocks, and so does a file Semgrep could not fully parse, since
