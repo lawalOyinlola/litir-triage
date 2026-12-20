@@ -6,7 +6,7 @@ and shadcn/ui on Radix (D-150). It reads static JSON that the CLI writes; it cal
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev      # http://localhost:3000
-pnpm test     # Vitest: tokens only, and WCAG contrast of the tokens
+pnpm test     # Vitest: tokens only, WCAG contrast, and the triage list against the JSON
 pnpm lint
 pnpm build
 ```
@@ -16,4 +16,9 @@ pnpm build
   raw colour or an arbitrary value; `tests/tokens.test.ts` checks it.
 - Components: `components/ui/` is shadcn's code, added with `pnpm dlx shadcn@4.24.1 add <name>`;
   `components/` holds this app's own.
+- Data: `data/verdicts.json` is written by `uv run python scripts/ui_data.py` from the
+  repository root (the committed emails, analysed offline); a pytest test fails if it is out of
+  date. `lib/verdicts.ts` checks it when the app builds.
+- Routes: `/` is the triage list, `/email/<message_id>` one email (built ahead of time, one page
+  per email), `/tokens` the token specimen sheet from task 14.
 - Before writing Next.js code, read `node_modules/next/dist/docs/` (see `AGENTS.md`).
