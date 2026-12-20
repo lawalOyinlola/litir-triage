@@ -1,6 +1,7 @@
 """CLI tests (task 11). No test makes a network call: without --live none is made, and the --live
 tests swap every live client for a fixed one. Every invented name is reserved (D-135)."""
 
+import base64
 import hashlib
 import os
 import shutil
@@ -174,6 +175,59 @@ def test_a_message_id_that_is_not_utf8_still_gives_json(in_repo, tmp_path, capsy
     assert main(["analyze", str(path)]) == 0
     verdict = Verdict.model_validate_json(capsys.readouterr().out)
     assert verdict.header_message_id == "<\ufffd\ufffd[@]example[.]com>"
+
+
+def verdict_for(tmp_path, capsys, headers: bytes) -> Verdict:
+    path = tmp_path / "m.eml"
+    path.write_bytes(b"From: <a@example.com>\r\n" + headers + b"\r\nhi\r\n")
+    assert main(["analyze", str(path)]) == 0
+    return Verdict.model_validate_json(capsys.readouterr().out)
+
+
+# Task 15 (D-152): the triage list shows each email's subject and date.
+def test_the_subject_is_decoded_on_one_line_with_controls_shown_and_defanged(
+    in_repo, tmp_path, capsys
+):
+    # "Pay =?UTF-8?B?...?=" decodes to "Pay at example.com \u202efdp.exe", folded over two lines.
+    encoded = "Pay at example.com \u202efdp.exe".encode()
+    word = b"=?UTF-8?B?" + base64.b64encode(encoded) + b"?="
+    verdict = verdict_for(tmp_path, capsys, b"Subject: Urgent:\r\n " + word + b"\r\n")
+    assert verdict.subject == "Urgent: Pay at example[.]com <U+202E>fdp[.]exe"
+
+
+def test_control_characters_in_the_subject_become_spaces(in_repo, tmp_path, capsys):
+    verdict = verdict_for(tmp_path, capsys, b"Subject: a\x1b[2Jb\r\n")
+    assert verdict.subject == "a [2Jb"
+
+
+def test_a_broken_encoded_word_is_kept_as_sent(in_repo, tmp_path, capsys):
+    verdict = verdict_for(tmp_path, capsys, b"Subject: =?x-unknown?Q?hi?=\r\n")
+    assert verdict.subject == "=?x-unknown?Q?hi?="
+
+
+def test_a_long_subject_is_cut(in_repo, tmp_path, capsys):
+    verdict = verdict_for(tmp_path, capsys, b"Subject: " + b"a" * 5000 + b"\r\n")
+    assert verdict.subject == "a" * analyze_module.MAX_SUBJECT
+
+
+def test_no_subject_and_no_date_give_none(in_repo, tmp_path, capsys):
+    verdict = verdict_for(tmp_path, capsys, b"Subject:   \r\n")
+    assert verdict.subject is None and verdict.sent_at is None
+
+
+@pytest.mark.parametrize(
+    ("date", "expected"),
+    [
+        (b"Thu, 10 Dec 2026 10:30:00 +0100", datetime(2026, 12, 10, 9, 30, tzinfo=UTC)),
+        (b"Thu, 10 Dec 2026 09:30:00 -0000", datetime(2026, 12, 10, 9, 30, tzinfo=UTC)),
+        (b"Fri, 1 Jan 2100 00:00:00 +0000", datetime(2100, 1, 1, tzinfo=UTC)),  # kept: the UI flags it
+        (b"yesterday", None),
+        (b"Thu, 10 Dec 2026 25:99:00 +0000", None),
+    ],
+)
+def test_the_date_header_is_read_in_utc_or_given_as_none(in_repo, tmp_path, capsys, date, expected):
+    verdict = verdict_for(tmp_path, capsys, b"Date: " + date + b"\r\n")
+    assert verdict.sent_at == expected
 
 
 def test_a_yara_rule_that_does_not_compile_is_a_configuration_error(in_repo, tmp_path, capsys):
