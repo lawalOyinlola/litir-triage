@@ -20,7 +20,7 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Tests | `pytest` | Each rule has an email that fires it |
 | CI | GitHub Actions, actions pinned to commit SHAs (D-133); Gitleaks, Semgrep and Trivy installed at pinned versions and checked against SHA-256 hashes (D-149) | Tests, ruff, a Gitleaks history scan, Semgrep (`p/python`, `p/owasp-top-ten`) and Trivy (every lockfile, dev dependencies too) on every pull request; any Semgrep result or a fixable HIGH or CRITICAL blocks |
 | Lint | `ruff`, pinned in `uv.lock` | One fast tool for lint and format; CI runs the same version |
-| API for the UI | FastAPI | Serves verdicts to the UI locally; Pydantic models are its schemas |
+| Data for the UI | Static JSON written by the CLI (D-150) | One path for local use and the static demo; no server. FastAPI is not needed in milestone 1 |
 
 ## Triage UI (milestone 1, after the engine)
 
@@ -29,6 +29,8 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Framework | Next.js 16, the same major as lawaloyinlola.com, with TypeScript | One framework across the portfolio; read `ui/node_modules/next/dist/docs/` before writing code |
 | Styling | Tailwind CSS 4 with design tokens set before the first component | Tokens first keep every component consistent |
 | Packages | pnpm, as on the site | Same lockfile habits everywhere |
+| Components | shadcn/ui on Radix (D-150), its code in `ui/components/ui` | Accessible behaviour from Radix; the code is ours to trim |
+| Tests | Vitest now; Playwright from task 16 (D-150) | Units and token checks; a real browser to prove the sandbox |
 | Demo hosting | Vercel, static data only | The read-only demo needs no server and no secrets |
 
 ## Milestone 2 (not installed yet)

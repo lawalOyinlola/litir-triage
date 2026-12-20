@@ -90,7 +90,12 @@ choice; the agent explains the options and logs the decision.
 
 ## UI
 
-14. [ ] **Design tokens and primitives.** Check: one screen built from tokens only.
+14. [x] **Design tokens and primitives.** Done 2026-12-17 (D-150): `ui/`, Next.js 16.5.3 with
+    shadcn/ui on Radix. `PRODUCT.md` and `DESIGN.md` (D-151, "The Sorting Desk": ink on warm
+    paper, light first) and their tokens in `ui/app/globals.css`; `VerdictBadge` gives each
+    verdict a word, an icon and a colour. Checked: `ui/tests/tokens.test.ts` (Vitest) fails on
+    a raw colour or an arbitrary value in the app's own files and on any token pair under 4.5:1;
+    the home page is the token specimen sheet.
 15. [ ] **Triage list.** Check: verdict badges match the JSON.
 16. [ ] **Sandboxed email view.** `iframe sandbox` without `allow-scripts` or `allow-same-origin`,
     remote images blocked, its own CSP. Check: a test email that tries to run a script and load a
