@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Design tokens for the triage UI (task 14). "The Sorting Desk" (DESIGN.md): ink on warm paper,
+   light first, for an IT lead in a daylit office and a reviewer opening the demo. Every colour,
+   font and radius a component uses comes from here; components use Tailwind's spacing scale and
+   never a raw colour or an arbitrary value (tests/tokens.test.ts). Dark mode, later, redefines
+   the same names under .dark. */
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Atkinson Hyperlegible Next and Mono (Braille Institute): letters that are easy to confuse,
+     such as I, l and 1 or O and 0, are drawn apart. That is the job here: a lookalike domain
+     (paypa1, rnicrosoft) must look wrong at a glance. */
+  --font-sans: var(--font-atkinson-sans);
+  --font-heading: var(--font-atkinson-sans);
+  --font-mono: var(--font-atkinson-mono);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-desk: var(--desk);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* The only colours with meaning besides the ink accent. Each verdict also has a word and an
+     icon, so colour is never the only signal (WCAG 1.4.1). */
+  --color-verdict-clean: var(--verdict-clean);
+  --color-verdict-suspicious: var(--verdict-suspicious);
+  --color-verdict-phishing: var(--verdict-phishing);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Restrained motion: state changes only. */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Paper neutrals lean warm (hue 85); ink leans indigo (hue 275). No pure white, no pure black. */
+:root {
+  --background: oklch(0.982 0.005 85); /* the paper */
+  --desk: oklch(0.955 0.008 85); /* the desk under it: side panels, toolbars */
+  --foreground: oklch(0.25 0.03 275); /* ink */
+  --card: oklch(0.992 0.003 85);
+  --card-foreground: oklch(0.25 0.03 275);
+  --popover: oklch(0.992 0.003 85);
+  --popover-foreground: oklch(0.25 0.03 275);
+  --primary: oklch(0.44 0.15 275); /* ink indigo: focus, selection, the main action, links */
+  --primary-foreground: oklch(0.985 0.004 85);
+  --secondary: oklch(0.94 0.009 85);
+  --secondary-foreground: oklch(0.25 0.03 275);
+  --muted: oklch(0.95 0.007 85);
+  --muted-foreground: oklch(0.46 0.02 275);
+  --accent: oklch(0.94 0.025 275); /* a selected row: a wash of the ink */
+  --accent-foreground: oklch(0.25 0.03 275);
+  --destructive: oklch(0.5 0.18 27);
+  --border: oklch(0.88 0.01 85);
+  --input: oklch(0.86 0.012 85);
+  --ring: oklch(0.52 0.16 275);
+  --radius: 0.375rem;
+
+  /* Verdict inks, dark enough to read as text on paper and on their own 12% wash. */
+  --verdict-clean: oklch(0.47 0.11 150);
+  --verdict-suspicious: oklch(0.5 0.11 65);
+  --verdict-phishing: oklch(0.5 0.18 27);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
