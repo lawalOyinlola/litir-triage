@@ -16,6 +16,8 @@ def full_verdict() -> dict:
     return {
         "message_id": HASH,
         "header_message_id": "<1[@]example[.]com>",
+        "subject": "Your mailbox is almost full",
+        "sent_at": "2026-12-10T09:00:00Z",
         "analysed_at": "2026-12-10T09:30:00Z",
         "engine_version": "0.1.0",
         "score": 85,
@@ -168,6 +170,7 @@ def test_live_values_are_rejected_without_being_printed(value):
     "path",
     [
         ["header_message_id"],
+        ["subject"],
         ["auth", "dkim", "detail"],
         ["auth", "receiver_header"],
         ["sender", "display_name"],

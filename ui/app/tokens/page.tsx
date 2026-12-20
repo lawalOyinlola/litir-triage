@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { Copy } from "lucide-react"
 
 import { VerdictBadge } from "@/components/verdict-badge"
@@ -5,8 +6,8 @@ import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 
 // Task 14's check: one screen built from the tokens and primitives only. A specimen sheet, not
-// the product: the triage list and reading pane are task 15. Sample values use reserved names
-// (D-135) and are defanged.
+// the product, at /tokens; the triage list is the home page (task 15). Sample values use reserved
+// names (D-135) and are defanged.
 const inks = [
   ["Paper", "bg-background"],
   ["Desk", "bg-desk"],
@@ -16,7 +17,9 @@ const inks = [
   ["Hairline", "bg-border"],
 ] as const
 
-export default function Home() {
+export const metadata: Metadata = { title: "Design tokens · Litir Triage" }
+
+export default function Tokens() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-10 px-6 py-12">
       <header className="flex flex-col gap-1">
@@ -34,8 +37,8 @@ export default function Home() {
         <p className="text-base">
           The link says one site and goes to another, and the sender&apos;s domain is four days old.
         </p>
-        <p className="font-mono text-sm">it-support@mail.sigkollect-helpdesk.test</p>
-        <p className="font-mono text-sm text-muted-foreground">paypa1.example · rnicrosoft.example · O0 Il1</p>
+        <p className="font-mono text-sm">it-support[@]mail[.]sigkollect-helpdesk[.]test</p>
+        <p className="font-mono text-sm text-muted-foreground">paypa1[.]example · rnicrosoft[.]example · O0 Il1</p>
       </section>
 
       <Separator />

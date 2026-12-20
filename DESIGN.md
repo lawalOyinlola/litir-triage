@@ -176,6 +176,9 @@ with the Desk layer or a Hairline instead.
 ### Lists (triage list, task 15)
 - Rows on the Desk layer, Hairline between rows, the selected row in Indigo Wash. Each row: sender,
   subject, time, verdict stamp. No cards, no nested containers.
+- Selection changes at once, with no transition: the IT lead moves through the list many times a
+  day, often by keyboard, and motion there only makes it feel slower.
+- Dates are fixed and in UTC ("10 Dec 2026"), never relative: the demo is built ahead of time.
 
 ## 6. Do's and Don'ts
 

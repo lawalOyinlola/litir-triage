@@ -9,9 +9,13 @@ spend the analyst's quotas.
 
 import hashlib
 import ipaddress
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from email.errors import HeaderParseError
+from email.policy import default as email_policy
+from email.utils import parsedate_to_datetime
 from importlib.metadata import version
 from pathlib import Path
 
@@ -19,12 +23,12 @@ import yara_x
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from litir import urls
-from litir.attachments import attachment_findings, load_yara, scan
+from litir.attachments import attachment_findings, load_yara, scan, shown_name
 from litir.auth import Resolver, check_auth, offline_auth
 from litir.defang import defang
 from litir.domains import decode_header
 from litir.intel import Intel
-from litir.parse import parse
+from litir.parse import ParsedEmail, parse
 from litir.rdap import Rdap, domain_age_days
 from litir.rules import Bands, Rule, evaluate, load_bands, load_rules, score
 from litir.safeyaml import read_yaml
@@ -114,6 +118,42 @@ def iocs(verdict_parts: dict, live_urls: list[str]) -> tuple[Ioc, ...]:
     return tuple(found)
 
 
+MAX_SUBJECT = 1000  # characters kept, before defanging
+_CONTROLS = re.compile(r"[\x00-\x1f\x7f-\x9f]")
+
+
+def subject_of(email: ParsedEmail) -> str | None:
+    """The first Subject header as it can be shown: decoded, on one line, then `shown_name`."""
+    values = email.header("Subject")
+    if not values:
+        return None
+    text = decode_header(values[0])
+    try:
+        # Decodes "=?UTF-8?B?...?=" words and keeps the text around them as it is. The older
+        # email.header.decode_header turns that text into escapes ("\\u4f60") or fails on it.
+        text = str(email_policy.header_factory("Subject", text))
+    except (HeaderParseError, LookupError, ValueError):
+        pass  # a header the parser cannot read: keep the text as sent
+    # Line breaks and other control characters become spaces, so the subject is one line.
+    text = " ".join(_CONTROLS.sub(" ", text).split())[:MAX_SUBJECT]
+    # Direction controls written out: "<U+202E>" could otherwise show the subject reversed.
+    return shown_name(text) or None
+
+
+def sent_at_of(email: ParsedEmail) -> datetime | None:
+    """The first Date header in UTC, or None when it is missing or cannot be read."""
+    values = email.header("Date")
+    if not values:
+        return None
+    try:
+        when = parsedate_to_datetime(decode_header(values[0]).strip())
+        if when.tzinfo is None:  # "-0000": the time is UTC, the sender's zone unknown (RFC 5322)
+            when = when.replace(tzinfo=UTC)
+        return when.astimezone(UTC)
+    except (TypeError, ValueError, OverflowError, IndexError):
+        return None
+
+
 def analyze(raw: bytes, engine: Engine, sha256: str | None = None) -> Verdict:
     """`sha256` is the whole file's digest when `raw` is only its first bytes (`cli.read_email`)."""
     email = parse(raw)
@@ -151,6 +191,8 @@ def analyze(raw: bytes, engine: Engine, sha256: str | None = None) -> Verdict:
         header_message_id=(defang(decode_header(message_ids[0]).strip()) or None)
         if message_ids
         else None,
+        subject=subject_of(email),
+        sent_at=sent_at_of(email),
         analysed_at=engine.now(),
         engine_version=version("litir"),
         score=total,

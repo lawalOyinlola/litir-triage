@@ -1,0 +1,25 @@
+"""The verdicts the UI shows are what the engine writes now (task 15, D-152)."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COMMITTED = ROOT / "ui" / "data" / "verdicts.json"
+
+
+def test_the_committed_ui_data_is_what_the_script_writes(tmp_path):
+    out = tmp_path / "verdicts.json"
+    subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "ui_data.py"), "--out", str(out)],
+        check=True, capture_output=True,
+    )
+    # A hand edit, or an engine or rule change without a rebuild, fails here.
+    assert out.read_bytes() == COMMITTED.read_bytes()
+
+
+def test_the_ui_data_holds_every_committed_email_once():
+    verdicts = json.loads(COMMITTED.read_text(encoding="utf-8"))
+    ids = [v["message_id"] for v in verdicts]
+    assert len(ids) == len(set(ids)) == 54  # 6 sublime-rules, 30 benign, 18 synthetic

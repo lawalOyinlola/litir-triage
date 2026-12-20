@@ -1,0 +1,4073 @@
+[
+  {
+    "message_id": "03e655904ccaf31ed7f57c644bdbfd51117116dd8bcd5e65a97eb537993e9123",
+    "header_message_id": "<synthetic-6[@]example[.]com>",
+    "subject": "Your account needs attention",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "url-text-href-mismatch",
+        "name": "Link text names another domain",
+        "weight": 40,
+        "reason": "A link shows one domain in its text and goes to another organisation's domain (urls.text_href_mismatch is True).",
+        "attack_technique": "T1566.002"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "news[@]example[.]com",
+      "display_name": "Example News",
+      "reply_to": null,
+      "return_path": "news[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]login[.]example[.]net/verify",
+        "visible_text": "www[.]example[.]com/account",
+        "text_href_mismatch": true,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]login[.]example[.]net/verify",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "login[.]example[.]net",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "news[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "1143a85201694f33c4c1a932ed91d1a142b71763147dc7f2ff5b9aca75fbb3ba",
+    "header_message_id": "<km48213[.]receipt[@]koramarket[.]test>",
+    "subject": "Your Kora Market order KM-48213 is confirmed",
+    "sent_at": "2026-12-07T09:02:11Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "orders[@]koramarket[.]test",
+      "display_name": "Kora Market",
+      "reply_to": null,
+      "return_path": "bounces[@]mail[.]koramarket[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]www[.]koramarket[.]test/account/orders/KM-48213",
+        "visible_text": "View your order",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]www[.]koramarket[.]test/account/orders/KM-48213",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "www[.]koramarket[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "orders[@]koramarket[.]test",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "bounces[@]mail[.]koramarket[.]test",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "14592999fd0eadc251eb7af2936607dfc6cc8c45ddf8b3559eb3243031bedeee",
+    "header_message_id": "<synthetic-13[@]example[.]com>",
+    "subject": "New voicemail",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-yara-match",
+        "name": "Attachment matches a YARA rule",
+        "weight": 40,
+        "reason": "An attachment matches a YARA rule for phishing or hidden code (attachments.yara_match is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "voicemail[.]html",
+        "sha256": "71c9c133aa3aded98bbff7cf061178500078c0dbfb51425dfe6e26e6aaf3c168",
+        "declared_type": "text/html",
+        "real_type": "html (.html)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [
+          "html_credential_form"
+        ],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "71c9c133aa3aded98bbff7cf061178500078c0dbfb51425dfe6e26e6aaf3c168",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "150c32b69a0ea8b746621dd437720f7d90090fdf5c527ededc4b1903763fb2da",
+    "header_message_id": "<parts-201[@]example[.]com>",
+    "subject": "Statement",
+    "sent_at": "2026-12-11T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 30,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "email-parse-limit",
+        "name": "Email too big or too deeply built to read",
+        "weight": 30,
+        "reason": "The email is past the parser's limits, so its body and attachments were not checked (email.parse_limit_hit is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billing[@]example[.]com",
+      "display_name": "Billing",
+      "reply_to": null,
+      "return_path": null,
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "billing[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "18ed6cbb81fb439898b985886b61ab823ba5ce96c7d845961df9641a139f86b6",
+    "header_message_id": "<synthetic-7[@]example[.]com>",
+    "subject": "Your December newsletter",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "news[@]example[.]com",
+      "display_name": "Example News",
+      "reply_to": null,
+      "return_path": "news[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]news[.]example[.]com/december",
+        "visible_text": "example[.]com/news",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]news[.]example[.]com/december",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "news[.]example[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "news[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "1995831f30a3e10ce0d4e5421bd4daa389845ff61fd2b6f3f1cde78070a041a3",
+    "header_message_id": "<CAF3min9[@]sigkollect[.]test>",
+    "subject": "Minutes: risk committee, 10 December",
+    "sent_at": "2026-12-10T16:20:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "femi[.]okoro[@]sigkollect[.]test",
+      "display_name": "Femi Okoro",
+      "reply_to": null,
+      "return_path": "femi[.]okoro[@]sigkollect[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "minutes[.]2026-12-10[.]final[.]pdf",
+        "sha256": "92695503570995feb28d3ef6ac384e1cb9b81323373a96a9a2e08d05b644db0b",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 162,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "92695503570995feb28d3ef6ac384e1cb9b81323373a96a9a2e08d05b644db0b",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "femi[.]okoro[@]sigkollect[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "1d7c97a7c4642d2774c00c6e95cbb9e5df3e2841d6e6a3e9ddc825141ec4bf3a",
+    "header_message_id": "<synthetic-1[@]example[.]com>",
+    "subject": "Invoice 42 is overdue",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 20,
+    "label": "clean",
+    "rules_fired": [
+      {
+        "rule_id": "sender-reply-to-mismatch",
+        "name": "Replies go to another organisation",
+        "weight": 20,
+        "reason": "Replies would go to a different organisation than the sender (sender.reply_to_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billing[@]example[.]com",
+      "display_name": "Billing",
+      "reply_to": "billing[@]example[.]org",
+      "return_path": "billing[@]example[.]com",
+      "mismatches": [
+        "Reply-To domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "billing[@]example[.]com",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "billing[@]example[.]org",
+        "source_field": "sender.reply_to"
+      }
+    ]
+  },
+  {
+    "message_id": "210f22b4d73fee5bb18c5a4928ffd9e422695264033913ac554a191cb07e4f96",
+    "header_message_id": "<CA+OXtS_3go_ALphuPVaBYo0yKQJGm5ecvJj4rrZTkPY204R4QQ[@]mail[.]gmail[.]com>",
+    "subject": "Your account is locked",
+    "sent_at": "2020-03-15T21:55:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 70,
+    "label": "phishing",
+    "rules_fired": [
+      {
+        "rule_id": "sender-lookalike-domain",
+        "name": "Sender domain looks like a watchlist brand",
+        "weight": 50,
+        "reason": "The sender's domain imitates the domain of a known brand (sender.lookalike_of is twitter[.]com).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "url-shortener",
+        "name": "Link through a URL shortener",
+        "weight": 20,
+        "reason": "A link goes through a URL shortener that hides its destination (urls.shortener is True).",
+        "attack_technique": "T1566.002"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "no-reply[@]abuse-twitter[.]com",
+      "display_name": "Account Team",
+      "reply_to": null,
+      "return_path": "no-reply[@]abuse-twitter[.]com",
+      "mismatches": [],
+      "lookalike_of": "twitter[.]com",
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]bit[.]ly/33p6BKD",
+        "visible_text": "You can dispute this by filing a complaint here[.]",
+        "text_href_mismatch": false,
+        "shortener": true,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]bit[.]ly/33p6BKD",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "bit[.]ly",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "no-reply[@]abuse-twitter[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "21f801b60109554262e3ab47ad0bf66cc1273db22381b3ca80956a3161aa3a99",
+    "header_message_id": "<synthetic-11[@]example[.]com>",
+    "subject": "Budget sheet",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-macros",
+        "name": "Office document with macros",
+        "weight": 40,
+        "reason": "An Office attachment contains macros (attachments.macros is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "budget[.]xlsm",
+        "sha256": "3f16769b86052ad7f75261664b8433fbec5abad7025271fa95e1b08c81bfa662",
+        "declared_type": "application/vnd[.]ms-excel[.]sheet[.]macroenabled[.]12",
+        "real_type": "office (Office Open XML)",
+        "type_mismatch": false,
+        "macros": true,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "3f16769b86052ad7f75261664b8433fbec5abad7025271fa95e1b08c81bfa662",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "2610a661b82a3ea8e29d82371c3693bc5d79cd2a76edb7d192feaf0a98b1644c",
+    "header_message_id": "<payslip-2026-11-0117[@]northwind[.]test>",
+    "subject": "Your payslip for November 2026",
+    "sent_at": "2026-11-27T15:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 30,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-encrypted-archive",
+        "name": "Encrypted archive",
+        "weight": 30,
+        "reason": "An attachment is an encrypted archive that filters cannot scan (attachments.encrypted_archive is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "payslips[@]northwind[.]test",
+      "display_name": "Northwind Payroll",
+      "reply_to": null,
+      "return_path": "payslips[@]northwind[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "payslip-2026-11[.]zip",
+        "sha256": "6b46dcb33522a179ea0b8d43e249067504e8b806c5c4eec0dd8ec6b69349bc81",
+        "declared_type": "application/zip",
+        "real_type": "archive (.zip)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [
+          "payslip-2026-11[.]pdf"
+        ],
+        "encrypted_archive": true,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "6b46dcb33522a179ea0b8d43e249067504e8b806c5c4eec0dd8ec6b69349bc81",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "payslips[@]northwind[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "35c0a40747cc06ece229dafbdefe328f3531611533b3633344c47c28891228d8",
+    "header_message_id": "<CAN0NPtJ_kr55nppyraX7-s1wNU=3Mos97a-mPaOoKJF=zS6RtQ[@]mail[.]gmail[.]com>",
+    "subject": "Your order has been placed",
+    "sent_at": "2021-03-03T22:51:49Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 100,
+    "label": "phishing",
+    "rules_fired": [
+      {
+        "rule_id": "sender-display-name-brand",
+        "name": "Display name names a brand the domain does not belong to",
+        "weight": 40,
+        "reason": "The display name claims a brand that the sending domain does not belong to (sender.impersonated_brand is Robinhood).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "sender-lookalike-domain",
+        "name": "Sender domain looks like a watchlist brand",
+        "weight": 50,
+        "reason": "The sender's domain imitates the domain of a known brand (sender.lookalike_of is robinhood[.]com).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "sender-punycode-domain",
+        "name": "Sender domain is punycode",
+        "weight": 30,
+        "reason": "The sender's domain is written in punycode, which can hide a look-alike of a known name (sender.from_domain is xn--robnhood-e2a[.]com).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "support[@]xn--robnhood-e2a[.]com",
+      "display_name": "Robinhood",
+      "reply_to": null,
+      "return_path": "support[@]robínhood[.]com",
+      "mismatches": [
+        "the display name names Robinhood, not its domain"
+      ],
+      "lookalike_of": "robinhood[.]com",
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]robínhood[.]com/contact",
+        "visible_text": "contact us",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxps[://]robinhood[.]com/",
+        "visible_text": "robinhood[.]com",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxp[://]robinhood[.]com",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]robínhood[.]com/contact",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "xn--robnhood-e2a[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxps[://]robinhood[.]com/",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "domain",
+        "value": "robinhood[.]com",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxp[://]robinhood[.]com",
+        "source_field": "urls[2]"
+      },
+      {
+        "kind": "email",
+        "value": "support[@]xn--robnhood-e2a[.]com",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "support[@]robínhood[.]com",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "36724ec7341a6255ec820f2669fb9fdd1f934369347df9df6e9d6a49f61a940f",
+    "header_message_id": "<stmt-2026-11[@]harbourbank[.]test>",
+    "subject": "Your November statement is ready",
+    "sent_at": "2026-12-01T07:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "alerts[@]harbourbank[.]test",
+      "display_name": "Harbour Bank",
+      "reply_to": null,
+      "return_path": "alerts[@]harbourbank[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]online[.]harbourbank[.]test/statements",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]online[.]harbourbank[.]test/statements",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "online[.]harbourbank[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "alerts[@]harbourbank[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "3bd2697bd620939f9f1700a03cbabf49660f205d8739c0494628e73ad31b63bb",
+    "header_message_id": "<env-7781-sign[@]signflow[.]example[.]com>",
+    "subject": "Chidi Nwosu sent you a document to sign: Supply agreement 2027",
+    "sent_at": "2026-12-10T14:30:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 20,
+    "label": "clean",
+    "rules_fired": [
+      {
+        "rule_id": "sender-reply-to-mismatch",
+        "name": "Replies go to another organisation",
+        "weight": 20,
+        "reason": "Replies would go to a different organisation than the sender (sender.reply_to_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "notifications[@]signflow[.]example[.]com",
+      "display_name": "Chidi Nwosu via SignFlow",
+      "reply_to": "chidi[.]nwosu[@]brightline[.]test",
+      "return_path": "notifications[@]signflow[.]example[.]com",
+      "mismatches": [
+        "Reply-To domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]app[.]signflow[.]example[.]com/sign/env-7781",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]app[.]signflow[.]example[.]com/sign/env-7781",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "app[.]signflow[.]example[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "notifications[@]signflow[.]example[.]com",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "chidi[.]nwosu[@]brightline[.]test",
+        "source_field": "sender.reply_to"
+      }
+    ]
+  },
+  {
+    "message_id": "3e651295370fb9b0257b2505154d108bd95f4e656a064853f6f479c64038b530",
+    "header_message_id": "<news-50[@]xn--bcherhaus-q9a[.]test>",
+    "subject": "New this week: books for the holidays",
+    "sent_at": "2026-12-09T08:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 30,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "sender-punycode-domain",
+        "name": "Sender domain is punycode",
+        "weight": 30,
+        "reason": "The sender's domain is written in punycode, which can hide a look-alike of a known name (sender.from_domain is xn--bcherhaus-q9a[.]test).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "news[@]xn--bcherhaus-q9a[.]test",
+      "display_name": "Bucherhaus",
+      "reply_to": null,
+      "return_path": "news[@]xn--bcherhaus-q9a[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]xn--bcherhaus-q9a[.]test/holidays",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]xn--bcherhaus-q9a[.]test/holidays",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "xn--bcherhaus-q9a[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "news[@]xn--bcherhaus-q9a[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "3e7cb49f02739a13e8df9c3ea6f47baa32b02a146bdcea06d06ef679c87569cf",
+    "header_message_id": "<synthetic-2[@]example[.]com>",
+    "subject": "Invoice 42",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billing[@]example[.]com",
+      "display_name": "Billing",
+      "reply_to": "help[@]support[.]example[.]com",
+      "return_path": "billing[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "billing[@]example[.]com",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "help[@]support[.]example[.]com",
+        "source_field": "sender.reply_to"
+      }
+    ]
+  },
+  {
+    "message_id": "3e7e66bca3c307924d3fa6462bb8b639b5091491170b94d47ec9fd4a97ab5f43",
+    "header_message_id": "<synthetic-14[@]example[.]com>",
+    "subject": "Quarterly report",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "report[.]pdf",
+        "sha256": "b9ca3ae81a12ed2a253f83860a3201f08a20c77934b3c44c7c621226a87b9397",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 29,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "b9ca3ae81a12ed2a253f83860a3201f08a20c77934b3c44c7c621226a87b9397",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "4b580a3d869faa06032c826341a6d986cafe49e6788ed5de0402594a028fc7d0",
+    "header_message_id": "<synthetic-3[@]example[.]com>",
+    "subject": "December news",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 10,
+    "label": "clean",
+    "rules_fired": [
+      {
+        "rule_id": "sender-return-path-mismatch",
+        "name": "Bounces go to another organisation",
+        "weight": 10,
+        "reason": "The envelope sender belongs to a different organisation than the From address (sender.return_path_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "news[@]example[.]com",
+      "display_name": "News",
+      "reply_to": null,
+      "return_path": "bounce[@]example[.]net",
+      "mismatches": [
+        "Return-Path domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "news[@]example[.]com",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "bounce[@]example[.]net",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "57239640b97528405bf2d68cc3f5c9808d1f8604183d4d3a89015fb72c905dc2",
+    "header_message_id": "<synthetic-4[@]example[.]org>",
+    "subject": "Urgent wire transfer",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "sender-address-in-display-name",
+        "name": "Display name holds a different address",
+        "weight": 40,
+        "reason": "The display name shows an address that is not the real sender (sender.name_address_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "ceo[@]example[.]org",
+      "display_name": "ceo[@]example[.]com",
+      "reply_to": null,
+      "return_path": "ceo[@]example[.]org",
+      "mismatches": [
+        "the display name holds a different address"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "ceo[@]example[.]org",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "58569bfe17cd88baf6c5353c7b1641ff95d5370e71f23ba2062c240642cf6158",
+    "header_message_id": "<CAJt2photos[@]example[.]net>",
+    "subject": "Photos from Sunday",
+    "sent_at": "2026-12-07T19:11:37Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "tunde[.]adeyemi[@]example[.]net",
+      "display_name": "Tunde Adeyemi",
+      "reply_to": null,
+      "return_path": "tunde[.]adeyemi[@]example[.]net",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "sunday-photos[.]zip",
+        "sha256": "6b0a62601cb7e29abae3c061ab6a313890e30a971888568959f4818c002aabf9",
+        "declared_type": "application/zip",
+        "real_type": "archive (.zip)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [
+          "sunday/IMG_2041[.]png",
+          "sunday/IMG_2042[.]png"
+        ],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "6b0a62601cb7e29abae3c061ab6a313890e30a971888568959f4818c002aabf9",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "tunde[.]adeyemi[@]example[.]net",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "5cb87b3df30985c4a82c1960beff702dfed436dce082f126969a488168cd3d99",
+    "header_message_id": "<sp7730192[.]out[@]swiftparcel[.]test>",
+    "subject": "Your parcel SP7730192 is out for delivery",
+    "sent_at": "2026-12-09T06:41:55Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "tracking[@]swiftparcel[.]test",
+      "display_name": "Swift Parcel",
+      "reply_to": null,
+      "return_path": "tracking[@]swiftparcel[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]swiftparcel[.]test/track/SP7730192",
+        "visible_text": "hxxps[://]swiftparcel[.]test/track/SP7730192",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]swiftparcel[.]test/track/SP7730192",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "swiftparcel[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "tracking[@]swiftparcel[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "5da6bd3da409f508401efc5da2e52829dc81222da97bf3eecc9afb4242d39868",
+    "header_message_id": "<synthetic-12[@]example[.]com>",
+    "subject": "Scanned documents",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 100,
+    "label": "phishing",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-double-extension",
+        "name": "Executable behind a document extension",
+        "weight": 50,
+        "reason": "An attachment name hides an executable behind a document extension (attachments.double_extension is True).",
+        "attack_technique": "T1566.001"
+      },
+      {
+        "rule_id": "attachment-encrypted-archive",
+        "name": "Encrypted archive",
+        "weight": 30,
+        "reason": "An attachment is an encrypted archive that filters cannot scan (attachments.encrypted_archive is True).",
+        "attack_technique": "T1566.001"
+      },
+      {
+        "rule_id": "attachment-executable",
+        "name": "Executable attachment",
+        "weight": 60,
+        "reason": "The email carries a program or script, directly or inside a ZIP (attachments.executable is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "documents[.]zip",
+        "sha256": "8227d16d283cba090b6b7585453f1af2f450c7bf403d11685832ffa0faf0bb49",
+        "declared_type": "application/zip",
+        "real_type": "archive (.zip)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [
+          "scans/scan[.]pdf[.]exe",
+          "readme[.]txt"
+        ],
+        "encrypted_archive": true,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "8227d16d283cba090b6b7585453f1af2f450c7bf403d11685832ffa0faf0bb49",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "639e25fc2a6373bb4e1353476873a57e4cbb5dfed4c8faca6ab48aa0f0979c1c",
+    "header_message_id": "<synthetic-17[@]example[.]com>",
+    "subject": "Statement",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billing[@]example[.]com",
+      "display_name": "Billing",
+      "reply_to": null,
+      "return_path": "billing[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]docs[.]example[.]org/statement",
+        "visible_text": "view statement",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]docs[.]example[.]org/statement",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "docs[.]example[.]org",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "billing[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "664732fcf97b7a65bebf60d835aa18772a3aa7c276f64b0c30be17e0a805b14d",
+    "header_message_id": "<reset-91c2[@]tallyapp[.]test>",
+    "subject": "Reset your Tally password",
+    "sent_at": "2026-12-08T13:22:09Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "no-reply[@]tallyapp[.]test",
+      "display_name": "Tally",
+      "reply_to": null,
+      "return_path": "no-reply[@]tallyapp[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]app[.]tallyapp[.]test/reset?token=9f1c2e7a",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]app[.]tallyapp[.]test/reset?token=9f1c2e7a",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "app[.]tallyapp[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "no-reply[@]tallyapp[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "67dfe3a7b4a1809d3f73222b77f408e80cd2106e0f42d77277f737ddab203a7d",
+    "header_message_id": "<estmt-2026-11[@]harbourbank[.]test>",
+    "subject": "Your November e-statement",
+    "sent_at": "2026-12-01T07:05:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 30,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-scan-incomplete",
+        "name": "Attachment could not be checked in full",
+        "weight": 30,
+        "reason": "An attachment could not be checked in full, so what it holds is unknown (attachments.scan_incomplete is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "estatements[@]harbourbank[.]test",
+      "display_name": "Harbour Bank",
+      "reply_to": null,
+      "return_path": "estatements[@]harbourbank[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "Statement-Nov-2026[.]pdf",
+        "sha256": "b53b20a5fc84da29a2f2e035a64ed79bad4961547eb7e3bdf0cb5badc204eef7",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": true,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "b53b20a5fc84da29a2f2e035a64ed79bad4961547eb7e3bdf0cb5badc204eef7",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "estatements[@]harbourbank[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "6cbaa78be3f5fc91864a90a5701509638b3ee057e3d84ba5addf0c9e777d642b",
+    "header_message_id": "<inv-bl-2026-1150[@]brightline[.]test>",
+    "subject": "Invoice BL-2026-1150",
+    "sent_at": "2026-11-30T08:05:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "accounts[@]brightline[.]test",
+      "display_name": "Brightline Supplies",
+      "reply_to": null,
+      "return_path": "accounts[@]brightline[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "Invoice-BL-2026-1150[.]pdf",
+        "sha256": "5225738c303c6f3ffc6cb836b9cf965b4fcd8e59fe285ee38c16253bf884b357",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 163,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "5225738c303c6f3ffc6cb836b9cf965b4fcd8e59fe285ee38c16253bf884b357",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "accounts[@]brightline[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "725beacd5127e0495957f9fea2c1499814986ca73eafc04d588753fb082a2968",
+    "header_message_id": "<CAFi1TxEVfDmZMM_X8V4=nSR5R==ZKM_eg2vaONDpJDW3vwTtCw[@]mail[.]gmail[.]com>",
+    "subject": "FedEx Shipment 124796864833 Notification",
+    "sent_at": "2019-11-25T17:23:40Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 100,
+    "label": "phishing",
+    "rules_fired": [
+      {
+        "rule_id": "sender-display-name-brand",
+        "name": "Display name names a brand the domain does not belong to",
+        "weight": 40,
+        "reason": "The display name claims a brand that the sending domain does not belong to (sender.impersonated_brand is FedEx).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "sender-lookalike-domain",
+        "name": "Sender domain looks like a watchlist brand",
+        "weight": 50,
+        "reason": "The sender's domain imitates the domain of a known brand (sender.lookalike_of is fedex[.]com).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "url-free-hosting",
+        "name": "Link to free file or site hosting",
+        "weight": 20,
+        "reason": "A link goes to free file or site hosting that anyone can publish to (urls.free_hosting is True).",
+        "attack_technique": "T1566.002"
+      },
+      {
+        "rule_id": "url-text-href-mismatch",
+        "name": "Link text names another domain",
+        "weight": 40,
+        "reason": "A link shows one domain in its text and goes to another organisation's domain (urls.text_href_mismatch is True).",
+        "attack_technique": "T1566.002"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "trackingupdates[@]deliver-fedex[.]com",
+      "display_name": "Fedex Tracking Updates",
+      "reply_to": null,
+      "return_path": "trackingupdates[@]deliver-fedex[.]com",
+      "mismatches": [
+        "the display name names FedEx, not its domain"
+      ],
+      "lookalike_of": "fedex[.]com",
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]drive[.]google[.]com/file/d/1qtm5hdD1b-Z4XPhkvoWHH72jbQaJyRu8/view?usp=sharing",
+        "visible_text": "hxxps[://]www[.]fedex[.]com/apps/fedextrack/?action=track&tracknumbers=1247968644545833&language=en&opco=FDEG&clientype=ivother",
+        "text_href_mismatch": true,
+        "shortener": false,
+        "free_hosting": true,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxp[://]fedex[.]com/",
+        "visible_text": "fedex[.]com",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxps[://]www[.]fedex[.]com/apps/fedextrack/?action=track&tracknumbers=124796864833&language=en&opco=FDEG&clientype=ivother",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxp[://]fedex[.]com",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]drive[.]google[.]com/file/d/1qtm5hdD1b-Z4XPhkvoWHH72jbQaJyRu8/view?usp=sharing",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "drive[.]google[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxp[://]fedex[.]com/",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "domain",
+        "value": "fedex[.]com",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxps[://]www[.]fedex[.]com/apps/fedextrack/?action=track&tracknumbers=124796864833&language=en&opco=FDEG&clientype=ivother",
+        "source_field": "urls[2]"
+      },
+      {
+        "kind": "domain",
+        "value": "www[.]fedex[.]com",
+        "source_field": "urls[2]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxp[://]fedex[.]com",
+        "source_field": "urls[3]"
+      },
+      {
+        "kind": "email",
+        "value": "trackingupdates[@]deliver-fedex[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "728382382f4792a49fc75cd2bfecc4d6e3a6c9dec529933be5c9d0726810fc6b",
+    "header_message_id": "<otp-4e81[@]tallyapp[.]test>",
+    "subject": "Your Tally sign-in code",
+    "sent_at": "2026-12-08T13:25:40Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "no-reply[@]tallyapp[.]test",
+      "display_name": "Tally",
+      "reply_to": null,
+      "return_path": "no-reply[@]tallyapp[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "no-reply[@]tallyapp[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "74654b61ab71a6378ef6cc4bc036f5c7f45ad5fa93e4008fd5b104bff956226c",
+    "header_message_id": "<lw-2026-49[@]ledgerweekly[.]test>",
+    "subject": "The Ledger Weekly: what the new tax rules mean for small firms",
+    "sent_at": "2026-12-03T05:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "newsletter[@]ledgerweekly[.]test",
+      "display_name": "The Ledger Weekly",
+      "reply_to": null,
+      "return_path": "bounce[@]lists[.]ledgerweekly[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]ledgerweekly[.]test/2026/12/tax-rules-small-firms",
+        "visible_text": "What the new tax rules mean for small firms",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxps[://]ledgerweekly[.]test/2026/12/three-questions",
+        "visible_text": "Three questions to ask your accountant before January",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxps[://]ledgerweekly[.]test/unsubscribe?u=4471",
+        "visible_text": "Unsubscribe",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [
+      {
+        "filename": "logo[.]png",
+        "sha256": "961f43346f8b59771300bad5f553afc7df045beca805e16b9ce2bad021a40626",
+        "declared_type": "image/png",
+        "real_type": "image (.png)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]ledgerweekly[.]test/2026/12/tax-rules-small-firms",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "ledgerweekly[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxps[://]ledgerweekly[.]test/2026/12/three-questions",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxps[://]ledgerweekly[.]test/unsubscribe?u=4471",
+        "source_field": "urls[2]"
+      },
+      {
+        "kind": "sha256",
+        "value": "961f43346f8b59771300bad5f553afc7df045beca805e16b9ce2bad021a40626",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "newsletter[@]ledgerweekly[.]test",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "bounce[@]lists[.]ledgerweekly[.]test",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "759960133e256465afe15624eca038d21d10c4b3e42bda665f6d1a4f2fe50ce4",
+    "header_message_id": "<tix-55120[@]gidilive[.]test>",
+    "subject": "Your tickets for Lagos Jazz Night",
+    "sent_at": "2026-12-05T18:45:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "tickets[@]gidilive[.]test",
+      "display_name": "Gidi Live",
+      "reply_to": null,
+      "return_path": "tickets[@]gidilive[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "tickets-55120[.]pdf",
+        "sha256": "29914dee28d2e16e5f6398c1c0fc4a78a3b475f1579517dc93cd449856048b42",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 99,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "29914dee28d2e16e5f6398c1c0fc4a78a3b475f1579517dc93cd449856048b42",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "tickets[@]gidilive[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "76e8c0e3a99adb15b6341dae8f32149f33a54cff9b97bf9e6093612ae9a50e40",
+    "header_message_id": "<CAN9meetup[@]example[.]org>",
+    "subject": "[appsec-lagos] December meetup: slides and recording",
+    "sent_at": "2026-12-10T20:05:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 30,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "sender-reply-to-mismatch",
+        "name": "Replies go to another organisation",
+        "weight": 20,
+        "reason": "Replies would go to a different organisation than the sender (sender.reply_to_differs is True).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "sender-return-path-mismatch",
+        "name": "Bounces go to another organisation",
+        "weight": 10,
+        "reason": "The envelope sender belongs to a different organisation than the From address (sender.return_path_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "ngozi[.]eze[@]example[.]org",
+      "display_name": "Ngozi Eze",
+      "reply_to": "appsec-lagos[@]lists[.]example[.]net",
+      "return_path": "appsec-lagos-bounces[@]lists[.]example[.]net",
+      "mismatches": [
+        "Reply-To domain differs from the From domain",
+        "Return-Path domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]lists[.]example[.]net/appsec-lagos/2026-12",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]lists[.]example[.]net/appsec-lagos/2026-12",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "lists[.]example[.]net",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "ngozi[.]eze[@]example[.]org",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "appsec-lagos[@]lists[.]example[.]net",
+        "source_field": "sender.reply_to"
+      },
+      {
+        "kind": "email",
+        "value": "appsec-lagos-bounces[@]lists[.]example[.]net",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "78eb6a91075f74665e75c7d4618df0ca5f073aaace02a74b478eda074f37eb0c",
+    "header_message_id": "<synthetic-10[@]example[.]com>",
+    "subject": "Slides for Monday",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-macros",
+        "name": "Office document with macros",
+        "weight": 40,
+        "reason": "An Office attachment contains macros (attachments.macros is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "slides[.]ppt",
+        "sha256": "618644f5fe56d83b13cbc0f95f944a88617ab096088fbfcc52d395ef84424ea4",
+        "declared_type": "application/vnd[.]ms-powerpoint",
+        "real_type": "office (OLE compound file)",
+        "type_mismatch": false,
+        "macros": true,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "618644f5fe56d83b13cbc0f95f944a88617ab096088fbfcc52d395ef84424ea4",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "798f0e30d540942b93f2f2ba5dc4ca80b08a66565fcad865099c6ed5024cd2c2",
+    "header_message_id": "<synthetic-15[@]example[.]com>",
+    "subject": "Contract to sign",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 30,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-scan-incomplete",
+        "name": "Attachment could not be checked in full",
+        "weight": 30,
+        "reason": "An attachment could not be checked in full, so what it holds is unknown (attachments.scan_incomplete is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "contract[.]docx",
+        "sha256": "df564a0c57ebbf0bfd37204027661411829cb19cc20ace2e28dc27b09331b606",
+        "declared_type": "application/vnd[.]openxmlformats-officedocument[.]wordprocessingml[.]document",
+        "real_type": "office (Office Open XML)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": true,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "df564a0c57ebbf0bfd37204027661411829cb19cc20ace2e28dc27b09331b606",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "82640e15215354822f70709e57b40447600bacc5d9e55a36bac8ba33485fdb4c",
+    "header_message_id": "<deals-1211[@]shop[.]example[.]org>",
+    "subject": "Up to 40% off home office, this weekend only",
+    "sent_at": "2026-12-11T06:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 50,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "sender-return-path-mismatch",
+        "name": "Bounces go to another organisation",
+        "weight": 10,
+        "reason": "The envelope sender belongs to a different organisation than the From address (sender.return_path_differs is True).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "url-text-href-mismatch",
+        "name": "Link text names another domain",
+        "weight": 40,
+        "reason": "A link shows one domain in its text and goes to another organisation's domain (urls.text_href_mismatch is True).",
+        "attack_technique": "T1566.002"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "deals[@]shop[.]example[.]org",
+      "display_name": "Okra Home",
+      "reply_to": null,
+      "return_path": "bounce-oh-1211[@]mail[.]sendwave[.]example[.]com",
+      "mismatches": [
+        "Return-Path domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]click[.]sendwave[.]example[.]com/l/oh-1211/a81f",
+        "visible_text": "shop[.]example[.]org/sale",
+        "text_href_mismatch": true,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxps[://]click[.]sendwave[.]example[.]com/unsub/oh-1211",
+        "visible_text": "Unsubscribe",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxp[://]shop[.]example[.]org/sale",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]click[.]sendwave[.]example[.]com/l/oh-1211/a81f",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "click[.]sendwave[.]example[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxps[://]click[.]sendwave[.]example[.]com/unsub/oh-1211",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxp[://]shop[.]example[.]org/sale",
+        "source_field": "urls[2]"
+      },
+      {
+        "kind": "domain",
+        "value": "shop[.]example[.]org",
+        "source_field": "urls[2]"
+      },
+      {
+        "kind": "email",
+        "value": "deals[@]shop[.]example[.]org",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "bounce-oh-1211[@]mail[.]sendwave[.]example[.]com",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "83ff65349ff067171f019c12fd3a5e6bb930e1cc3d7f769deeb003e4c1e50e90",
+    "header_message_id": "<CAO_do4n4jwcfabQcEScYd9oSjDytgm_PveKKiF_gtBEYL8a0XQ[@]mail[.]gmail[.]com>",
+    "subject": "Urgent: Need W2s",
+    "sent_at": "2019-10-21T18:23:24Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "joshkamdjou90[@]gmail[.]com",
+      "display_name": "Joshua Kamdjou",
+      "reply_to": null,
+      "return_path": "joshkamdjou90[@]gmail[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "joshkamdjou90[@]gmail[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "8644737ab2767c1a43b65597ada3d75fe2449bdba12388ece6c9b007dcbdb51e",
+    "header_message_id": "<cal-q1plan[@]sigkollect[.]test>",
+    "subject": "Invitation: Q1 planning, Tue 15 Dec 10:00",
+    "sent_at": "2026-12-10T07:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "kemi[.]adebayo[@]sigkollect[.]test",
+      "display_name": "Kemi Adebayo",
+      "reply_to": null,
+      "return_path": "kemi[.]adebayo[@]sigkollect[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]meet[.]sigkollect[.]test/q1-planning",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [
+      {
+        "filename": null,
+        "sha256": "046307f2f1ef63eef9750d3eaa31fea14b02d4df0eaf796a1a20fa9d84c3af6b",
+        "declared_type": "text/calendar",
+        "real_type": "text/calendar",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      },
+      {
+        "filename": "invite[.]ics",
+        "sha256": "984f92c2844dd332216bef817b59cd577650772b83c4918f46c797df9790cf24",
+        "declared_type": "application/ics",
+        "real_type": "text/calendar",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]meet[.]sigkollect[.]test/q1-planning",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "meet[.]sigkollect[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "sha256",
+        "value": "046307f2f1ef63eef9750d3eaa31fea14b02d4df0eaf796a1a20fa9d84c3af6b",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "sha256",
+        "value": "984f92c2844dd332216bef817b59cd577650772b83c4918f46c797df9790cf24",
+        "source_field": "attachments[1]"
+      },
+      {
+        "kind": "email",
+        "value": "kemi[.]adebayo[@]sigkollect[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "878dc72eea8934f8171e88d28f281bd33dfa9335d306874ee2faf4f1c78d0265",
+    "header_message_id": "<synthetic-5[@]new-domain[.]test>",
+    "subject": "Updated bank details",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "accounts[@]new-domain[.]test",
+      "display_name": "Accounts",
+      "reply_to": null,
+      "return_path": "accounts[@]new-domain[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "accounts[@]new-domain[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "87af0a637cd64df5109edf8b4759bce83b87527482572b9b0ab96b70230d00bd",
+    "header_message_id": "<it-maint-1212[@]sigkollect[.]test>",
+    "subject": "Planned maintenance on Saturday 12 December",
+    "sent_at": "2026-12-09T15:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "it[@]sigkollect[.]test",
+      "display_name": "SigKollect IT",
+      "reply_to": null,
+      "return_path": "it[@]sigkollect[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]status[.]sigkollect[.]test",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]status[.]sigkollect[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "status[.]sigkollect[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "it[@]sigkollect[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "8e72c23314940f15af64d9a0b9492d81329db55be480132a556f6ce54ab601fa",
+    "header_message_id": "<CAO_do4=wmXgtaHSLwiVMjYrpG_dx=jjroj_BBSwTrEa+oLC2Tw[@]mail[.]gmail[.]com>",
+    "subject": "Outline for new project",
+    "sent_at": "2020-03-15T21:55:04Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 20,
+    "label": "clean",
+    "rules_fired": [
+      {
+        "rule_id": "url-free-hosting",
+        "name": "Link to free file or site hosting",
+        "weight": 20,
+        "reason": "A link goes to free file or site hosting that anyone can publish to (urls.free_hosting is True).",
+        "attack_technique": "T1566.002"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "ianthiel74[@]gmail[.]com",
+      "display_name": "Ian Thiel",
+      "reply_to": null,
+      "return_path": "ianthiel74[@]gmail[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]docs[.]google[.]com/document/d/17i65HNqXrfLkzu7iRziIOl7KucYY7Mud3U40IZD2d5k/edit",
+        "visible_text": "hxxps[://]docs[.]google[.]com/document/d/17i65HNqXrfLkzu7iRziIOl7KucYY7Mud3U40IZD2d5k/edit",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": true,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]docs[.]google[.]com/document/d/17i65HNqXrfLkzu7iRziIOl7KucYY7Mud3U40IZD2d5k/edit",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "docs[.]google[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "ianthiel74[@]gmail[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "90f0396a51a177090e12714202907a33ad4225f924cd0df93fe0a582fcda0367",
+    "header_message_id": "<synthetic-9[@]example[.]com>",
+    "subject": "Invoice 43",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 100,
+    "label": "phishing",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-executable",
+        "name": "Executable attachment",
+        "weight": 60,
+        "reason": "The email carries a program or script, directly or inside a ZIP (attachments.executable is True).",
+        "attack_technique": "T1566.001"
+      },
+      {
+        "rule_id": "attachment-rtlo-filename",
+        "name": "Right-to-left trick in a file name",
+        "weight": 60,
+        "reason": "An attachment name uses a direction control to show a false extension (attachments.rtlo_filename is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "invoice<U+202E>fdp[.]exe",
+        "sha256": "448d67c89f1232913ab8c9f2a18a5344c05ed1c7b69d3aa06205a2eae6376973",
+        "declared_type": "application/octet-stream",
+        "real_type": "executable (.exe)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "448d67c89f1232913ab8c9f2a18a5344c05ed1c7b69d3aa06205a2eae6376973",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "94cbdf58e1a608afd67ee8dbd0c460cf63f76ebe3fe82ef87d976df497cdac27",
+    "header_message_id": "<term-end-2026[@]palmgrove[.]test>",
+    "subject": "End of term: dates and the carol service",
+    "sent_at": "2026-12-04T14:10:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]palmgrove[.]test",
+      "display_name": "Palmgrove School",
+      "reply_to": null,
+      "return_path": "office[@]palmgrove[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]palmgrove[.]test/calendar",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]palmgrove[.]test/calendar",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "palmgrove[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]palmgrove[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "9c092ae49bd5dba4d7588e3a68207dc42caced88f414c38404fd2885ad355d98",
+    "header_message_id": "<renew-20261211[@]reelbox[.]test>",
+    "subject": "Your Reelbox plan renews in 7 days",
+    "sent_at": "2026-12-04T08:30:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billing[@]reelbox[.]test",
+      "display_name": "Reelbox",
+      "reply_to": null,
+      "return_path": "billing[@]reelbox[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]www[.]reelbox[.]test/account/billing",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]www[.]reelbox[.]test/account/billing",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "www[.]reelbox[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "billing[@]reelbox[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "a3cfdd4c85f0a449a5587bc8905a87204855ac85aec4f25f1be7919c046bc8a8",
+    "header_message_id": "<lw-2026-50[@]ledgerweekly[.]test>",
+    "subject": "The Ledger Weekly: year in review",
+    "sent_at": "2026-12-10T05:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 10,
+    "label": "clean",
+    "rules_fired": [
+      {
+        "rule_id": "sender-return-path-mismatch",
+        "name": "Bounces go to another organisation",
+        "weight": 10,
+        "reason": "The envelope sender belongs to a different organisation than the From address (sender.return_path_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "newsletter[@]ledgerweekly[.]test",
+      "display_name": "The Ledger Weekly",
+      "reply_to": null,
+      "return_path": "bounce-4471-50[@]mail[.]sendwave[.]example[.]com",
+      "mismatches": [
+        "Return-Path domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]ledgerweekly[.]test/2026/12/year-in-review",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      },
+      {
+        "defanged_url": "hxxps[://]ledgerweekly[.]test/unsubscribe?u=4471",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]ledgerweekly[.]test/2026/12/year-in-review",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "ledgerweekly[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "url",
+        "value": "hxxps[://]ledgerweekly[.]test/unsubscribe?u=4471",
+        "source_field": "urls[1]"
+      },
+      {
+        "kind": "email",
+        "value": "newsletter[@]ledgerweekly[.]test",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "bounce-4471-50[@]mail[.]sendwave[.]example[.]com",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "a60c2a92b3b08cbdb81a7818836eb2914903358df345c707a7b7bac061fb12c2",
+    "header_message_id": "<hr-leave-2027[@]sigkollect[.]test>",
+    "subject": "Updated leave policy for 2027",
+    "sent_at": "2026-12-07T10:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "people[@]sigkollect[.]test",
+      "display_name": "SigKollect People Team",
+      "reply_to": null,
+      "return_path": "people[@]sigkollect[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "Leave-policy-2027[.]docx",
+        "sha256": "eb2e2b9c1494738ef8c36d60eaf9c624b8d7a44ed39292e3888a965acf131bbc",
+        "declared_type": "application/vnd[.]openxmlformats-officedocument[.]wordprocessingml[.]document",
+        "real_type": "office (Office Open XML)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "eb2e2b9c1494738ef8c36d60eaf9c624b8d7a44ed39292e3888a965acf131bbc",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "people[@]sigkollect[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "a7a5d00aa6a691906bd6d2cb379f3797e14053c841c4670d664a9dc4f15387f9",
+    "header_message_id": "<survey-48213[@]koramarket[.]test>",
+    "subject": "How did we do?",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "feedback[@]koramarket[.]test",
+      "display_name": "Kora Market",
+      "reply_to": null,
+      "return_path": "bounces[@]mail[.]koramarket[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]www[.]koramarket[.]test/feedback/KM-48213",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]www[.]koramarket[.]test/feedback/KM-48213",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "www[.]koramarket[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "feedback[@]koramarket[.]test",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "bounces[@]mail[.]koramarket[.]test",
+        "source_field": "sender.return_path"
+      }
+    ]
+  },
+  {
+    "message_id": "b698842a9734421be360eb3796cd8805770024afc5543a41e247ebcaa512bce2",
+    "header_message_id": "<ticket-88213-3[@]reelbox[.]test>",
+    "subject": "[Ticket 88213] Your refund request",
+    "sent_at": "2026-12-04T12:40:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 20,
+    "label": "clean",
+    "rules_fired": [
+      {
+        "rule_id": "sender-reply-to-mismatch",
+        "name": "Replies go to another organisation",
+        "weight": 20,
+        "reason": "Replies would go to a different organisation than the sender (sender.reply_to_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "support[@]reelbox[.]test",
+      "display_name": "Reelbox Support",
+      "reply_to": "support+t88213[@]reelbox[.]helpdesk[.]example[.]net",
+      "return_path": "support[@]reelbox[.]test",
+      "mismatches": [
+        "Reply-To domain differs from the From domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "support[@]reelbox[.]test",
+        "source_field": "sender.from_address"
+      },
+      {
+        "kind": "email",
+        "value": "support+t88213[@]reelbox[.]helpdesk[.]example[.]net",
+        "source_field": "sender.reply_to"
+      }
+    ]
+  },
+  {
+    "message_id": "b916483463de3b3a13a3e7d121385c127292d82f5ccc2806663f1e8c8c6853e0",
+    "header_message_id": "<signin-77aa[@]tallyapp[.]test>",
+    "subject": "New sign-in to your Tally account",
+    "sent_at": "2026-12-08T13:26:02Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "security[@]tallyapp[.]test",
+      "display_name": "Tally",
+      "reply_to": null,
+      "return_path": "security[@]tallyapp[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]app[.]tallyapp[.]test/security",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]app[.]tallyapp[.]test/security",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "app[.]tallyapp[.]test",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "security[@]tallyapp[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "bb715c4a953b45c6051beaf9f7010c4498e070c3bd7069658eb783f4091ab366",
+    "header_message_id": "<CAF3x9q2[@]sigkollect[.]test>",
+    "subject": "Re: lunch on Friday?",
+    "sent_at": "2026-12-10T11:18:44Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "femi[.]okoro[@]sigkollect[.]test",
+      "display_name": "Femi Okoro",
+      "reply_to": null,
+      "return_path": "femi[.]okoro[@]sigkollect[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "email",
+        "value": "femi[.]okoro[@]sigkollect[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "cd4b04cec0d61b3f093fbb86ca638816cfb0c695cf7ab176879f360276107e51",
+    "header_message_id": "<bill-122026-5531[@]lagoonpower[.]test>",
+    "subject": "Your December bill",
+    "sent_at": "2026-12-01T06:15:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "bills[@]lagoonpower[.]test",
+      "display_name": "Lagoon Power",
+      "reply_to": null,
+      "return_path": "bills[@]lagoonpower[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "Lagoon-Power-bill-December-2026[.]pdf",
+        "sha256": "0084651d44ba542ba23a48cae29d2efe075f02bb486f4171975ca252e265406b",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 109,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "0084651d44ba542ba23a48cae29d2efe075f02bb486f4171975ca252e265406b",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "bills[@]lagoonpower[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "d2879a744e5cdda0ddeb811ec36c680abf6832c04eae3585540660e1f328b556",
+    "header_message_id": "<synthetic-8[@]example[.]com>",
+    "subject": "Invoice 42",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 100,
+    "label": "phishing",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-double-extension",
+        "name": "Executable behind a document extension",
+        "weight": 50,
+        "reason": "An attachment name hides an executable behind a document extension (attachments.double_extension is True).",
+        "attack_technique": "T1566.001"
+      },
+      {
+        "rule_id": "attachment-executable",
+        "name": "Executable attachment",
+        "weight": 60,
+        "reason": "The email carries a program or script, directly or inside a ZIP (attachments.executable is True).",
+        "attack_technique": "T1566.001"
+      },
+      {
+        "rule_id": "attachment-type-mismatch",
+        "name": "Attachment is not what it claims",
+        "weight": 40,
+        "reason": "An attachment's content is a different kind of file than its name or type claims (attachments.type_mismatch is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "office[@]example[.]com",
+      "display_name": "Office",
+      "reply_to": null,
+      "return_path": "office[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "invoice[.]pdf[.]exe",
+        "sha256": "448d67c89f1232913ab8c9f2a18a5344c05ed1c7b69d3aa06205a2eae6376973",
+        "declared_type": "application/pdf",
+        "real_type": "executable (.exe)",
+        "type_mismatch": true,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "448d67c89f1232913ab8c9f2a18a5344c05ed1c7b69d3aa06205a2eae6376973",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "office[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "dfc877beb9b4aa045ff38624e8f990e4a30985de923620cb1ad616fcc456da94",
+    "header_message_id": "<CAO_do4mciapTz0gawp-q84-Ta8bVxYpUzfBFphEQU3B5jkC7Cw[@]mail[.]gmail[.]com>",
+    "subject": "Your recent Amazon order is on hold",
+    "sent_at": "2020-03-15T21:55:04Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 60,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "sender-display-name-brand",
+        "name": "Display name names a brand the domain does not belong to",
+        "weight": 40,
+        "reason": "The display name claims a brand that the sending domain does not belong to (sender.impersonated_brand is Amazon).",
+        "attack_technique": "T1566"
+      },
+      {
+        "rule_id": "url-shortener",
+        "name": "Link through a URL shortener",
+        "weight": 20,
+        "reason": "A link goes through a URL shortener that hides its destination (urls.shortener is True).",
+        "attack_technique": "T1566.002"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billingservices[.]amazon[.]com[@]gmail[.]com",
+      "display_name": "Amazon",
+      "reply_to": null,
+      "return_path": "billingservices[.]amazon[.]com[@]gmail[.]com",
+      "mismatches": [
+        "the display name names Amazon, not its domain"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]bit[.]ly/33p6BKD",
+        "visible_text": "Update Billing",
+        "text_href_mismatch": false,
+        "shortener": true,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]bit[.]ly/33p6BKD",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "bit[.]ly",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "billingservices[.]amazon[.]com[@]gmail[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "e05dd933864990292421b1e45f9d6f5372ae88bf02aa30989a8966dd9fa21ad3",
+    "header_message_id": "<synthetic-16[@]example[.]com>",
+    "subject": "Invoice ready",
+    "sent_at": "2026-12-10T09:00:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "billing[@]example[.]com",
+      "display_name": "Billing",
+      "reply_to": null,
+      "return_path": "billing[@]example[.]com",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]files[.]example[.]org/invoice/download",
+        "visible_text": "open invoice",
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]files[.]example[.]org/invoice/download",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "files[.]example[.]org",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "billing[@]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "eaab9601cacc49c436e891669d27839b5622fe0015c0dfb496688a9315a291bc",
+    "header_message_id": "<comment-5f2a[@]docs[.]example[.]com>",
+    "subject": "Kemi Adebayo commented on Risk register 2027",
+    "sent_at": "2026-12-09T10:47:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "sender-address-in-display-name",
+        "name": "Display name holds a different address",
+        "weight": 40,
+        "reason": "The display name shows an address that is not the real sender (sender.name_address_differs is True).",
+        "attack_technique": "T1566"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "comments-noreply[@]docs[.]example[.]com",
+      "display_name": "kemi[.]adebayo[@]sigkollect[.]test (Example Docs)",
+      "reply_to": null,
+      "return_path": "comments-noreply[@]docs[.]example[.]com",
+      "mismatches": [
+        "the display name holds a different address"
+      ],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [
+      {
+        "defanged_url": "hxxps[://]docs[.]example[.]com/d/rr2027#comment-5f2a",
+        "visible_text": null,
+        "text_href_mismatch": false,
+        "shortener": false,
+        "free_hosting": false,
+        "intel": []
+      }
+    ],
+    "attachments": [],
+    "iocs": [
+      {
+        "kind": "url",
+        "value": "hxxps[://]docs[.]example[.]com/d/rr2027#comment-5f2a",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "domain",
+        "value": "docs[.]example[.]com",
+        "source_field": "urls[0]"
+      },
+      {
+        "kind": "email",
+        "value": "comments-noreply[@]docs[.]example[.]com",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "f7a475222e7b4e657bb691697d779c000175b77aa0b512d57a575bbd79498ced",
+    "header_message_id": "<inv-bl-2026-1187[@]brightline[.]test>",
+    "subject": "Invoice BL-2026-1187 (e-invoice)",
+    "sent_at": "2026-12-10T08:10:00Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 40,
+    "label": "suspicious",
+    "rules_fired": [
+      {
+        "rule_id": "attachment-yara-match",
+        "name": "Attachment matches a YARA rule",
+        "weight": 40,
+        "reason": "An attachment matches a YARA rule for phishing or hidden code (attachments.yara_match is True).",
+        "attack_technique": "T1566.001"
+      }
+    ],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "accounts[@]brightline[.]test",
+      "display_name": "Brightline Supplies",
+      "reply_to": null,
+      "return_path": "accounts[@]brightline[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "Invoice-BL-2026-1187[.]pdf",
+        "sha256": "b1c738773a6b1f5dc497ebf3df3032f3f87693601e408101cf0ffef82d7f80c1",
+        "declared_type": "application/pdf",
+        "real_type": "pdf (.pdf)",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [
+          "pdf_active_content"
+        ],
+        "extracted_text_chars": 129,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "b1c738773a6b1f5dc497ebf3df3032f3f87693601e408101cf0ffef82d7f80c1",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "accounts[@]brightline[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  },
+  {
+    "message_id": "fdf2269771b46a940d22b015da6381c62c33d1a0290087518d6e66f67ccfb599",
+    "header_message_id": "<CAF3fwd1[@]sigkollect[.]test>",
+    "subject": "Fwd: Delivered: SP7729911",
+    "sent_at": "2026-12-08T14:30:12Z",
+    "analysed_at": "2026-12-20T09:00:00Z",
+    "engine_version": "0.1.0",
+    "score": 0,
+    "label": "clean",
+    "rules_fired": [],
+    "auth": {
+      "spf": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dkim": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "dmarc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "arc": {
+        "result": "none",
+        "detail": "not checked: no DNS lookups without --live"
+      },
+      "receiver_header": null
+    },
+    "sender": {
+      "from_address": "femi[.]okoro[@]sigkollect[.]test",
+      "display_name": "Femi Okoro",
+      "reply_to": null,
+      "return_path": "femi[.]okoro[@]sigkollect[.]test",
+      "mismatches": [],
+      "lookalike_of": null,
+      "domain_age_days": null
+    },
+    "urls": [],
+    "attachments": [
+      {
+        "filename": "Delivered SP7729911[.]eml",
+        "sha256": "c339d27b03558a5c030b81183b1b217443fb12031f7d43cd4f3f8292a35f2ee2",
+        "declared_type": "message/rfc822",
+        "real_type": "message/rfc822",
+        "type_mismatch": false,
+        "macros": false,
+        "yara_hits": [],
+        "extracted_text_chars": 0,
+        "archive_entries": [],
+        "encrypted_archive": false,
+        "scan_incomplete": false,
+        "intel": []
+      }
+    ],
+    "iocs": [
+      {
+        "kind": "sha256",
+        "value": "c339d27b03558a5c030b81183b1b217443fb12031f7d43cd4f3f8292a35f2ee2",
+        "source_field": "attachments[0]"
+      },
+      {
+        "kind": "email",
+        "value": "femi[.]okoro[@]sigkollect[.]test",
+        "source_field": "sender.from_address"
+      }
+    ]
+  }
+]
