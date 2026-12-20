@@ -197,6 +197,12 @@ class Verdict(_Model):
     # SHA-256 of the raw bytes. The Message-ID header is attacker-controlled, so it is not the key.
     message_id: Sha256
     header_message_id: Defanged | None
+    # The first Subject header: decoded, on one line, direction controls written out ("<U+202E>"),
+    # then defanged. None when there is no Subject header.
+    subject: Defanged | None
+    # The first Date header, in UTC. The sender writes it, so it can be wrong or in the future.
+    # None when there is no Date header or it cannot be read.
+    sent_at: UtcTimestamp | None
     analysed_at: UtcTimestamp
     engine_version: str = Field(min_length=1)
     score: int = Field(ge=0, le=100)
