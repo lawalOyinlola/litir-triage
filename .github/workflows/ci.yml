@@ -195,7 +195,9 @@ jobs:
           results = d.get("Results") or []
           lockfiles = ("uv.lock", "requirements.txt", "pnpm-lock.yaml")
           # -z: Git prints paths unquoted and NUL-separated, so a non-ASCII path still matches.
-          tracked = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True, text=True)
+          # surrogateescape: a file name that is not UTF-8 cannot stop the gate.
+          tracked = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True,
+                                   text=True, errors="surrogateescape")
           expected = {f for f in tracked.stdout.split("\0") if os.path.basename(f) in lockfiles}
           missing = sorted(expected - {r["Target"] for r in results})
           found = [(r["Target"], v) for r in results for v in r.get("Vulnerabilities") or []]
