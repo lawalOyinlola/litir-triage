@@ -11,6 +11,23 @@ import { cn } from "@/lib/utils"
 
 type Filter = "all" | VerdictLabel
 
+// On a phone the window scrolls the list, and the list is hidden while an email is open, so the
+// page gets short and the browser loses the list's place. The place is kept here instead.
+const LIST_SCROLL = "litir:list-scroll"
+
+function remember() {
+  try {
+    sessionStorage.setItem(LIST_SCROLL, String(window.scrollY))
+  } catch {} // storage can be off; then the list opens at the top
+}
+
+function restore() {
+  try {
+    const y = Number(sessionStorage.getItem(LIST_SCROLL))
+    if (y > 0) window.scrollTo(0, y)
+  } catch {}
+}
+
 const FILTERS: { value: Filter; word: string }[] = [
   { value: "all", word: "All" },
   { value: "phishing", word: "Phishing" },
@@ -27,8 +44,10 @@ export function TriageList({ rows }: { rows: Row[] }) {
   const [filter, setFilter] = useState<Filter>("all")
   const list = useRef<HTMLUListElement>(null)
 
-  // Opened from a link or a reload, the open email's row may be far down: bring it into view.
+  // Back on the list (a phone), return to its place. Opened from a link or a reload, the open
+  // email's row may be far down the list: bring it into view.
   useEffect(() => {
+    if (!id) return restore()
     list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" })
   }, [id])
 
@@ -96,6 +115,7 @@ function RowLink({ row, selected }: { row: Row; selected: boolean }) {
   return (
     <Link
       href={`/email/${row.id}`}
+      onClick={remember}
       aria-current={selected ? "page" : undefined}
       className={cn(
         "flex flex-col gap-1 px-4 py-3 outline-none hover:bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
