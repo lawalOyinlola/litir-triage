@@ -12,6 +12,8 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 | --- | --- | --- |
 | `message_id` | string | SHA-256 of every byte of the file, a file past the 25 MB limit included. The `Message-ID` header is attacker-controlled, so it is a field, not the key |
 | `header_message_id` | string or null | The `Message-ID` header as sent, defanged; a byte that is not UTF-8 becomes U+FFFD |
+| `subject` | string or null | The first `Subject` header: encoded words decoded, control characters made spaces, at most 1,000 characters, direction controls written out (`<U+202E>`), then defanged (D-152) |
+| `sent_at` | UTC timestamp or null | The first `Date` header in UTC; null when it is missing or cannot be read. The sender writes it, so it can be wrong or in the future: the UI marks a date after `analysed_at` (D-152) |
 | `analysed_at` | UTC timestamp | |
 | `engine_version` | string | Ties the verdict to the rules that produced it |
 | `score` | integer, 0 to 100 | Sum of the fired rules' weights, capped |
@@ -111,7 +113,7 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 ## Defanged fields
 
 Every field whose text comes from the email is typed `Defanged` (D-137, D-142):
-`UrlFinding.defanged_url` and `visible_text`, `Ioc.value`, `header_message_id`, the sender's
+`UrlFinding.defanged_url` and `visible_text`, `Ioc.value`, `header_message_id`, `subject`, the sender's
 `from_address`, `display_name`, `reply_to`, `return_path`, `mismatches` and `lookalike_of`, each
 authentication `detail` and `receiver_header`, and `AttachmentFinding.filename`,
 `declared_type` and `archive_entries` (D-143). Free text is
