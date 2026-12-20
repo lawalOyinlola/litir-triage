@@ -28,6 +28,7 @@ export default async function EmailPage({ params }: PageProps<"/email/[id]">) {
     <article className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-6 md:px-10 md:py-10">
       <Link
         href="/"
+        scroll={false} // the list puts itself back where it was (components/triage-list.tsx)
         className="flex w-fit items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline md:hidden"
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
