@@ -96,7 +96,16 @@ choice; the agent explains the options and logs the decision.
     verdict a word, an icon and a colour. Checked: `ui/tests/tokens.test.ts` (Vitest) fails on
     a raw colour or an arbitrary value in the app's own files and on any token pair under 4.5:1;
     the home page is the token specimen sheet.
-15. [ ] **Triage list.** Check: verdict badges match the JSON.
+15. [x] **Triage list.** Done 2026-12-20 (D-152): `/` lists the 54 committed emails (sublime-rules,
+    benign, synthetic), newest first by the Date header, with an All, Phishing, Suspicious and
+    Clean filter; `/email/<message_id>` is one page per email, built ahead of time, with the
+    reading pane's header (stamp and score, subject, sender, date). Up, Down, Home and End move
+    between rows; a phone shows the list, then the email. The engine's `Verdict` gained `subject`
+    (defanged, direction controls written out) and `sent_at`; `scripts/ui_data.py` writes
+    `ui/data/verdicts.json`. Checked: Vitest renders the list and compares each row's stamp and
+    order with the JSON; pytest rebuilds the JSON and compares the bytes; breaking the stamp, the
+    order or a subject guard fails a test; a browser run confirmed the filter, the keys and the
+    open row scrolled into view.
 16. [ ] **Sandboxed email view.** `iframe sandbox` without `allow-scripts` or `allow-same-origin`,
     remote images blocked, its own CSP. Check: a test email that tries to run a script and load a
     remote image does neither.
