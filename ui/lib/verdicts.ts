@@ -22,6 +22,7 @@ export type Row = {
   id: string
   label: VerdictLabel
   sender: string
+  address: string | null // defanged, for the search
   subject: string | null
   date: string | null // already formatted, in UTC
   futureDate: boolean
@@ -86,6 +87,7 @@ export function toRow(v: Verdict): Row {
     id: v.message_id,
     label: v.label,
     sender: senderName(v),
+    address: v.sender.from_address,
     subject: v.subject,
     date: v.sent_at && formatDay(v.sent_at),
     futureDate: isFuture(v),
