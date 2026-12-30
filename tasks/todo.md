@@ -140,11 +140,20 @@ choice; the agent explains the options and logs the decision.
     frame inherits the page's CSP, whose `default-src 'none'` also covers `frame-src`, so the
     page CSP stops the meta refresh that the frame's own CSP lets through; the sandbox tests now
     strip the page CSP to keep each layer on its own, and a layer 4 test proves the page CSP.
-    Open for task 19: the page CSP allows `'unsafe-inline'` scripts, because Next.js writes
-    inline scripts that differ per page; and `next/font/google` fetches the fonts from Google
-    while building (the built demo loads them from itself).
+    Open for task 19 (both decided there, D-156): the page CSP allowed `'unsafe-inline'`
+    scripts, because Next.js writes inline scripts that differ per page; and `next/font/google`
+    fetches the fonts from Google while building (the built demo loads them from itself).
 
 ## Publish
 
-19. [ ] `security-protocols` audit into `tasks/security-audit.md`, `legal-compliance` pass.
+19. [x] `security-protocols` audit into `tasks/security-audit.md`, `legal-compliance` pass.
+    Done (D-156): 44 controls, two FAILs fixed in the task. "UI" is now a required check, and
+    each page's CSP lists its own inline script hashes (`ui/scripts/csp.mjs`), so no page allows
+    `'unsafe-inline'` scripts and the email frame inherits that. HSTS added to `headers.json`.
+    The legal pass (`tasks/legal-audit.md`, Nigeria first) leaves A.1, A.4, A.6 and A.7 for
+    task 20: a privacy note naming the host, a contact link and one publisher name. Kept: the
+    build-time Google fonts fetch and the real names in Sublime's samples, credited to Sublime.
+    Checked: pytest, Vitest (with `tests/csp.test.ts`), and Playwright on a fresh build, where
+    every page opens with no CSP violation and the layer 4 test shows an email's script does
+    not run under the page CSP alone.
 20. [ ] Case study in cybersecurity-portfolio, lab page on lawaloyinlola.com, repository public.
