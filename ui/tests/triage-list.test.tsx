@@ -48,6 +48,7 @@ describe("triage list", () => {
   })
 })
 
+const unchecked = { result: "none", detail: "not checked" } as const
 const base: Verdict = {
   message_id: "a".repeat(64),
   subject: "Invoice 42",
@@ -55,7 +56,20 @@ const base: Verdict = {
   analysed_at: "2026-12-20T09:00:00Z",
   score: 0,
   label: "clean",
-  sender: { from_address: "billing[@]example[.]com", display_name: null },
+  rules_fired: [],
+  auth: { spf: unchecked, dkim: unchecked, dmarc: unchecked, arc: unchecked, receiver_header: null },
+  sender: {
+    from_address: "billing[@]example[.]com",
+    display_name: null,
+    reply_to: null,
+    return_path: null,
+    mismatches: [],
+    lookalike_of: null,
+    domain_age_days: null,
+  },
+  urls: [],
+  attachments: [],
+  iocs: [],
 }
 
 describe("rows", () => {
