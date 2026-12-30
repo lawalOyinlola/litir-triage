@@ -1,0 +1,98 @@
+"""The first layer of the email view: the body is disarmed at build time (task 16, D-153)."""
+
+from pathlib import Path
+
+import pytest
+from selectolax.lexbor import LexborHTMLParser
+
+from litir.parse import parse
+from litir.urls import text_links
+from litir.view import body_of, clean_html, defang_text
+
+ROOT = Path(__file__).resolve().parent.parent
+HOSTILE = """<html><head><title>Bank</title>
+<meta http-equiv="refresh" content="0;url=https://login.example.test/">
+<base href="https://evil.example.test/">
+<style>p { background: url(https://track.example.test/a.png) }</style></head>
+<body onload="steal()"><script>parent.postMessage("ran", "*")</script>
+<p style="color: red; background: url(https://track.example.test/b.png)">Hello</p>
+<a href="/reset" title="https://bank.example.com/">Sign in</a>
+<a title="https://bank.example.com/">no target</a>
+<img src="https://track.example.test/pixel.gif" alt="logo">
+<img src="data:image/png;base64,iVBORw0KGgo=" onerror="steal()">
+<img src="data:text/html;base64,PHNjcmlwdD4=">
+<form action="https://login.example.test/"><input name="password"></form>
+<iframe src="https://frame.example.test/"></iframe>
+<svg onload="steal()"><a href="javascript:steal()">x</a></svg>
+<a href="java&#x09;script:steal()">tabbed</a></body></html>"""
+
+
+@pytest.fixture(scope="module")
+def cleaned() -> tuple[LexborHTMLParser, int]:
+    html, remote = clean_html(HOSTILE)
+    return LexborHTMLParser(html), remote
+
+
+def test_nothing_that_runs_survives(cleaned):
+    tree, _ = cleaned
+    html = tree.html.lower()
+    for tag in ("script", "style", "form", "input", "iframe", "svg", "meta", "base", "title"):
+        assert not tree.css(tag), tag
+    assert "postmessage" not in html and "steal()" not in html.replace("javascript[:]steal()", "")
+    assert not any(a.startswith("on") for node in tree.css("*") for a in node.attributes)
+    # Removed with their content: the page title and the CSS do not turn into visible text.
+    assert "Bank" not in tree.body.text() and "background" not in html
+
+
+def test_no_link_target_survives_and_each_link_shows_its_defanged_target(cleaned):
+    tree, _ = cleaned
+    assert not tree.css("[href], [action], [srcset], [background]")
+    titles = [a.attributes.get("title") for a in tree.css("a")]
+    # Resolved against <base>, as a browser would; the sender's own title is replaced or removed.
+    # A javascript: target is shown too, defanged: the IT lead sees what the link would have run.
+    assert titles == ["hxxps[://]evil[.]example[.]test/reset", None, "javascript[:]steal()"]
+
+
+def test_only_data_images_keep_a_source_and_remote_ones_are_counted(cleaned):
+    tree, remote = cleaned
+    sources = [i.attributes.get("src") for i in tree.css("img")]
+    assert sources == [None, "data:image/png;base64,iVBORw0KGgo=", None]  # data:text/html goes
+    assert remote == 3  # the <img>, and the url() in the style block and in the style attribute
+    assert "url(" not in tree.html and tree.css_first("p").attributes["style"] == "color:red"
+
+
+def test_links_domains_and_addresses_in_text_are_defanged_and_prose_is_not():
+    text = "See https://login.example.test/a, paypa1.example or bob@example.com. Dr. Smith, v1.2."
+    assert defang_text(text) == (
+        "See hxxps[://]login[.]example[.]test/a, paypa1[.]example or bob[@]example[.]com. "
+        "Dr. Smith, v1.2."
+    )
+
+
+def test_text_inside_the_html_is_defanged_as_text_not_markup():
+    html, _ = clean_html("<p>Go to www.example.com &lt;script&gt;x&lt;/script&gt;</p>")
+    assert html == "<p>Go to www[.]example[.]com &lt;script&gt;x&lt;/script&gt;</p>"
+
+
+@pytest.mark.parametrize("folder", ["corpus/public/sublime", "corpus/benign", "corpus/synthetic"])
+def test_no_committed_email_shows_a_live_link(folder):
+    for path in sorted((ROOT / folder).glob("*.eml")):
+        body = body_of(parse(path.read_bytes()))
+        tree = LexborHTMLParser(body.html or "")
+        assert not tree.css("[href], [action], script, iframe, form"), path.name
+        assert not [s for i in tree.css("img[src]") if not (s := i.attributes["src"]).startswith("data:")]
+        # Each text node on its own: joined without a space, "representative." and "To" would
+        # read as a domain that is not in the email.
+        for text in (tree.body.text(separator=" ") if tree.body else "", body.text or ""):
+            assert not text_links(text), path.name
+
+
+def test_a_part_past_the_limit_is_cut_and_marked(monkeypatch):
+    monkeypatch.setattr("litir.view.MAX_CHARS", 10)
+    body = body_of(parse(b"Content-Type: text/plain\r\n\r\n" + b"a" * 50 + b"\r\n"))
+    assert body.text == "a" * 10 and body.cut
+
+
+def test_an_email_without_a_body_gives_none():
+    body = body_of(parse(b"Subject: hi\r\n\r\n"))
+    assert body.html is None and body.text is None and not body.cut
