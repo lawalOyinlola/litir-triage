@@ -177,6 +177,9 @@ class AttachmentFinding(_Model):
     sha256: Sha256
     declared_type: Defanged | None  # the sender's Content-Type, so attacker text (D-143)
     real_type: str | None  # from the bytes, such as "executable (.exe)"
+    executable: bool  # a program or script, by its bytes or its name, or a name inside its ZIP
+    double_extension: bool  # "invoice.pdf.exe", its own name or one inside its ZIP
+    rtlo_filename: bool  # a direction control in its name or in one inside its ZIP
     type_mismatch: bool
     macros: bool
     yara_hits: tuple[str, ...]
@@ -205,6 +208,9 @@ class Verdict(_Model):
     sent_at: UtcTimestamp | None
     analysed_at: UtcTimestamp
     engine_version: str = Field(min_length=1)
+    # The parser limit that stopped the read ("size", "depth" or "parts"), or None. When set, no
+    # body, link or attachment was read, so empty lists mean "not checked", not "none".
+    parse_limit: Literal["size", "depth", "parts"] | None
     score: int = Field(ge=0, le=100)
     label: Literal["phishing", "suspicious", "clean"]
     rules_fired: tuple[RuleHit, ...]
