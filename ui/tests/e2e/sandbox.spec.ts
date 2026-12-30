@@ -91,12 +91,12 @@ test.describe("the email view", () => {
     expect(outside).toEqual(["https://login.example.test/refresh"])
   })
 
-  test("layer 4 alone: the page's CSP stops every load and the refresh, not a script", async ({ page, context }) => {
+  test("layer 4 alone: the page's CSP stops every script, every load and the refresh", async ({ page, context }) => {
     const { outside, messages } = await watch(page, context)
     await frame(page, frameDocument(HOSTILE, null), null, true)
-    // The page allows its own inline scripts (Next.js writes them), and the frame inherits that,
-    // so a script in the email runs. The sandbox is what stops it.
-    expect(await messages()).toContain("script ran")
+    // The page allows only its own inline scripts, by their hashes (scripts/csp.mjs, task 19), and
+    // the frame inherits that list, so a script or event handler in the email does not run.
+    expect(await messages()).toEqual([])
     // Its default-src 'none' also covers frame-src, so the frame cannot be sent anywhere: the
     // refresh the frame's own CSP let through is stopped here.
     expect(outside).toEqual([])

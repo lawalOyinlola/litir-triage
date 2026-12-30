@@ -60,12 +60,12 @@ _STYLE = {
     "width", "min-width", "max-width", "height", "min-height", "max-height",
     "display", "list-style-type", "table-layout",
 }
-# The start of each url() in CSS: a quoted source to its closing quote or the end of the line (a
+# The start of each url() in CSS: a quoted source to its closing quote or a line break (a
 # CSS string can hold brackets and spaces), an unquoted one up to a quote, a bracket or a space.
 # That is enough to tell an embedded source from a remote one. No closing ")" is needed, and the
 # matches never overlap, so an unclosed "url(" or quote costs one pass over the CSS.
 _CSS_URL = re.compile(
-    r"""(?i)url[ \t\n\r\f]*\([ \t\n\r\f]*(?:"([^"\n]*)|'([^'\n]*)|([^'"()\s]*))"""
+    r"""(?i)url[ \t\n\r\f]*\([ \t\n\r\f]*(?:"([^"\n\r\f]*)|'([^'\n\r\f]*)|([^'"()\s]*))"""
 )
 # ASCII whitespace only, as HTML reads attributes: a non-breaking space before "data:" makes the
 # value a relative URL, which loads from the page's own address.

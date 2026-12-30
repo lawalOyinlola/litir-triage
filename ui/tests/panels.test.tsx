@@ -124,9 +124,9 @@ describe("evidence grid", () => {
 
   test("executable, double-extension and direction-control names are flagged on their file", () => {
     for (const [rule, flag] of [
-      ["attachment-executable", "a program or script"],
-      ["attachment-double-extension", "an executable behind a document extension"],
-      ["attachment-rtlo-filename", "a direction control in its name"],
+      ["attachment-executable", "is or holds a program or script"],
+      ["attachment-double-extension", "it or a file inside has an executable behind a document extension"],
+      ["attachment-rtlo-filename", "it or a file inside has a direction control in its name"],
     ]) {
       const v = verdicts.find((x) => x.rules_fired.some((h) => h.rule_id === rule))!
       expect(text(cells(renderToStaticMarkup(<Checks verdict={v} />)).get("attachments")!)).toContain(flag)

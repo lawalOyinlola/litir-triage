@@ -1,7 +1,8 @@
 // Serves the static export (out/) the way a static host does (task 18, D-155), for Playwright and
 // for a local look at the demo: "/email/<id>" is out/email/<id>.html, anything not built is
 // out/404.html with status 404, and every response carries the headers in headers.json, which the
-// host's config will copy at task 20. Read-only: GET and HEAD, nothing else, nothing written.
+// host's config will copy at task 20. An HTML page's CSP also lists the hashes of its own inline
+// scripts (csp.mjs). Read-only: GET and HEAD, nothing else, nothing written.
 //
 //   node scripts/serve-static.mjs [port]
 import { createReadStream } from "node:fs"
@@ -9,6 +10,8 @@ import { readFile, stat } from "node:fs/promises"
 import { createServer } from "node:http"
 import { extname, join, resolve, sep } from "node:path"
 import { fileURLToPath } from "node:url"
+
+import { pageCsp } from "./csp.mjs"
 
 const ui = resolve(fileURLToPath(import.meta.url), "../..")
 const root = join(ui, "out")
@@ -52,9 +55,25 @@ createServer(async (req, res) => {
     res.writeHead(405, { Allow: "GET, HEAD" }).end()
     return
   }
-  const file = await find(new URL(req.url ?? "/", "http://localhost").pathname)
+  // A request target that is not a URL ("http://%") would throw here and stop the server.
+  let pathname
+  try {
+    pathname = new URL(req.url ?? "/", "http://localhost").pathname
+  } catch {
+    res.writeHead(400).end()
+    return
+  }
+  const file = await find(pathname)
   const path = file ?? join(root, "404.html")
-  res.writeHead(file ? 200 : 404, { "Content-Type": TYPES[extname(path)] ?? "application/octet-stream" })
+  const type = TYPES[extname(path)] ?? "application/octet-stream"
+  if (extname(path) === ".html") {
+    const html = await readFile(path, "utf8")
+    res.setHeader("Content-Security-Policy", pageCsp(headers["Content-Security-Policy"], html))
+    res.writeHead(file ? 200 : 404, { "Content-Type": type })
+    res.end(req.method === "HEAD" ? undefined : html)
+    return
+  }
+  res.writeHead(file ? 200 : 404, { "Content-Type": type })
   if (req.method === "HEAD") res.end()
   else createReadStream(path).pipe(res)
 }).listen(port, "127.0.0.1", () => console.log(`out/ on http://localhost:${port}`))

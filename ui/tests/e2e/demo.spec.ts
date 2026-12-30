@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test"
 
 import data from "../../data/verdicts.json"
 import headers from "../../headers.json"
+import { pageCsp } from "../../scripts/csp.mjs"
 
 const PAGES = ["/", ...data.map((v) => `/email/${v.message_id}`)]
 
@@ -49,7 +50,15 @@ test.describe("the read-only demo", () => {
   test("sends the page headers on pages, data and the 404", async ({ request }) => {
     for (const path of ["/", PAGES[1], `/bodies/${data[0].message_id}.json`, "/no/such/page"]) {
       const response = await request.get(path)
-      for (const [name, value] of Object.entries(headers)) expect(response.headers()[name.toLowerCase()], `${path} ${name}`).toBe(value)
+      const html = response.headers()["content-type"].startsWith("text/html") ? await response.text() : null
+      for (const [name, value] of Object.entries(headers)) {
+        // A page's CSP also lists the hashes of its own inline scripts; the test above proves
+        // they match, since a script that did not would be blocked.
+        const expected = name === "Content-Security-Policy" && html !== null ? pageCsp(value, html) : value
+        expect(response.headers()[name.toLowerCase()], `${path} ${name}`).toBe(expected)
+      }
+      const scripts = response.headers()["content-security-policy"].split("; ").find((d) => d.startsWith("script-src "))
+      expect(scripts, path).not.toContain("unsafe-inline")
     }
   })
 })
