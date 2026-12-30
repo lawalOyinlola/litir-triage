@@ -115,9 +115,18 @@ choice; the agent explains the options and logs the decision.
     sandbox and the CSP each on their own with a body nh3 never cleaned, after a control run shows
     the same body runs and loads with both off. Found on the way: a CSP alone does not stop a
     meta refresh from taking the frame to the phishing page; the sandbox does.
-17. [ ] **Reasons and IOC panels.** Check: copy gives the defanged value. Also: every link's
-    defanged target in a list outside the frame, reachable by keyboard (PR #16 review: in the
-    frame a target shows only on hover, since a link without `href` takes no focus).
+17. [x] **Reasons and IOC panels.** Done 2026-12-30 (D-154): between the email's header and its
+    body, in order: a score bar (one segment per fired rule, as wide as its weight, with the
+    bands from `ui/data/bands.json` marked, then the sum), an evidence grid with a cell per area
+    (sender, links, attachments, authentication), each holding the rules that fired there with
+    their sentence, weight and ATT&CK technique linked to MITRE, a summary and closed Details,
+    and the indicators to block as a table with Copy on each and Copy all. The Links details list
+    every link target, defanged, for the keyboard (the PR #16 review finding). Checked: Vitest
+    renders the panels for all 54 emails and finds every rule once in its area, every weight,
+    indicator, link and file, that the segments add up to the score, that each score is the
+    capped sum and each label follows the bands; Playwright copies by keyboard and reads the
+    clipboard (the defanged value, and one line per indicator for Copy all), and opens an area's
+    Details with Enter.
 18. [ ] **Read-only demo.** Static build with the public corpus. Check: no upload route and no
     outbound lookups in the build.
 
