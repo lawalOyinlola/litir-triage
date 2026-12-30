@@ -47,17 +47,22 @@ src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view
                    the UI shows, disarmed, D-153)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
                    Sublime's shortener, free-hosting and file extension lists)
-tasks/             todo.md (milestone tasks), security-audit.md (later)
+tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ui/                the triage UI, Next.js 16 (D-150); its own README
-  app/             routes: / (the list), /email/<id> (one email), /tokens (the token specimen)
+  app/             routes: / (the list), /email/<id> (one email), /privacy (the privacy note, D-157),
+                   /tokens (the token specimen)
   components/      the app's components; ui/ inside is shadcn's code
   data/            verdicts.json and bands.json, written by scripts/ui_data.py; never edited by hand
   public/bodies/   each email's disarmed body, also written by ui_data.py (D-153)
+  public/licenses/ the sublime-rules MIT notice, which the export carries with their bodies
   lib/             reading and checking the verdicts and bodies, the search match
-  scripts/         serve-static.mjs: serves the static export (out/) as a host would (D-155)
+  scripts/         serve-static.mjs: serves the static export (out/) as a host would (D-155);
+                   csp.mjs: each page's CSP with its own script hashes (D-156);
+                   vercel-output.mjs: the export as Vercel's Build Output, same headers (D-157)
   tests/           Vitest; tests/e2e/ is Playwright (a real browser, D-153)
   headers.json     the page headers (CSP and others) the demo is served with (D-155)
+  vercel.json      Vercel's build settings: no framework preset, then vercel-output.mjs (D-157)
 ```
 
 Planned, created by its task: `corpus/private/` (gitignored, never committed).
