@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Playwright output (tests/e2e): generated, and ignored by git too.
     "playwright-report/**",
     "test-results/**",
+    // Vercel's Build Output (scripts/vercel-output.mjs): a copy of out/, ignored by git too.
+    ".vercel/**",
   ]),
 ]);
 
