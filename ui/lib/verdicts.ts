@@ -38,6 +38,9 @@ export type AttachmentFinding = {
   sha256: string
   declared_type: string | null
   real_type: string | null
+  executable: boolean
+  double_extension: boolean
+  rtlo_filename: boolean
   type_mismatch: boolean
   macros: boolean
   yara_hits: string[]
@@ -48,6 +51,7 @@ export type AttachmentFinding = {
   intel: IntelResult[]
 }
 
+export type ParseLimit = "size" | "depth" | "parts"
 export type IocKind = "url" | "domain" | "ip" | "sha256" | "email"
 export type Ioc = { kind: IocKind; value: string; source_field: string }
 
@@ -56,6 +60,7 @@ export type Verdict = {
   subject: string | null
   sent_at: string | null // ISO 8601, UTC
   analysed_at: string
+  parse_limit: ParseLimit | null // set: nothing past the headers was read, so empty lists mean "not checked"
   score: number
   label: VerdictLabel
   rules_fired: RuleHit[]
@@ -88,6 +93,7 @@ export type Row = {
 
 const LABELS: readonly string[] = ["clean", "suspicious", "phishing"] satisfies VerdictLabel[]
 const KINDS: readonly string[] = ["url", "domain", "ip", "sha256", "email"] satisfies IocKind[]
+const LIMITS: readonly unknown[] = [null, "size", "depth", "parts"] satisfies (ParseLimit | null)[]
 const AUTH = ["spf", "dkim", "dmarc", "arc"] as const
 const RESULTS: readonly string[] = ["pass", "fail", "none", "error"] satisfies AuthCheck["result"][]
 
@@ -106,6 +112,7 @@ export function checkVerdicts(input: unknown): Verdict[] {
     }
     if (v.sent_at !== null && Number.isNaN(Date.parse(v.sent_at))) throw new Error(`${at}: bad sent_at`)
     if (Number.isNaN(Date.parse(v.analysed_at))) throw new Error(`${at}: bad analysed_at`)
+    if (!LIMITS.includes(v.parse_limit)) throw new Error(`${at}: bad parse_limit`)
     if (typeof v.sender !== "object" || v.sender === null) throw new Error(`${at}: no sender`)
     if (!Array.isArray(v.sender.mismatches)) throw new Error(`${at}: no sender mismatches`)
     for (const key of ["rules_fired", "urls", "attachments", "iocs"] as const) {
@@ -114,6 +121,11 @@ export function checkVerdicts(input: unknown): Verdict[] {
     for (const hit of v.rules_fired) {
       if (!Number.isInteger(hit.weight) || !hit.name || !hit.reason) throw new Error(`${at}: bad rule hit`)
       if (!isTechnique(hit.attack_technique)) throw new Error(`${at}: unknown ATT&CK technique`)
+    }
+    for (const file of v.attachments) {
+      for (const key of ["executable", "double_extension", "rtlo_filename"] as const) {
+        if (typeof file[key] !== "boolean") throw new Error(`${at}: bad attachment ${key}`)
+      }
     }
     for (const key of AUTH) {
       if (!RESULTS.includes(v.auth?.[key]?.result)) throw new Error(`${at}: bad ${key} result`)
