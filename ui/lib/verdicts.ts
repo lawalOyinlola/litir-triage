@@ -1,10 +1,55 @@
 // The verdicts the UI shows (task 15, D-152). `data/verdicts.json` is written by
 // `scripts/ui_data.py`, which runs the engine over the committed emails. The engine's models are in
 // `src/litir/verdict.py`; every field whose text comes from the email is already defanged there.
-// The types below cover what the UI reads so far; tasks 16 and 17 add the rest.
+// The types below follow those models field for field.
 import data from "@/data/verdicts.json"
 
 import type { VerdictLabel } from "@/components/verdict-badge"
+import { isTechnique, type Technique } from "@/lib/attack"
+
+export type RuleHit = {
+  rule_id: string
+  name: string
+  weight: number
+  reason: string // one sentence that names the evidence
+  attack_technique: Technique
+}
+
+export type AuthCheck = { result: "pass" | "fail" | "none" | "error"; detail: string }
+
+export type IntelResult = {
+  source: "urlhaus" | "virustotal"
+  checked_at: string
+  result: "listed" | "not listed" | "detected" | "no detections" | "not checked" | "error"
+  detections: number | null
+}
+
+export type UrlFinding = {
+  defanged_url: string
+  visible_text: string | null
+  text_href_mismatch: boolean
+  shortener: boolean
+  free_hosting: boolean
+  intel: IntelResult[]
+}
+
+export type AttachmentFinding = {
+  filename: string | null
+  sha256: string
+  declared_type: string | null
+  real_type: string | null
+  type_mismatch: boolean
+  macros: boolean
+  yara_hits: string[]
+  extracted_text_chars: number
+  archive_entries: string[]
+  encrypted_archive: boolean
+  scan_incomplete: boolean
+  intel: IntelResult[]
+}
+
+export type IocKind = "url" | "domain" | "ip" | "sha256" | "email"
+export type Ioc = { kind: IocKind; value: string; source_field: string }
 
 export type Verdict = {
   message_id: string
@@ -13,7 +58,20 @@ export type Verdict = {
   analysed_at: string
   score: number
   label: VerdictLabel
-  sender: { from_address: string | null; display_name: string | null }
+  rules_fired: RuleHit[]
+  auth: { spf: AuthCheck; dkim: AuthCheck; dmarc: AuthCheck; arc: AuthCheck; receiver_header: string | null }
+  sender: {
+    from_address: string | null
+    display_name: string | null
+    reply_to: string | null
+    return_path: string | null
+    mismatches: string[]
+    lookalike_of: string | null
+    domain_age_days: number | null
+  }
+  urls: UrlFinding[]
+  attachments: AttachmentFinding[]
+  iocs: Ioc[]
 }
 
 // One row of the triage list: only what the list needs, so the page does not ship every verdict
@@ -29,6 +87,9 @@ export type Row = {
 }
 
 const LABELS: readonly string[] = ["clean", "suspicious", "phishing"] satisfies VerdictLabel[]
+const KINDS: readonly string[] = ["url", "domain", "ip", "sha256", "email"] satisfies IocKind[]
+const AUTH = ["spf", "dkim", "dmarc", "arc"] as const
+const RESULTS: readonly string[] = ["pass", "fail", "none", "error"] satisfies AuthCheck["result"][]
 
 // The JSON is checked when the app is built, so a file that does not match fails the build
 // instead of showing a wrong stamp.
@@ -46,6 +107,20 @@ export function checkVerdicts(input: unknown): Verdict[] {
     if (v.sent_at !== null && Number.isNaN(Date.parse(v.sent_at))) throw new Error(`${at}: bad sent_at`)
     if (Number.isNaN(Date.parse(v.analysed_at))) throw new Error(`${at}: bad analysed_at`)
     if (typeof v.sender !== "object" || v.sender === null) throw new Error(`${at}: no sender`)
+    if (!Array.isArray(v.sender.mismatches)) throw new Error(`${at}: no sender mismatches`)
+    for (const key of ["rules_fired", "urls", "attachments", "iocs"] as const) {
+      if (!Array.isArray(v[key])) throw new Error(`${at}: ${key} is not a list`)
+    }
+    for (const hit of v.rules_fired) {
+      if (!Number.isInteger(hit.weight) || !hit.name || !hit.reason) throw new Error(`${at}: bad rule hit`)
+      if (!isTechnique(hit.attack_technique)) throw new Error(`${at}: unknown ATT&CK technique`)
+    }
+    for (const key of AUTH) {
+      if (!RESULTS.includes(v.auth?.[key]?.result)) throw new Error(`${at}: bad ${key} result`)
+    }
+    for (const ioc of v.iocs) {
+      if (!KINDS.includes(ioc.kind) || typeof ioc.value !== "string") throw new Error(`${at}: bad indicator`)
+    }
     return v as Verdict
   })
 }
