@@ -115,7 +115,9 @@ choice; the agent explains the options and logs the decision.
     sandbox and the CSP each on their own with a body nh3 never cleaned, after a control run shows
     the same body runs and loads with both off. Found on the way: a CSP alone does not stop a
     meta refresh from taking the frame to the phishing page; the sandbox does.
-17. [ ] **Reasons and IOC panels.** Check: copy gives the defanged value.
+17. [ ] **Reasons and IOC panels.** Check: copy gives the defanged value. Also: every link's
+    defanged target in a list outside the frame, reachable by keyboard (PR #16 review: in the
+    frame a target shows only on hover, since a link without `href` takes no focus).
 18. [ ] **Read-only demo.** Static build with the public corpus. Check: no upload route and no
     outbound lookups in the build.
 
