@@ -38,7 +38,8 @@ pnpm start    # serves out/ on http://localhost:3100 as a static host would (404
   the demo runs no server and takes nothing in. `headers.json` holds the page headers (a CSP of
   its own, `nosniff`, no framing, no referrer); `scripts/serve-static.mjs` sends them, and the
   host's config copies them at task 20. The page CSP is a fourth layer for the email frame,
-  which inherits it: it stops every load and the meta refresh, but allows inline scripts,
-  because Next.js writes its own. `tests/e2e/demo.spec.ts` opens every page and checks that no
+  which inherits it: it stops every script, every load and the meta refresh. Next.js writes
+  inline scripts that differ per page, so `scripts/csp.mjs` adds each page's own script hashes
+  to its CSP (task 19), and the page CSP needs no `'unsafe-inline'` for scripts. `tests/e2e/demo.spec.ts` opens every page and checks that no
   request leaves the origin and nothing is blocked.
 - Before writing Next.js code, read `node_modules/next/dist/docs/` (see `AGENTS.md`).
