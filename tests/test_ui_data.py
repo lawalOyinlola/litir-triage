@@ -7,16 +7,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 COMMITTED = ROOT / "ui" / "data" / "verdicts.json"
+BODIES = ROOT / "ui" / "public" / "bodies"
 
 
 def test_the_committed_ui_data_is_what_the_script_writes(tmp_path):
-    out = tmp_path / "verdicts.json"
+    out, bodies = tmp_path / "verdicts.json", tmp_path / "bodies"
     subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "ui_data.py"), "--out", str(out)],
+        [sys.executable, str(ROOT / "scripts" / "ui_data.py"), "--out", str(out),
+         "--bodies", str(bodies)],
         check=True, capture_output=True,
     )
     # A hand edit, or an engine or rule change without a rebuild, fails here.
     assert out.read_bytes() == COMMITTED.read_bytes()
+    rebuilt = {p.name: p.read_bytes() for p in sorted(bodies.glob("*.json"))}
+    committed = {p.name: p.read_bytes() for p in sorted(BODIES.glob("*.json"))}
+    assert len(rebuilt) == 54 and rebuilt == committed
 
 
 def test_the_ui_data_holds_every_committed_email_once():
