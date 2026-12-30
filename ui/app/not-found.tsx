@@ -6,8 +6,9 @@ import { TopBar } from "@/components/top-bar"
 
 export const metadata: Metadata = { title: "Page not found · Litir Triage" }
 
-// Any address the app has no page for (a link to no email has its own page, in
-// app/(desk)/email/[id]). The address itself is not shown: it can be anything, of any length.
+// Any address the app has no page for, a link to no email included: the static export (task 18)
+// writes this page as out/404.html, the one page a static host shows for every missing address.
+// The address itself is not shown: it can be anything, of any length.
 export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col">
