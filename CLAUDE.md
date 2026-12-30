@@ -55,7 +55,9 @@ ui/                the triage UI, Next.js 16 (D-150); its own README
   data/            verdicts.json and bands.json, written by scripts/ui_data.py; never edited by hand
   public/bodies/   each email's disarmed body, also written by ui_data.py (D-153)
   lib/             reading and checking the verdicts and bodies, the search match
+  scripts/         serve-static.mjs: serves the static export (out/) as a host would (D-155)
   tests/           Vitest; tests/e2e/ is Playwright (a real browser, D-153)
+  headers.json     the page headers (CSP and others) the demo is served with (D-155)
 ```
 
 Planned, created by its task: `corpus/private/` (gitignored, never committed).
