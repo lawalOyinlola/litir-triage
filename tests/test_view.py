@@ -1,5 +1,6 @@
 """The first layer of the email view: the body is disarmed at build time (task 16, D-153)."""
 
+import time
 from pathlib import Path
 
 import pytest
@@ -74,6 +75,19 @@ def test_text_inside_the_html_is_defanged_as_text_not_markup():
     assert html == "<p>Go to www[.]example[.]com &lt;script&gt;x&lt;/script&gt;</p>"
 
 
+def test_an_unclosed_css_url_is_read_in_one_pass():
+    # Each "url(" used to scan the rest of the line for a ")": 8,000 took over a second.
+    started = time.perf_counter()
+    _, remote = clean_html("<style>" + "url(" * 50_000 + "</style>")
+    assert time.perf_counter() - started < 1
+    assert remote <= 50_000  # malformed CSS: at most one count per "url("
+
+
+def test_a_domain_split_over_many_inline_tags_is_still_defanged():
+    html, _ = clean_html("<p>" + "".join(f"<b>{c}</b>" for c in "login.example.com") + " and x.test</p>")
+    assert "".join(LexborHTMLParser(html).body.text()).startswith("login[.]example[.]com and x[.]test")
+
+
 def test_ip_addresses_in_text_are_defanged():
     text = "From 192.0.2.1, http://198.51.100.7:8080/x and 2001:db8::1 at 10:30."
     assert defang_text(text) == (
@@ -95,10 +109,17 @@ def test_a_domain_split_by_inline_tags_is_defanged_and_blocks_stay_apart():
     ("html", "remote"),
     [
         ('<img src="https://t.example.test/a.png" style="width:1px">', 1),  # counted once
-        ('<img src="cid:part1@mail"><td background="cid:x"></td>', 0),  # parts of the email itself
+        ('<img src="cid:part1@example.test"><td background="cid:x"></td>', 0),  # the email's own parts
         ("<div style=\"background:url('data:image/png;base64,AA')\"></div>", 0),
         ("<style>a{background:url(https://t.example.test/a)} b{background:url(cid:y)}</style>", 1),
         ('<img srcset="https://t.example.test/1x.png 1x, https://t.example.test/2x.png 2x">', 1),
+        # One element counts once, whatever it holds: a src and a srcset, or two url() in a style.
+        ('<img src="https://t.example.test/a.png" srcset="https://t.example.test/b.png 2x">', 1),
+        ('<div style="background:url(https://t.example.test/a),url(https://t.example.test/b)">', 1),
+        # A data: URL's commas are not candidate separators, so these are embedded, not remote.
+        ('<img srcset="data:image/png;base64,AAAA 1x, data:image/png;base64,BBBB 2x">', 0),
+        ('<img srcset="data:image/png;base64,AAAA 1x,https://t.example.test/2x.png 2x">', 1),
+        ('<div style="background:url(  )"></div><div style="background:url()"></div>', 0),
     ],
 )
 def test_only_sources_outside_the_email_count_as_remote_images(html, remote):
