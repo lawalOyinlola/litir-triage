@@ -5,10 +5,11 @@ email and gives a verdict with the rules that fired and defanged indicators. Lat
 assistant explains the verdict, and the design limits what it can do when an email takes control of
 it.
 
-**Status:** milestone 1 (the analyzer): the engine, the `litir analyze` command and the benign
-set work. Offline and untuned, the rules flag 15.0% of the 506-email phishing tier and 23.3% of
-the 30-email benign set (`corpus/benign/README.md`). The rest of CI and the UI are still to come.
-See `tasks/todo.md`.
+**Status:** milestone 1 (the analyzer): the engine, the `litir analyze` command, the benign set,
+CI and the triage UI work. The UI builds as a static, read-only demo (`ui/README.md`); it is not
+online yet. Offline and untuned, the rules flag 15.0% of the 506-email phishing tier and 23.3% of
+the 30-email benign set (`corpus/benign/README.md`). The milestone 2 assistant does not exist
+yet. See `tasks/todo.md`.
 
 ## Requirements
 
