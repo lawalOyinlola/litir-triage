@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { SiteFooter } from "@/components/site-footer"
 import { TopBar } from "@/components/top-bar"
 
 export const metadata: Metadata = { title: "Page not found · Litir Triage" }
@@ -26,6 +27,7 @@ export default function NotFound() {
           </Link>
         </div>
       </main>
+      <SiteFooter />
     </div>
   )
 }
