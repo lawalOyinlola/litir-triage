@@ -1,0 +1,35 @@
+Six sample emails in this demo come from sublime-security/sublime-rules
+(https://github.com/sublime-security/sublime-rules, folder emls/, commit
+84d2d7f0a590229d8586ec3460a11983b299a75a). The demo shows their headers and verdicts on
+their pages and their disarmed bodies in /bodies/<message ID>.json:
+
+  amazon_phish_url_shortener.eml  /bodies/dfc877beb9b4aa045ff38624e8f990e4a30985de923620cb1ad616fcc456da94.json
+  bec_ceo_impersonation.eml  /bodies/83ff65349ff067171f019c12fd3a5e6bb930e1cc3d7f769deeb003e4c1e50e90.json
+  fedex_brand_impersonation.eml  /bodies/725beacd5127e0495957f9fea2c1499814986ca73eafc04d588753fb082a2968.json
+  punycode_robinhood.eml  /bodies/35c0a40747cc06ece229dafbdefe328f3531611533b3633344c47c28891228d8.json
+  reported_phish.eml  /bodies/8e72c23314940f15af64d9a0b9492d81329db55be480132a556f6ce54ab601fa.json
+  twitter_phish.eml  /bodies/210f22b4d73fee5bb18c5a4928ffd9e422695264033913ac554a191cb07e4f96.json
+
+They are used under the licence below, copied unchanged from that commit.
+
+MIT License
+
+Copyright (c) 2025 Sublime Security
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
