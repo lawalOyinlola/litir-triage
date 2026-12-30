@@ -103,6 +103,8 @@ describe("contrast", () => {
     for (const [where, ground] of grounds) {
       pairs.push([`text on a ${v} ${where}`, token("foreground"), ground])
       pairs.push([`muted text on a ${v} ${where}`, token("muted-foreground"), ground])
+      // A flagged evidence cell has the email header's wash, with ATT&CK and Details links on it.
+      pairs.push([`ink link on a ${v} ${where}`, token("primary"), ground])
     }
     // On a washed row the stamp sits on the plain card (VerdictBadge onWash): a second wash on top
     // of the row's left it under 4.5:1. The email header keeps the washed stamp, which passes.
@@ -126,6 +128,16 @@ describe("contrast", () => {
     const ink = token(`verdict-${v}`)
     rings.push([`${v} row`, over(ink, 0.12, token("desk"))], [`${v} email header`, over(ink, 0.08, token("background"))])
   }
+  // The score bar (components/reasons.tsx): each segment, in its verdict ink, on the empty track.
+  const graphics: [string, Rgb, Rgb][] = ["clean", "suspicious", "phishing"].map((v) => [
+    `${v} score segment on the track`,
+    token(`verdict-${v}`),
+    token("muted"),
+  ])
+  test.each(graphics)("%s is at least 3:1", (_, mark, ground) => {
+    expect(contrast(mark, ground)).toBeGreaterThanOrEqual(3)
+  })
+
   test.each(rings)("the focus ring on %s is at least 3:1", (_, ground) => {
     expect(contrast(ring, ground)).toBeGreaterThanOrEqual(3)
   })
