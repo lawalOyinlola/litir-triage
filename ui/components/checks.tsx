@@ -211,9 +211,10 @@ function Links({ urls }: { urls: UrlFinding[] }) {
 
 const fileFlags = (file: AttachmentFinding) =>
   [
-    file.executable && "a program or script",
-    file.double_extension && "an executable behind a document extension",
-    file.rtlo_filename && "a direction control in its name",
+    // These three cover the file and the names inside it, when it is a ZIP.
+    file.executable && "is or holds a program or script",
+    file.double_extension && "it or a file inside has an executable behind a document extension",
+    file.rtlo_filename && "it or a file inside has a direction control in its name",
     file.type_mismatch && "its name and its contents disagree",
     file.macros && "has macros",
     file.yara_hits.length > 0 && `YARA: ${file.yara_hits.join(", ")}`,
