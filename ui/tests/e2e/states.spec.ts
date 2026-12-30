@@ -35,9 +35,12 @@ test("a body that fails to load says so, and Try again loads it", async ({ page 
   await expect(failed).toBeHidden()
 })
 
-test("a link to no email shows its own page and a way back", async ({ page }) => {
-  await page.goto(`/email/${"0".repeat(64)}`)
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No reported email at this link")
+// The static export (task 18) builds a page for each email and nothing else, so a link to no email
+// is a real 404 from the host, not a 200 with a "not found" page streamed into it.
+test("a link to no email gets a 404 and a way back", async ({ page }) => {
+  const response = await page.goto(`/email/${"0".repeat(64)}`)
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("There is no page at this address")
   await page.getByRole("main").getByRole("link", { name: "Reported emails" }).click()
   await expect(page).toHaveURL("/")
 })

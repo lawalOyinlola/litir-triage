@@ -80,12 +80,56 @@ describe("evidence grid", () => {
     for (const file of v.attachments) expect(shown).toContain(file.sha256)
   })
 
-  test("a rule sits in the area its id names", () => {
-    const v = verdicts.find((x) => x.rules_fired.some((h) => h.rule_id.startsWith("url-")))!
-    const html = renderToStaticMarkup(<Checks verdict={v} />)
-    const links = html.slice(html.indexOf('id="area-links"'), html.indexOf('id="area-attachments"'))
+  // Each cell's markup, by area id: from its section to the next one.
+  const cells = (html: string) => {
+    const starts = [...html.matchAll(/aria-labelledby="area-([\w-]+)"/g)]
+    return new Map(starts.map((m, i) => [m[1], html.slice(m.index, starts[i + 1]?.index ?? html.length)]))
+  }
+  const escape = (s: string) =>
+    s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;")
+  const AREA_OF = [["sender-", "sender"], ["url-", "links"], ["attachment-", "attachments"], ["auth-", "auth"]] as const
+
+  test.each(verdicts.map((v) => [v.message_id.slice(0, 12), v] as const))("%s: each rule sits in the area its id names", (_, v) => {
+    const byArea = cells(renderToStaticMarkup(<Checks verdict={v} />))
     for (const hit of v.rules_fired) {
-      expect(links.includes(hit.reason.replaceAll("'", "&#x27;"))).toBe(hit.rule_id.startsWith("url-"))
+      const area = AREA_OF.find(([prefix]) => hit.rule_id.startsWith(prefix))?.[1] ?? "message-rules"
+      for (const [id, cell] of byArea) expect(cell.includes(escape(hit.reason))).toBe(id === area)
+    }
+  })
+
+  test("past a parse limit, links and attachments say not checked, not none", () => {
+    const limited = verdicts.find((v) => v.parse_limit !== null)!
+    const byArea = cells(renderToStaticMarkup(<Checks verdict={limited} />))
+    for (const id of ["links", "attachments"]) {
+      const cell = text(byArea.get(id)!)
+      expect(cell).toContain("Not checked")
+      expect(cell).toContain("the email has more than 200 MIME parts, so the parser stopped before its")
+      expect(cell).not.toMatch(/No links|No attachments|has no/)
+    }
+    const read = verdicts.find((v) => v.parse_limit === null && v.urls.length === 0 && v.attachments.length === 0)!
+    const shown = text(renderToStaticMarkup(<Checks verdict={read} />))
+    expect(shown).toContain("No links")
+    expect(shown).toContain("No attachments")
+    expect(shown).not.toContain("Not checked:")
+  })
+
+  test.each(verdicts.map((v) => [v.message_id.slice(0, 12), v] as const))(
+    "%s: a file an attachment rule fired on is never 'none flagged'",
+    (_, v) => {
+      const fired = v.rules_fired.some((hit) => hit.rule_id.startsWith("attachment-"))
+      const cell = text(cells(renderToStaticMarkup(<Checks verdict={v} />)).get("attachments")!)
+      if (fired) expect(cell).not.toContain("none flagged")
+    },
+  )
+
+  test("executable, double-extension and direction-control names are flagged on their file", () => {
+    for (const [rule, flag] of [
+      ["attachment-executable", "a program or script"],
+      ["attachment-double-extension", "an executable behind a document extension"],
+      ["attachment-rtlo-filename", "a direction control in its name"],
+    ]) {
+      const v = verdicts.find((x) => x.rules_fired.some((h) => h.rule_id === rule))!
+      expect(text(cells(renderToStaticMarkup(<Checks verdict={v} />)).get("attachments")!)).toContain(flag)
     }
   })
 

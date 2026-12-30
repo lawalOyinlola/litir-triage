@@ -195,6 +195,7 @@ def analyze(raw: bytes, engine: Engine, sha256: str | None = None) -> Verdict:
         sent_at=sent_at_of(email),
         analysed_at=engine.now(),
         engine_version=version("litir"),
+        parse_limit=email.limit_hit,
         score=total,
         label=label,
         rules_fired=hits,

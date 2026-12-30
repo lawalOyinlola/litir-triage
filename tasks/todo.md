@@ -116,7 +116,8 @@ choice; the agent explains the options and logs the decision.
     the same body runs and loads with both off. Found on the way: a CSP alone does not stop a
     meta refresh from taking the frame to the phishing page; the sandbox does.
 17. [x] **Reasons and IOC panels.** Done 2026-12-30 (D-154): between the email's header and its
-    body, in order: a score bar (one segment per fired rule, as wide as its weight, with the
+    body, in order: a score bar (one segment per fired rule, as wide as its weight, scaled down
+    when the weights add up past 100, so 40 of 120 takes a third of the bar, with the
     bands from `ui/data/bands.json` marked, then the sum), an evidence grid with a cell per area
     (sender, links, attachments, authentication), each holding the rules that fired there with
     their sentence, weight and ATT&CK technique linked to MITRE, a summary and closed Details,
@@ -127,8 +128,21 @@ choice; the agent explains the options and logs the decision.
     capped sum and each label follows the bands; Playwright copies by keyboard and reads the
     clipboard (the defanged value, and one line per indicator for Copy all), and opens an area's
     Details with Enter.
-18. [ ] **Read-only demo.** Static build with the public corpus. Check: no upload route and no
-    outbound lookups in the build.
+18. [x] **Read-only demo.** Done 2026-12-30 (D-155): `next build` writes a static export
+    (`output: "export"`; Cache Components and partial prefetching off, as an export needs), one
+    page per committed email and nothing else, so an unknown email id is a real 404 and no
+    server runs. `ui/headers.json` holds the page headers; `ui/scripts/serve-static.mjs` serves
+    the export as a static host does, for Playwright and a local look. It goes online at task 20.
+    Checked: Playwright opens the list and all 54 emails with every other host stubbed and finds
+    no request off the origin and no CSP violation; finds no form but the in-browser search, no
+    file field, and 405 for POST, PUT and DELETE; gets 404 for an unknown email id and any other
+    missing address; reads the headers on pages, data and the 404. Found on the way: a srcdoc
+    frame inherits the page's CSP, whose `default-src 'none'` also covers `frame-src`, so the
+    page CSP stops the meta refresh that the frame's own CSP lets through; the sandbox tests now
+    strip the page CSP to keep each layer on its own, and a layer 4 test proves the page CSP.
+    Open for task 19: the page CSP allows `'unsafe-inline'` scripts, because Next.js writes
+    inline scripts that differ per page; and `next/font/google` fetches the fonts from Google
+    while building (the built demo loads them from itself).
 
 ## Publish
 

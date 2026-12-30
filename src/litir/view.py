@@ -60,11 +60,19 @@ _STYLE = {
     "width", "min-width", "max-width", "height", "min-height", "max-height",
     "display", "list-style-type", "table-layout",
 }
-# The start of each url() in CSS, up to a quote, a bracket or a space: enough to tell an embedded
-# source from a remote one. No closing ")" is needed, so an unclosed "url(" costs one pass, never a
-# scan of the rest of the line for each one.
-_CSS_URL = re.compile(r"""(?i)url\s*\(\s*['"]?([^'"()\s]*)""")
-_DATA_IMAGE = re.compile(r"(?i)^\s*data:image/")
+# The start of each url() in CSS: a quoted source to its closing quote or the end of the line (a
+# CSS string can hold brackets and spaces), an unquoted one up to a quote, a bracket or a space.
+# That is enough to tell an embedded source from a remote one. No closing ")" is needed, and the
+# matches never overlap, so an unclosed "url(" or quote costs one pass over the CSS.
+_CSS_URL = re.compile(
+    r"""(?i)url[ \t\n\r\f]*\([ \t\n\r\f]*(?:"([^"\n]*)|'([^'\n]*)|([^'"()\s]*))"""
+)
+# ASCII whitespace only, as HTML reads attributes: a non-breaking space before "data:" makes the
+# value a relative URL, which loads from the page's own address.
+_DATA_IMAGE = re.compile(r"(?i)^[\t\n\f\r ]*data:image/")
+# What the URL standard strips from both ends of a URL before it reads the scheme.
+_URL_EDGE = "".join(map(chr, range(0x21)))
+_HTML_SPACE = "\t\n\f\r "
 # Sources inside the email itself: a data: URL, or a cid: reference to one of its own MIME parts.
 _EMBEDDED = ("data:", "cid:")
 # Tags that do not end a word: text on both sides of them reads as one run ("<b>login</b>.com").
@@ -165,34 +173,39 @@ def _text_runs(body: LexborNode) -> list[list[LexborNode]]:
 
 
 def _is_remote(source: str) -> bool:
-    source = source.strip().lower()
+    source = source.strip(_URL_EDGE).lower()
     return bool(source) and not source.startswith(_EMBEDDED)
 
 
 def _css_sources(css: str) -> list[str]:
-    return [match.group(1) for match in _CSS_URL.finditer(css)]
+    return [next(g for g in match.groups() if g is not None) for match in _CSS_URL.finditer(css)]
 
 
 def _srcset_sources(srcset: str) -> list[str]:
     """Each candidate's URL in a `srcset`, read as the HTML standard does.
 
     A URL runs to the next space, so the commas inside a data: URL stay in it; only a comma after
-    a candidate's descriptors ("2x", "100w") ends the candidate.
+    a candidate's descriptors ("2x", "100w") ends the candidate. A comma inside brackets does not:
+    "(" opens a bracket and the next ")" closes it, without nesting. A candidate with broken
+    descriptors is still returned: a browser drops it, so counting it can only count one too many.
     """
     sources, i, n = [], 0, len(srcset)
     while i < n:
-        while i < n and (srcset[i].isspace() or srcset[i] == ","):
+        while i < n and srcset[i] in _HTML_SPACE + ",":
             i += 1
         start = i
-        while i < n and not srcset[i].isspace():
+        while i < n and srcset[i] not in _HTML_SPACE:
             i += 1
         url = srcset[start:i]
         if url.endswith(","):  # a candidate with no descriptors ends at its own comma
             url = url.rstrip(",")
         else:
-            depth = 0  # skip the descriptors, up to a comma outside brackets
-            while i < n and (srcset[i] != "," or depth > 0):
-                depth += {"(": 1, ")": -1}.get(srcset[i], 0)
+            in_brackets = False  # skip the descriptors, up to a comma outside brackets
+            while i < n and (srcset[i] != "," or in_brackets):
+                if srcset[i] == "(":
+                    in_brackets = True
+                elif srcset[i] == ")":
+                    in_brackets = False
                 i += 1
         if url:
             sources.append(url)

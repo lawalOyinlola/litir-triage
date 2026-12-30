@@ -186,9 +186,10 @@ with the Desk layer or a Hairline instead.
 - **Error:** what failed, what still holds, and Try again. The email body failing leaves the
   verdict standing; a failure in the pane leaves the list. Error text never repeats the raw error,
   which can be anything and any length.
-- **Not found:** a link to no email gets its own page with the way back to the list. The id from
-  the link is not shown. Any other address with no page gets the app's 404 (`app/not-found.tsx`):
-  the top bar without the search, a small "404" in Data type, one heading and the way back.
+- **Not found:** any address with no page, a link to no email included, gets the app's 404
+  (`app/not-found.tsx`, written as `out/404.html`): the top bar without the search, a small "404"
+  in Data type, one heading and the way back. The address from the link is not shown. A static
+  host has one 404 page, so a link to no email no longer has its own (task 18).
 
 ### Verdict stamp (signature component)
 - Word, icon and score in Data type, uppercase, small radius (0.225rem), verdict ink on its 10%

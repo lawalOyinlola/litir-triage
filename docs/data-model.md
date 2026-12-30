@@ -16,6 +16,7 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
 | `sent_at` | UTC timestamp or null | The first `Date` header in UTC; null when it is missing or cannot be read. The sender writes it, so it can be wrong or in the future: the UI marks a date after `analysed_at` (D-152) |
 | `analysed_at` | UTC timestamp | |
 | `engine_version` | string | Ties the verdict to the rules that produced it |
+| `parse_limit` | `size`, `depth`, `parts` or null | The parser limit that stopped the read. When set, no body, link or attachment was read, so empty `urls` and `attachments` mean "not checked", not "none"; the UI says so (the PR #17 review) |
 | `score` | integer, 0 to 100 | Sum of the fired rules' weights, capped |
 | `label` | `phishing`, `suspicious`, `clean` | From fixed score bands in `rules/bands.yml` |
 | `rules_fired` | list of `RuleHit` | Empty for a clean message |
@@ -63,7 +64,9 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
     bare name and `www.` are the provider's own site and do not count.
 - **`AttachmentFinding`:** `filename` (as sent, with direction controls written out as
   `<U+202E>`, then defanged), `sha256`, `declared_type` (the sender's Content-Type, defanged),
-  `real_type` (from the bytes, such as `executable (.exe)`), `type_mismatch`, `macros`,
+  `real_type` (from the bytes, such as `executable (.exe)`), `executable`, `double_extension`
+  and `rtlo_filename` (the name checks below, for this file and the names inside it, so the UI
+  can say which file a rule fired on), `type_mismatch`, `macros`,
   `yara_hits`, `extracted_text_chars` (the text itself is not stored in the verdict),
   `archive_entries` (names inside a ZIP, at most 50, defanged), `encrypted_archive`,
   `scan_incomplete` and `intel` (list of `IntelResult` for the SHA-256, task 10). Built by

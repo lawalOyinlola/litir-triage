@@ -1,9 +1,11 @@
 // Task 16's check: an email that tries to run a script and load a remote image does neither.
 //
 // The body here is hostile and has NOT been through nh3 (layer 1, tested by pytest), so these
-// tests prove the other two layers on their own: the iframe's empty sandbox (layer 2) and the
-// frame's Content Security Policy (layer 3). A control test first shows the same body does run
-// and load when both are off, so a pass below means "blocked", not "the test could not see it".
+// tests prove the other layers on their own: the iframe's empty sandbox (layer 2), the frame's
+// Content Security Policy (layer 3) and, since the static demo (task 18), the page's own CSP from
+// headers.json (layer 4), which a srcdoc frame inherits. A control test first shows the same body
+// does run and load with all three off, so a pass below means "blocked", not "the test could not
+// see it".
 import { expect, test, type BrowserContext, type Page } from "@playwright/test"
 
 import data from "../../data/verdicts.json"
@@ -37,8 +39,17 @@ async function watch(page: Page, context: BrowserContext) {
   return { outside, messages }
 }
 
-// A bare page with one iframe, to test a layer without the app around it.
-async function frame(page: Page, html: string, sandbox: string | null) {
+// A bare page with one iframe, to test a layer without the app around it. The page comes without
+// its CSP header unless `pageCsp`, since a srcdoc frame inherits the page's policy.
+async function frame(page: Page, html: string, sandbox: string | null, pageCsp = false) {
+  if (!pageCsp) {
+    await page.route("**/tokens", async (route) => {
+      const response = await route.fetch()
+      const headers = { ...response.headers() }
+      delete headers["content-security-policy"]
+      await route.fulfill({ response, headers })
+    })
+  }
   await page.goto("/tokens") // any page of the app: the frame then has the app's origin to aim at
   await page.evaluate(
     ([html, sandbox]) => {
@@ -55,7 +66,7 @@ async function frame(page: Page, html: string, sandbox: string | null) {
 test.describe("the email view", () => {
   test.skip(({ isMobile }) => isMobile, "the frame behaves the same at any size")
 
-  test("control: with no sandbox and no CSP, the body runs and loads", async ({ page, context }) => {
+  test("control: with no sandbox and no CSP at all, the body runs and loads", async ({ page, context }) => {
     const { outside, messages } = await watch(page, context)
     await frame(page, frameDocument(HOSTILE, null), null)
     expect(await messages()).toContain("script ran")
@@ -78,6 +89,17 @@ test.describe("the email view", () => {
     // A CSP controls what a page loads, not where the frame goes: the meta refresh still takes
     // the frame to the phishing page. The sandbox stops that, and nh3 removes the tag first.
     expect(outside).toEqual(["https://login.example.test/refresh"])
+  })
+
+  test("layer 4 alone: the page's CSP stops every load and the refresh, not a script", async ({ page, context }) => {
+    const { outside, messages } = await watch(page, context)
+    await frame(page, frameDocument(HOSTILE, null), null, true)
+    // The page allows its own inline scripts (Next.js writes them), and the frame inherits that,
+    // so a script in the email runs. The sandbox is what stops it.
+    expect(await messages()).toContain("script ran")
+    // Its default-src 'none' also covers frame-src, so the frame cannot be sent anywhere: the
+    // refresh the frame's own CSP let through is stopped here.
+    expect(outside).toEqual([])
   })
 
   test("in the app: a hostile body runs nothing and loads nothing", async ({ page, context }) => {

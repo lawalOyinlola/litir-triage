@@ -2,7 +2,7 @@ import { ChevronRight } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { Reason } from "@/components/reasons"
-import type { AttachmentFinding, AuthCheck, IntelResult, RuleHit, UrlFinding, Verdict } from "@/lib/verdicts"
+import type { AttachmentFinding, AuthCheck, IntelResult, ParseLimit, RuleHit, UrlFinding, Verdict } from "@/lib/verdicts"
 import { cn } from "@/lib/utils"
 
 // The evidence by area (task 17, D-154): one bordered grid, two columns on a wide screen, with a
@@ -19,16 +19,35 @@ const WASH: Record<Verdict["label"], string> = {
   clean: "",
 }
 
+// Past a parser limit nothing after the headers was read, so no links and no files is not a
+// finding (PR #17 review): the Links and Attachments cells say "Not checked" and why.
+const LIMIT: Record<ParseLimit, string> = {
+  size: "the email is over 25 MB",
+  depth: "the email nests messages more than 10 deep",
+  parts: "the email has more than 200 MIME parts",
+}
+
+function Unread({ what, limit }: { what: string; limit: ParseLimit }) {
+  return <None>{`Not checked: ${LIMIT[limit]}, so the parser stopped before its ${what}.`}</None>
+}
+
 export function Checks({ verdict }: { verdict: Verdict }) {
+  const limit = verdict.parse_limit
   const areas: Area[] = [
     { id: "sender", title: "Sender", prefix: "sender-", summary: senderSummary(verdict.sender), details: <Sender sender={verdict.sender} /> },
-    { id: "links", title: "Links", prefix: "url-", summary: linksSummary(verdict.urls), details: <Links urls={verdict.urls} /> },
+    {
+      id: "links",
+      title: "Links",
+      prefix: "url-",
+      summary: limit ? "Not checked" : linksSummary(verdict.urls),
+      details: limit ? <Unread what="links" limit={limit} /> : <Links urls={verdict.urls} />,
+    },
     {
       id: "attachments",
       title: "Attachments",
       prefix: "attachment-",
-      summary: attachmentsSummary(verdict.attachments),
-      details: <Attachments files={verdict.attachments} />,
+      summary: limit ? "Not checked" : attachmentsSummary(verdict.attachments),
+      details: limit ? <Unread what="attachments" limit={limit} /> : <Attachments files={verdict.attachments} />,
     },
     { id: "auth", title: "Authentication", prefix: "auth-", summary: authSummary(verdict.auth), details: <Authentication auth={verdict.auth} /> },
   ]
@@ -192,6 +211,9 @@ function Links({ urls }: { urls: UrlFinding[] }) {
 
 const fileFlags = (file: AttachmentFinding) =>
   [
+    file.executable && "a program or script",
+    file.double_extension && "an executable behind a document extension",
+    file.rtlo_filename && "a direction control in its name",
     file.type_mismatch && "its name and its contents disagree",
     file.macros && "has macros",
     file.yara_hits.length > 0 && `YARA: ${file.yara_hits.join(", ")}`,

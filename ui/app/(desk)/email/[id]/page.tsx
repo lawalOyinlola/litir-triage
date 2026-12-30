@@ -2,7 +2,6 @@ import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Suspense } from "react"
 
 import { Checks } from "@/components/checks"
 import { EmailBody } from "@/components/email-body"
@@ -13,7 +12,9 @@ import { cn } from "@/lib/utils"
 import { findVerdict, formatFull, isFuture, senderName, verdicts } from "@/lib/verdicts"
 
 // One page per email, built ahead of time, so the static demo (task 18) needs no server and a
-// reviewer can link to one email. Any other id is a 404.
+// reviewer can link to one email. Any other id is not built, so the host answers 404.
+export const dynamicParams = false
+
 export function generateStaticParams() {
   return verdicts.map((v) => ({ id: v.message_id }))
 }
@@ -21,32 +22,6 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/email/[id]">): Promise<Metadata> {
   const verdict = findVerdict((await params).id)
   return { title: verdict ? `${verdict.subject ?? "(no subject)"} · Litir Triage` : "Not found" }
-}
-
-// The reading pane: the header (task 15), then the evidence (task 17: the score bar, the evidence
-// grid by area and the indicators to block), then the email itself, last, as untrusted material
-// (task 16).
-//
-// The page does not read `params` itself. With partial prefetching, Next.js prefetches one shell
-// for this route and reuses it for every email; reading the id at the top would tie the shell to
-// one link and make each navigation wait. So the shell (the back link and a skeleton shaped like
-// the pane) paints at once, and the part that needs the id streams into the Suspense boundary.
-export default function EmailPage({ params }: PageProps<"/email/[id]">) {
-  return (
-    <article className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-6 md:px-10 md:py-10">
-      <Link
-        href="/"
-        scroll={false} // the list puts itself back where it was (components/triage-list.tsx)
-        className="flex w-fit items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline md:hidden"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Reported emails
-      </Link>
-      <Suspense fallback={<PaneSkeleton />}>
-        <Pane params={params} />
-      </Suspense>
-    </article>
-  )
 }
 
 // A risky email's header sits on a faint wash of its verdict colour, the same as its row in the
@@ -63,13 +38,25 @@ const ADVICE: Record<VerdictLabel, string | null> = {
   clean: null,
 }
 
-async function Pane({ params }: { params: PageProps<"/email/[id]">["params"] }) {
+// The reading pane: the header (task 15), then the evidence (task 17: the score bar, the evidence
+// grid by area and the indicators to block), then the email itself, last, as untrusted material
+// (task 16). Every email's page is built ahead of time (the static export, task 18), so the whole
+// pane is in its HTML; nothing streams in after the first paint.
+export default async function EmailPage({ params }: PageProps<"/email/[id]">) {
   const verdict = findVerdict((await params).id)
   if (!verdict) notFound()
   const address = verdict.sender.from_address
 
   return (
-    <>
+    <article className="mx-auto flex max-w-3xl flex-col gap-6 px-5 py-6 md:px-10 md:py-10">
+      <Link
+        href="/"
+        scroll={false} // the list puts itself back where it was (components/triage-list.tsx)
+        className="flex w-fit items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline md:hidden"
+      >
+        <ArrowLeft aria-hidden="true" className="size-4" />
+        Reported emails
+      </Link>
       <header className={cn("-mx-4 flex flex-col gap-4 rounded-lg border p-4", WASH[verdict.label])}>
         <VerdictBadge label={verdict.label} score={verdict.score} />
         <h1
@@ -111,27 +98,6 @@ async function Pane({ params }: { params: PageProps<"/email/[id]">["params"] }) 
 
       {/* Keyed, so another email starts from its own loading state, never the last one's body. */}
       <EmailBody key={verdict.message_id} id={verdict.message_id} />
-    </>
-  )
-}
-
-// The same shapes as the pane, so nothing moves when the content arrives. No pulse: it shows for
-// a moment, and motion there would only draw the eye to the wait.
-function PaneSkeleton() {
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-6">
-      <div className="-mx-4 flex flex-col gap-4 border border-transparent p-4">
-        <div className="h-6 w-28 rounded-sm bg-muted" />
-        <div className="h-9 w-3/4 rounded-md bg-muted" />
-        <div className="flex flex-col gap-2">
-          <div className="h-5 w-1/2 rounded-sm bg-muted" />
-          <div className="h-5 w-1/3 rounded-sm bg-muted" />
-        </div>
-      </div>
-      <div className="flex flex-col gap-3">
-        <div className="h-6 w-40 rounded-sm bg-muted" />
-        <div className="h-24 rounded-md bg-muted" />
-      </div>
-    </div>
+    </article>
   )
 }

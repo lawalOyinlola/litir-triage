@@ -79,8 +79,10 @@ def test_an_unclosed_css_url_is_read_in_one_pass():
     # Each "url(" used to scan the rest of the line for a ")": 8,000 took over a second.
     started = time.perf_counter()
     _, remote = clean_html("<style>" + "url(" * 50_000 + "</style>")
+    _, quoted = clean_html("<style>" + 'url("' * 50_000 + "</style>")
     assert time.perf_counter() - started < 1
     assert remote <= 50_000  # malformed CSS: at most one count per "url("
+    assert quoted <= 50_000
 
 
 def test_a_domain_split_over_many_inline_tags_is_still_defanged():
@@ -120,10 +122,30 @@ def test_a_domain_split_by_inline_tags_is_defanged_and_blocks_stay_apart():
         ('<img srcset="data:image/png;base64,AAAA 1x, data:image/png;base64,BBBB 2x">', 0),
         ('<img srcset="data:image/png;base64,AAAA 1x,https://t.example.test/2x.png 2x">', 1),
         ('<div style="background:url(  )"></div><div style="background:url()"></div>', 0),
+        # A bracket opens once and the next ")" closes it, so the comma after "((broken)" ends the
+        # first candidate and the second is still read.
+        ('<img srcset="cid:x ((broken), https://t.example.test/pixel.png 2x">', 1),
+        # A quoted CSS source keeps its spaces and brackets; the URL parser drops the spaces.
+        ("<div style=\"background:url(' https://t.example.test/a')\"></div>", 1),
+        ("<style>a{background:url(\"(x) https://t.example.test/a\")}</style>", 1),
+        ("<div style=\"background:url(' data:image/png;base64,AA')\"></div>", 0),
+        # A non-breaking space is not one the URL parser drops: the source is a relative URL.
+        ('<img srcset="\u00a0data:image/png;base64,AAAA 1x">', 1),
+        ('<img src="\u00a0data:image/png;base64,AAAA">', 1),
     ],
 )
 def test_only_sources_outside_the_email_count_as_remote_images(html, remote):
     assert clean_html(html)[1] == remote
+
+
+def test_an_image_source_with_a_non_breaking_space_before_data_is_removed():
+    # HTML strips only ASCII spaces, so the browser would read this as a relative URL and load it.
+    html, remote = clean_html('<img src="\u00a0data:image/png;base64,AAAA">')
+    assert (html, remote) == ("<img>", 1)
+    assert clean_html('<img src=" data:image/png;base64,AAAA">') == (
+        '<img src=" data:image/png;base64,AAAA">',
+        0,
+    )
 
 
 @pytest.mark.parametrize("folder", ["corpus/public/sublime", "corpus/benign", "corpus/synthetic"])

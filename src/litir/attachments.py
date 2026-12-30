@@ -385,6 +385,10 @@ def _facts(attachment: Attachment, rules: yara_x.Rules | None) -> _Facts:
     )
 
 
+def _executable(f: _Facts) -> bool:
+    return f.kind == EXECUTABLE or any(n.executable for n in f.names)
+
+
 def scan(email: ParsedEmail, rules: yara_x.Rules | None = None) -> tuple[_Facts, ...]:
     """Every check on every attachment, once. Pass the result to `check` and to
     `attachment_findings`, so the score and the verdict's findings come from the same scan: a
@@ -406,7 +410,7 @@ def check(
         return dict.fromkeys(keys)
     facts = scan(email, rules) if scanned is None else scanned
     return {
-        "executable": any(f.kind == EXECUTABLE or any(n.executable for n in f.names) for f in facts),
+        "executable": any(_executable(f) for f in facts),
         "double_extension": any(n.double_extension for f in facts for n in f.names),
         "rtlo_filename": any(n.rtlo for f in facts for n in f.names),
         "type_mismatch": any(f.type_mismatch for f in facts),
@@ -430,6 +434,9 @@ def attachment_findings(
             sha256=f.sha256,
             declared_type=defang(f.attachment.content_type) or None,
             real_type=f.real_type,
+            executable=_executable(f),
+            double_extension=any(n.double_extension for n in f.names),
+            rtlo_filename=any(n.rtlo for n in f.names),
             type_mismatch=f.type_mismatch,
             macros=f.macros,
             yara_hits=f.yara,

@@ -20,6 +20,7 @@ def full_verdict() -> dict:
         "sent_at": "2026-12-10T09:00:00Z",
         "analysed_at": "2026-12-10T09:30:00Z",
         "engine_version": "0.1.0",
+        "parse_limit": None,
         "score": 85,
         "label": "phishing",
         "rules_fired": [
@@ -65,6 +66,9 @@ def full_verdict() -> dict:
                 "sha256": "b" * 64,
                 "declared_type": "application/pdf",
                 "real_type": "application/x-dosexec",
+                "executable": True,
+                "double_extension": True,
+                "rtlo_filename": False,
                 "type_mismatch": True,
                 "macros": False,
                 "yara_hits": [],
