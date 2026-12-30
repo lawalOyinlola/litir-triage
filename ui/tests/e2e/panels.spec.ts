@@ -13,10 +13,13 @@ test.describe("the evidence panels", () => {
     await page.goto(`/email/${locked.message_id}`)
     const url = locked.iocs.find((i) => i.kind === "url")!.value // hxxps[://]bit[.]ly/...
 
-    const copy = page.getByRole("button", { name: `Copy: ${url}` })
-    await copy.focus()
-    await page.keyboard.press("Enter")
-    await expect(page.getByRole("button", { name: `Copied: ${url}` })).toBeVisible()
+    // The static page shows the button before React has hydrated it, so an early press does
+    // nothing: press until it reports the copy.
+    await expect(async () => {
+      await page.getByRole("button", { name: `Copy: ${url}` }).focus()
+      await page.keyboard.press("Enter")
+      await expect(page.getByRole("button", { name: `Copied: ${url}` })).toBeVisible({ timeout: 500 })
+    }).toPass()
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
 
     await page.getByRole("button", { name: "Copy all" }).click()
