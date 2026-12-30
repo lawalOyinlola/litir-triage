@@ -52,7 +52,7 @@ tests/             pytest; the Phishing Pot test skips until the sample is fetch
 ui/                the triage UI, Next.js 16 (D-150); its own README
   app/             routes: / (the list), /email/<id> (one email), /tokens (the token specimen)
   components/      the app's components; ui/ inside is shadcn's code
-  data/            verdicts.json, written by scripts/ui_data.py; never edited by hand
+  data/            verdicts.json and bands.json, written by scripts/ui_data.py; never edited by hand
   public/bodies/   each email's disarmed body, also written by ui_data.py (D-153)
   lib/             reading and checking the verdicts and bodies, the search match
   tests/           Vitest; tests/e2e/ is Playwright (a real browser, D-153)
@@ -67,7 +67,7 @@ Keep this tree equal to `ls`.
 uv sync                      # install the Python and the packages
 uv run scripts/fetch_corpus.py phishing-pot   # rebuild the gitignored sample from its manifest
 uv run python scripts/make_benign.py         # rewrite corpus/benign/ after changing the script
-uv run python scripts/ui_data.py             # rewrite ui/data/verdicts.json after an engine or rule change
+uv run python scripts/ui_data.py             # rewrite ui/data/ and ui/public/bodies/ after an engine or rule change
 uv run litir analyze <file or folder>   # the CLI; --live for DNS, RDAP and intel
 uv run pytest                # tests
 uv run ruff check .          # lint (the version is pinned in uv.lock)
