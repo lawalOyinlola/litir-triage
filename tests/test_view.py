@@ -129,6 +129,10 @@ def test_a_domain_split_by_inline_tags_is_defanged_and_blocks_stay_apart():
         ("<div style=\"background:url(' https://t.example.test/a')\"></div>", 1),
         ("<style>a{background:url(\"(x) https://t.example.test/a\")}</style>", 1),
         ("<div style=\"background:url(' data:image/png;base64,AA')\"></div>", 0),
+        # A line break ends a CSS string, and CSS counts a form feed or a CR as one (the HTML
+        # parser already turns a CR into LF), so the url() after it is read.
+        ('<style>a{background:url("data:,x\fb{background:url(https://t.example.test/a)}</style>', 1),
+        ('<style>a{background:url("data:,x\rb{background:url(https://t.example.test/a)}</style>', 1),
         # A non-breaking space is not one the URL parser drops: the source is a relative URL.
         ('<img srcset="\u00a0data:image/png;base64,AAAA 1x">', 1),
         ('<img src="\u00a0data:image/png;base64,AAAA">', 1),
