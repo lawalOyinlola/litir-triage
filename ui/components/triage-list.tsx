@@ -4,8 +4,10 @@ import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 
+import { useSearch } from "@/components/search"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { VerdictBadge, type VerdictLabel } from "@/components/verdict-badge"
+import { matches } from "@/lib/search"
 import type { Row } from "@/lib/verdicts"
 import { cn } from "@/lib/utils"
 
@@ -51,8 +53,11 @@ export function TriageList({ rows }: { rows: Row[] }) {
     list.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" })
   }, [id])
 
-  const count = (f: Filter) => (f === "all" ? rows.length : rows.filter((r) => r.label === f).length)
-  const shown = filter === "all" ? rows : rows.filter((r) => r.label === filter)
+  // The search (top bar) narrows the rows first; the counts on the filters follow it.
+  const { query, setQuery } = useSearch()
+  const found = rows.filter((r) => matches(r, query))
+  const count = (f: Filter) => (f === "all" ? found.length : found.filter((r) => r.label === f).length)
+  const shown = filter === "all" ? found : found.filter((r) => r.label === filter)
 
   function move(event: KeyboardEvent<HTMLUListElement>) {
     const keys = ["ArrowDown", "ArrowUp", "Home", "End"]
@@ -68,12 +73,9 @@ export function TriageList({ rows }: { rows: Row[] }) {
   return (
     <section aria-labelledby="queue" className="flex min-h-0 flex-1 flex-col">
       <header className="flex flex-col gap-3 border-b px-4 pt-5 pb-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 id="queue" className="text-base font-semibold">
-            Reported emails
-          </h2>
-          <p className="text-xs text-muted-foreground">Litir Triage</p>
-        </div>
+        <h2 id="queue" className="text-base font-semibold">
+          Reported emails
+        </h2>
         <ToggleGroup
           type="single"
           size="sm"
@@ -96,8 +98,11 @@ export function TriageList({ rows }: { rows: Row[] }) {
         </ToggleGroup>
       </header>
 
+      <p aria-live="polite" className="sr-only">
+        {query.trim() && `${shown.length} ${shown.length === 1 ? "email matches" : "emails match"}`}
+      </p>
       {shown.length === 0 ? (
-        <Empty filter={filter} />
+        <Empty filter={filter} query={query.trim()} onClear={() => setQuery("")} />
       ) : (
         <ul ref={list} onKeyDown={move} className="min-h-0 flex-1 divide-y overflow-y-auto">
           {shown.map((row) => (
@@ -111,15 +116,25 @@ export function TriageList({ rows }: { rows: Row[] }) {
   )
 }
 
+// Phishing and suspicious rows sit on a faint wash of their verdict colour, so they stand out
+// from the clean ones before anyone reads a stamp (DESIGN.md, "The Wash Rule"). The open email's
+// row keeps the Indigo Wash instead, so it is always clear which one is open.
+const WASH: Record<VerdictLabel, string> = {
+  phishing: "bg-verdict-phishing/8 hover:bg-verdict-phishing/12",
+  suspicious: "bg-verdict-suspicious/8 hover:bg-verdict-suspicious/12",
+  clean: "hover:bg-background",
+}
+
 function RowLink({ row, selected }: { row: Row; selected: boolean }) {
   return (
     <Link
       href={`/email/${row.id}`}
       onClick={remember}
       aria-current={selected ? "page" : undefined}
+      data-focus="inset" // the list clips anything outside a row, so the focus ring goes inside
       className={cn(
-        "flex flex-col gap-1 px-4 py-3 outline-none hover:bg-background focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-        selected && "bg-accent text-accent-foreground hover:bg-accent",
+        "flex flex-col gap-1 px-4 py-3",
+        selected ? "bg-accent text-accent-foreground" : WASH[row.label],
       )}
     >
       <span className="flex items-baseline justify-between gap-3">
@@ -135,13 +150,36 @@ function RowLink({ row, selected }: { row: Row; selected: boolean }) {
         <span dir="auto" className={cn("truncate text-sm", !row.subject && "text-muted-foreground")}>
           {row.subject ?? "(no subject)"}
         </span>
-        <VerdictBadge label={row.label} />
+        {/* Clean is most of the list, so its stamp stays quiet; the email itself shows the full one. */}
+        <VerdictBadge
+          label={row.label}
+          quiet={row.label === "clean"}
+          onWash={row.label !== "clean" && !selected}
+        />
       </span>
     </Link>
   )
 }
 
-function Empty({ filter }: { filter: Filter }) {
+function Empty({ filter, query, onClear }: { filter: Filter; query: string; onClear: () => void }) {
+  if (query) {
+    return (
+      <div className="flex flex-col items-start gap-2 px-4 py-6 text-sm text-muted-foreground">
+        {/* A long query is cut with an ellipsis on one line; the full text stays in the search box
+            and in the title, for a pointer. */}
+        <p className="flex w-full min-w-0">
+          <span className="shrink-0 whitespace-pre">No {filter === "all" ? "" : `${filter} `}emails match &ldquo;</span>
+          <span dir="auto" title={query} className="min-w-0 truncate font-medium text-foreground">
+            {query}
+          </span>
+          <span className="shrink-0">&rdquo;.</span>
+        </p>
+        <button type="button" onClick={onClear} className="rounded-sm text-primary underline-offset-4 hover:underline">
+          Clear the search
+        </button>
+      </div>
+    )
+  }
   if (filter !== "all") {
     return <p className="px-4 py-6 text-sm text-muted-foreground">No {filter} emails in this queue.</p>
   }
