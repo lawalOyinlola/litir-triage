@@ -30,7 +30,8 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Styling | Tailwind CSS 4 with design tokens set before the first component | Tokens first keep every component consistent |
 | Packages | pnpm, as on the site | Same lockfile habits everywhere |
 | Components | shadcn/ui on Radix (D-150), its code in `ui/components/ui` | Accessible behaviour from Radix; the code is ours to trim |
-| Tests | Vitest now; Playwright from task 16 (D-150) | Units and token checks; a real browser to prove the sandbox |
+| Tests | Vitest for code on its own; Playwright 1.66.0 with its Chromium for the browser (D-150, D-153) | A real browser is the only way to prove what a sandboxed frame does. CI installs Chromium with `playwright install --with-deps chromium`, the build matching the pinned package |
+| Email view | The body cleaned at build by nh3 0.3.8 (Python bindings for ammonia, MIT), shown in an iframe with an empty `sandbox` and its own CSP (D-153) | Three layers, each tested alone: nh3 by pytest, the sandbox and the CSP by Playwright |
 | Demo hosting | Vercel, static data only | The read-only demo needs no server and no secrets |
 
 ## Milestone 2 (not installed yet)
