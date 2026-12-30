@@ -74,6 +74,37 @@ def test_text_inside_the_html_is_defanged_as_text_not_markup():
     assert html == "<p>Go to www[.]example[.]com &lt;script&gt;x&lt;/script&gt;</p>"
 
 
+def test_ip_addresses_in_text_are_defanged():
+    text = "From 192.0.2.1, http://198.51.100.7:8080/x and 2001:db8::1 at 10:30."
+    assert defang_text(text) == (
+        "From 192[.]0[.]2[.]1, hxxp[://]198[.]51[.]100[.]7:8080/x and 2001[:]db8[:][:]1 at 10:30."
+    )
+    html, _ = clean_html("<p>Server 192.0.2.1 is down</p>")
+    assert html == "<p>Server 192[.]0[.]2[.]1 is down</p>"
+
+
+def test_a_domain_split_by_inline_tags_is_defanged_and_blocks_stay_apart():
+    html, _ = clean_html("<p>Go to <b>login</b>.example.com today</p><p>The end.</p><p>com is here</p>")
+    assert html == "<p>Go to <b>login</b>[.]example[.]com today</p><p>The end.</p><p>com is here</p>"
+    html, _ = clean_html("<div><p>see example</p>.com</div><p>a<br>.example.com</p>")
+    assert "see example</p>.com" in html  # a closed block ends the word
+    assert "a<br>.example[.]com" in html  # so does a line break; the domain after it is defanged
+
+
+@pytest.mark.parametrize(
+    ("html", "remote"),
+    [
+        ('<img src="https://t.example.test/a.png" style="width:1px">', 1),  # counted once
+        ('<img src="cid:part1@mail"><td background="cid:x"></td>', 0),  # parts of the email itself
+        ("<div style=\"background:url('data:image/png;base64,AA')\"></div>", 0),
+        ("<style>a{background:url(https://t.example.test/a)} b{background:url(cid:y)}</style>", 1),
+        ('<img srcset="https://t.example.test/1x.png 1x, https://t.example.test/2x.png 2x">', 1),
+    ],
+)
+def test_only_sources_outside_the_email_count_as_remote_images(html, remote):
+    assert clean_html(html)[1] == remote
+
+
 @pytest.mark.parametrize("folder", ["corpus/public/sublime", "corpus/benign", "corpus/synthetic"])
 def test_no_committed_email_shows_a_live_link(folder):
     for path in sorted((ROOT / folder).glob("*.eml")):
