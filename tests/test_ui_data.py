@@ -34,3 +34,15 @@ def test_the_ui_data_holds_every_committed_email_once():
 
 def test_the_bands_are_the_engines():
     assert json.loads(BANDS.read_text(encoding="utf-8")) == {"clean": 0, "suspicious": 30, "phishing": 70}
+
+
+def test_the_demo_carries_the_sublime_rules_licence_with_their_bodies():
+    # MIT: the copyright and permission notice goes with every copy (D-131). The export copies
+    # ui/public/ as it is, so the notice reaches the demo beside the bodies.
+    notice = (ROOT / "ui" / "public" / "licenses" / "sublime-rules.txt").read_text(encoding="utf-8")
+    assert notice.endswith((ROOT / "corpus" / "public" / "sublime" / "LICENSE").read_text(encoding="utf-8"))
+    manifest = (ROOT / "corpus" / "manifests" / "sublime.tsv").read_text(encoding="utf-8")
+    for line in manifest.splitlines()[1:]:
+        name, message_id = line.split("\t")
+        assert f"{name}  /bodies/{message_id}.json" in notice
+        assert (BODIES / f"{message_id}.json").exists()
