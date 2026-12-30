@@ -25,9 +25,13 @@ test("the search narrows the list, and Escape brings it back", async ({ page }) 
   const rows = page.getByRole("list").getByRole("link")
   await expect(rows).toHaveCount(54)
 
-  await page.keyboard.press("/") // the shortcut, from anywhere but a field
+  // The shortcut, from anywhere but a field. The static page shows the list before React has
+  // hydrated and listens for keys, so the first press can come too early: press until it works.
   const search = page.getByRole("searchbox", { name: "Search reported emails" })
-  await expect(search).toBeFocused()
+  await expect(async () => {
+    await page.keyboard.press("/")
+    await expect(search).toBeFocused({ timeout: 500 })
+  }).toPass()
 
   await search.fill("okoro") // three emails from Femi Okoro
   await expect(rows).toHaveCount(3)
