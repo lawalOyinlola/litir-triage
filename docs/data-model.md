@@ -119,7 +119,7 @@ written by `scripts/ui_data.py` with `src/litir/view.py` (D-153).
 | --- | --- | --- |
 | `html` | string or null | The first HTML part, cleaned by nh3: allowed tags and attributes only, no `href`, `action`, `<base>` or `<meta>`, images only from `data:image/`, each link's defanged target in its `title`, URLs and addresses in the text defanged |
 | `text` | string or null | The first plain-text part, URLs, domains and addresses defanged |
-| `remote_images` | integer | Image sources removed: `<img>`, `srcset`, `background` and CSS `url()` |
+| `remote_images` | integer | Image sources outside the email that were removed: `<img>`, `srcset`, `background` and CSS `url()`, each element once; `data:` and `cid:` (the email's own parts) are not counted |
 | `cut` | boolean | A part was past 1,000,000 characters, or the parser stopped at a limit |
 
 ## Defanged fields
