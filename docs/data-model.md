@@ -110,6 +110,13 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   `urls[n]`; each attachment's SHA-256 with `attachments[n]`; the From, Reply-To and Return-Path
   addresses with `sender.<field>`. Each kind and value appears once, at its first source.
 
+## Bands (the reasons panel, task 17)
+
+Not part of the verdict: `ui/data/bands.json`, written by `scripts/ui_data.py` from
+`rules/bands.yml` (D-154), so the UI can say how a score became its label without its own copy of
+the numbers. `clean` (always 0), `suspicious` and `phishing`: the score where each label starts.
+The score is the sum of the fired rules' weights, capped at 100.
+
 ## Body (the email view, task 16)
 
 Not part of the verdict: the UI fetches one per email from `ui/public/bodies/<message_id>.json`,
@@ -119,7 +126,7 @@ written by `scripts/ui_data.py` with `src/litir/view.py` (D-153).
 | --- | --- | --- |
 | `html` | string or null | The first HTML part, cleaned by nh3: allowed tags and attributes only, no `href`, `action`, `<base>` or `<meta>`, images only from `data:image/`, each link's defanged target in its `title`, URLs and addresses in the text defanged |
 | `text` | string or null | The first plain-text part, URLs, domains and addresses defanged |
-| `remote_images` | integer | Image sources outside the email that were removed: `<img>`, `srcset`, `background` and CSS `url()`, each element once; `data:` and `cid:` (the email's own parts) are not counted |
+| `remote_images` | integer | Images from outside the email that were removed: each element with a remote `src`, `srcset`, `background` or CSS `url()` counts once, whatever it holds, and each remote `url()` in a `<style>` block counts once; `data:` and `cid:` sources (the email's own parts) are not counted |
 | `cut` | boolean | A part was past 1,000,000 characters, or the parser stopped at a limit |
 
 ## Defanged fields
