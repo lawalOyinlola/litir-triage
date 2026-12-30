@@ -19,10 +19,11 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } }, // Chromium at a phone's size and touch
   ],
-  // Playwright starts the app itself and waits for it. CI builds it in an earlier step; locally
-  // this builds first, or reuses an app already running on the port.
+  // Playwright starts the app itself and waits for it: the static export in out/, served the way
+  // a static host serves it (scripts/serve-static.mjs, task 18). CI builds it in an earlier step;
+  // locally this builds first, or reuses an app already running on the port.
   webServer: {
-    command: process.env.CI ? `pnpm start --port ${PORT}` : `pnpm build && pnpm start --port ${PORT}`,
+    command: process.env.CI ? `pnpm start ${PORT}` : `pnpm build && pnpm start ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
