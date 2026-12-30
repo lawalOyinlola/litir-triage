@@ -21,7 +21,11 @@ pnpm build
   `components/` holds this app's own.
 - Data: `data/verdicts.json` is written by `uv run python scripts/ui_data.py` from the
   repository root (the committed emails, analysed offline); a pytest test fails if it is out of
-  date. `lib/verdicts.ts` checks it when the app builds.
+  date. `lib/verdicts.ts` checks it when the app builds. `data/bands.json` (the scores where
+  each label starts, from `rules/bands.yml`) comes from the same script; `lib/bands.ts` checks it.
+- Evidence panels (task 17): the score bar (`components/reasons.tsx`), the evidence grid by area
+  (`checks.tsx`) and the indicators table (`indicators.tsx`, Copy gives the defanged value),
+  between the email's header and its body.
 - Email view: `public/bodies/<id>.json` is cleaned at build (`src/litir/view.py`), then shown
   in an iframe with an empty `sandbox` and its own CSP (`lib/body.ts`). `tests/e2e/sandbox.spec.ts`
   proves the sandbox and the CSP each on their own, with a body nh3 never cleaned.
