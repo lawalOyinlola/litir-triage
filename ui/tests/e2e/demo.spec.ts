@@ -1,0 +1,55 @@
+// Task 18's checks on the read-only demo, the static export served the way a host serves it
+// (scripts/serve-static.mjs): no way to send the demo anything, no request to any other host
+// while every page is open, and the page headers from headers.json on every response, which the
+// app works under.
+import { expect, test } from "@playwright/test"
+
+import data from "../../data/verdicts.json"
+import headers from "../../headers.json"
+
+const PAGES = ["/", ...data.map((v) => `/email/${v.message_id}`)]
+
+test.describe("the read-only demo", () => {
+  test.skip(({ isMobile }) => isMobile, "the same files at any size")
+
+  test.setTimeout(120_000) // every page, one after the other
+
+  test("takes nothing in: no form but the search, no file field, and only GET and HEAD", async ({ page, request }) => {
+    for (const path of PAGES) {
+      await page.goto(path)
+      // The search filters the list in the browser and never submits.
+      await expect(page.locator("form:not([role=search]), [action], input[type=file], textarea")).toHaveCount(0)
+    }
+    for (const method of ["POST", "PUT", "DELETE"]) {
+      const response = await request.fetch("/", { method, data: "x" })
+      expect(response.status()).toBe(405)
+    }
+  })
+
+  test("opens every page without a request to another host or a blocked load", async ({ page, context }) => {
+    const outside: string[] = []
+    await context.route(
+      (url) => url.hostname !== "localhost",
+      (route) => {
+        outside.push(route.request().url())
+        return route.fulfill({ status: 204 })
+      },
+    )
+    await page.addInitScript(() => {
+      const blocked: string[] = ((window as unknown as { blocked: string[] }).blocked = [])
+      document.addEventListener("securitypolicyviolation", (e) => blocked.push(`${e.violatedDirective} ${e.blockedURI}`))
+    })
+    for (const path of PAGES) {
+      await page.goto(path, { waitUntil: "networkidle" }) // the body JSON and the frame included
+      expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked), path).toEqual([])
+    }
+    expect(outside).toEqual([])
+  })
+
+  test("sends the page headers on pages, data and the 404", async ({ request }) => {
+    for (const path of ["/", PAGES[1], `/bodies/${data[0].message_id}.json`, "/no/such/page"]) {
+      const response = await request.get(path)
+      for (const [name, value] of Object.entries(headers)) expect(response.headers()[name.toLowerCase()], `${path} ${name}`).toBe(value)
+    }
+  })
+})
