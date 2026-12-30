@@ -1,8 +1,10 @@
 """Write what the triage UI shows: the verdicts and each email's disarmed body.
 
-    uv run python scripts/ui_data.py [--out FILE] [--bodies FOLDER]
+    uv run python scripts/ui_data.py [--out FILE] [--bands FILE] [--bodies FOLDER]
 
-`ui/data/verdicts.json` holds every verdict (task 15, D-152). `ui/public/bodies/<message_id>.json`
+`ui/data/verdicts.json` holds every verdict (task 15, D-152). `ui/data/bands.json` holds the
+scores where each label starts, from `rules/bands.yml`, so the reasons panel can show how a score
+became its label without a second copy of the numbers (task 17, D-154). `ui/public/bodies/<message_id>.json`
 holds one email's body, cleaned by `litir.view` (task 16, D-153); the page fetches only the one it
 shows, so the 54 bodies are not all sent with every page.
 
@@ -31,8 +33,8 @@ FOLDERS = ("corpus/public/sublime", "corpus/benign", "corpus/synthetic")
 ANALYSED_AT = datetime(2026, 12, 20, 9, 0, tzinfo=UTC)
 
 
-def build() -> tuple[list[dict], dict[str, dict]]:
-    """Every verdict, and each email's body by message ID."""
+def build() -> tuple[list[dict], dict[str, dict], dict]:
+    """Every verdict, each email's body by message ID, and the label bands."""
     engine = Engine.from_folder(
         ROOT / "rules",
         receiver=load_receiver(ROOT / "receiver.example.yml"),
@@ -45,7 +47,8 @@ def build() -> tuple[list[dict], dict[str, dict]]:
             verdict = analyze(raw, engine, digest)
             found.append(verdict.model_dump(mode="json"))
             bodies[verdict.message_id] = body_of(parse(raw)).model_dump(mode="json")
-    return sorted(found, key=lambda v: v["message_id"]), bodies  # a stable order; the UI sorts
+    verdicts = sorted(found, key=lambda v: v["message_id"])  # a stable order; the UI sorts
+    return verdicts, bodies, engine.bands.model_dump(mode="json")
 
 
 def write_json(path: Path, data: object) -> None:
@@ -55,11 +58,14 @@ def write_json(path: Path, data: object) -> None:
 def main() -> None:
     args = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     args.add_argument("--out", type=Path, default=ROOT / "ui" / "data" / "verdicts.json")
+    args.add_argument("--bands", type=Path, default=ROOT / "ui" / "data" / "bands.json")
     args.add_argument("--bodies", type=Path, default=ROOT / "ui" / "public" / "bodies")
     options = args.parse_args()
-    verdicts, bodies = build()
+    verdicts, bodies, bands = build()
     options.out.parent.mkdir(parents=True, exist_ok=True)
     write_json(options.out, verdicts)
+    options.bands.parent.mkdir(parents=True, exist_ok=True)
+    write_json(options.bands, bands)
     options.bodies.mkdir(parents=True, exist_ok=True)
     for old in options.bodies.glob("*.json"):  # an email no longer in the corpus leaves no body
         if old.stem not in bodies:
