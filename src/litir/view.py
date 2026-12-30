@@ -15,17 +15,20 @@ What this layer does to the HTML:
 - An image keeps its `src` only when it is a `data:image/` URL. Every other image source is
   removed and counted, so the UI can say how many were blocked; loading one would tell the sender
   the email was opened.
-- URLs, domains and addresses in the text are defanged ("paypa1[.]example"). Ordinary prose keeps
-  its dots: only a word the engine would read as a link, or an address, changes.
+- URLs, domains, email addresses and IP addresses in the text are defanged ("paypa1[.]example").
+  Ordinary prose keeps its dots: only a word the engine would read as a link, or an address,
+  changes. A word split across inline tags ("<b>login</b>.example.com") is read whole; a block
+  tag or a line break ends a word.
 
 The plain-text part is defanged the same way.
 """
 
+import ipaddress
 import re
 
 import nh3
 from pydantic import BaseModel, ConfigDict, Field
-from selectolax.lexbor import LexborHTMLParser
+from selectolax.lexbor import LexborHTMLParser, LexborNode
 
 from litir.defang import defang
 from litir.parse import ParsedEmail
@@ -57,8 +60,14 @@ _STYLE = {
     "width", "min-width", "max-width", "height", "min-height", "max-height",
     "display", "list-style-type", "table-layout",
 }
-_CSS_URL = re.compile(r"(?i)url\s*\(")
+_CSS_URL = re.compile(r"""(?i)url\s*\(\s*(['"]?)(.*?)\1\s*\)""")
 _DATA_IMAGE = re.compile(r"(?i)^\s*data:image/")
+# Sources inside the email itself: a data: URL, or a cid: reference to one of its own MIME parts.
+_EMBEDDED = ("data:", "cid:")
+# Tags that do not end a word: text on both sides of them reads as one run ("<b>login</b>.com").
+_INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "font", "i", "kbd",
+           "mark", "q", "s", "samp", "small", "span", "strike", "strong", "sub", "sup", "time",
+           "tt", "u", "var", "wbr"}
 
 
 class Body(BaseModel):
@@ -79,38 +88,105 @@ _EDGE = "([{<'\"`"
 _TRAIL = ".,;:!?)]}>'\"`"
 
 
+def _is_ip(word: str) -> bool:
+    """A bare IPv4 or IPv6 address, with or without a scheme, a port or a path."""
+    host = re.split(r"[/?#]", word.split("//", 1)[-1], maxsplit=1)[0]
+    candidates = [host.strip("[]")]
+    if host.count(":") == 1:  # an IPv4 address with a port
+        candidates.append(host.split(":")[0])
+    for candidate in candidates:
+        try:
+            ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        return True
+    return False
+
+
 def _is_link(word: str) -> bool:
     host = word.rsplit("@", 1)[1] if "@" in word else word
-    return bool(text_links(host) or _RESERVED_HOST.match(host.split("//", 1)[-1]))
+    return bool(
+        text_links(host) or _RESERVED_HOST.match(host.split("//", 1)[-1]) or _is_ip(host)
+    )
+
+
+def _link_spans(text: str) -> list[tuple[int, int]]:
+    """Where `text` holds a link, a domain or an address, as (start, end) pairs."""
+    spans = []
+    for match in re.finditer(r"\S+", text):
+        word = match.group(0)
+        # "(see example.com)." keeps its brackets; ".example.com" (after a line break) its dot
+        core = word.lstrip(_EDGE + ".").rstrip(_TRAIL)
+        if core and _is_link(core):
+            start = match.start() + len(word) - len(word.lstrip(_EDGE + "."))
+            spans.append((start, start + len(core)))
+    return spans
+
+
+def _defang_spans(text: str, spans: list[tuple[int, int]], offset: int = 0) -> str:
+    """`text` with each part inside `spans` defanged; `offset` is where `text` starts in them."""
+    parts, last = [], 0
+    for start, end in spans:
+        a, b = max(start - offset, last), min(end - offset, len(text))
+        if a < b:
+            parts += [text[last:a], defang(text[a:b])]
+            last = b
+    return "".join(parts) + text[last:]
 
 
 def defang_text(text: str) -> str:
     """Defang each word that is a link, a domain or an address; leave the rest as it is."""
+    return _defang_spans(text, _link_spans(text))
 
-    def one(match: re.Match[str]) -> str:
-        word = match.group(0)
-        core = word.lstrip(_EDGE).rstrip(_TRAIL)  # "(see example.com)." keeps its brackets
-        if not core or not _is_link(core):
-            return word
-        start = word.index(core)
-        return word[:start] + defang(core) + word[start + len(core) :]
 
-    return re.sub(r"\S+", one, text)
+def _block(node: LexborNode) -> int:
+    """The nearest ancestor that is not an inline tag: text in different blocks never joins."""
+    parent = node.parent
+    while parent is not None and parent.tag in _INLINE:
+        parent = parent.parent
+    return parent.mem_id if parent is not None else 0
+
+
+def _text_runs(body: LexborNode) -> list[list[LexborNode]]:
+    """The text nodes in order, grouped into runs that read as one line of words."""
+    runs: list[list[LexborNode]] = [[]]
+    for node in body.traverse(include_text=True):
+        if node.tag != "-text":
+            if node.tag not in _INLINE:
+                runs.append([])  # a block, a line break or an image ends the run
+            continue
+        if runs[-1] and _block(runs[-1][-1]) != _block(node):
+            runs.append([])  # the last block closed between the two
+        runs[-1].append(node)
+    return [run for run in runs if run]
+
+
+def _is_remote(source: str) -> bool:
+    source = source.strip().lower()
+    return bool(source) and not source.startswith(_EMBEDDED)
+
+
+def _css_remote(css: str) -> int:
+    return sum(_is_remote(match.group(2)) for match in _CSS_URL.finditer(css))
 
 
 def _remote_images(tree: LexborHTMLParser) -> int:
     count = 0
-    for node in tree.css("img, input, [background], [style]"):
-        src = node.attributes.get("src") or ""
-        if node.tag in ("img", "input") and src and not src.strip().lower().startswith("data:"):
+    for node in tree.css("*"):  # each element once, even when it has several of these
+        attributes = node.attributes
+        if node.tag in ("img", "input") and _is_remote(attributes.get("src") or ""):
             count += 1
-        if node.tag == "img" and node.attributes.get("srcset"):
+        if node.tag == "img" and any(
+            _is_remote(candidate.split()[0])
+            for candidate in (attributes.get("srcset") or "").split(",")
+            if candidate.strip()
+        ):
             count += 1
-        if node.attributes.get("background"):
+        if _is_remote(attributes.get("background") or ""):
             count += 1
-        count += len(_CSS_URL.findall(node.attributes.get("style") or ""))
-    for node in tree.css("style"):
-        count += len(_CSS_URL.findall(node.text() or ""))
+        count += _css_remote(attributes.get("style") or "")
+        if node.tag == "style":
+            count += _css_remote(node.text() or "")
     return count
 
 
@@ -145,17 +221,22 @@ def clean_html(html: str) -> tuple[str, int]:
         filter_style_properties=_STYLE,
         strip_comments=True,
     )
-    # Text nodes last, so a link or address written in the text is defanged too. The nodes are
-    # collected before any is replaced: changing the tree while walking it crashes the parser.
+    # Text nodes last, so a link or address written in the text is defanged too. Each run of text
+    # is read whole, so a domain split by inline tags is found, and each node gets its own part.
+    # The runs are collected before any node is replaced: changing the tree while walking it
+    # crashes the parser.
     tree = LexborHTMLParser(cleaned)
     if tree.body is None:
         return "", remote
-    nodes = [n for n in tree.body.traverse(include_text=True) if n.tag == "-text"]
-    for node in nodes:
-        value = node.text_content or ""
-        shown = defang_text(value)
-        if shown != value:
-            node.replace_with(shown)  # a string goes in as text, never as markup
+    for run in _text_runs(tree.body):
+        values = [node.text_content or "" for node in run]
+        spans = _link_spans("".join(values))
+        offset = 0
+        for node, value in zip(run, values, strict=True):
+            shown = _defang_spans(value, spans, offset)
+            offset += len(value)
+            if shown != value:
+                node.replace_with(shown)  # a string goes in as text, never as markup
     for image in tree.css("img[alt]"):
         image.attrs["alt"] = defang_text(image.attributes.get("alt") or "")
     return tree.body.inner_html or "", remote
