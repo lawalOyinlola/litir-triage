@@ -4,7 +4,8 @@ import { expect, test } from "@playwright/test"
 
 import data from "../../data/verdicts.json"
 
-const first = data[0].message_id
+// An HTML email with a line of its own to look for once it loads.
+const locked = data.find((v) => v.subject === "Your account is locked")!.message_id
 
 test("a long search is cut with an ellipsis and never widens the list", async ({ page }) => {
   await page.goto("/")
@@ -23,15 +24,15 @@ test("a long search is cut with an ellipsis and never widens the list", async ({
 test("a body that fails to load says so, and Try again loads it", async ({ page }) => {
   let fail = true
   await page.route("**/bodies/*.json", (route) => (fail ? route.fulfill({ status: 500 }) : route.fallback()))
-  await page.goto(`/email/${first}`)
+  await page.goto(`/email/${locked}`)
   const failed = page.getByRole("alert").filter({ hasText: "could not be loaded" }) // Next.js has its own alert too
   await expect(failed).toBeVisible()
 
   fail = false
   await page.getByRole("button", { name: "Try again" }).click()
+  // The email itself, inside its frame: not the label row, a loading block or the error again.
+  await expect(page.frameLocator("iframe").locator("body")).toContainText("abuse policy")
   await expect(failed).toBeHidden()
-  const email = page.getByRole("region", { name: "Reported email", exact: true })
-  await expect(email.locator("iframe, p").first()).toBeVisible() // the email (or its note), not the error
 })
 
 test("a link to no email shows its own page and a way back", async ({ page }) => {
