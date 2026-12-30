@@ -63,6 +63,7 @@ export default function Tokens() {
           <VerdictBadge label="clean" score={0} />
           <VerdictBadge label="suspicious" score={40} />
           <VerdictBadge label="phishing" score={85} />
+          <VerdictBadge label="clean" quiet />
         </div>
       </section>
 

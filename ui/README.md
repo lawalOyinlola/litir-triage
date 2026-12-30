@@ -7,6 +7,9 @@ and shadcn/ui on Radix (D-150). It reads static JSON that the CLI writes; it cal
 pnpm install --frozen-lockfile
 pnpm dev      # http://localhost:3000
 pnpm test     # Vitest: tokens only, WCAG contrast, and the triage list against the JSON
+pnpm exec playwright install chromium   # once: the browser the pinned Playwright expects
+pnpm exec playwright test               # browser tests; builds and starts the app on port 3100
+pnpm exec playwright test --ui          # the same, step by step in Playwright's window
 pnpm lint
 pnpm build
 ```
@@ -19,6 +22,9 @@ pnpm build
 - Data: `data/verdicts.json` is written by `uv run python scripts/ui_data.py` from the
   repository root (the committed emails, analysed offline); a pytest test fails if it is out of
   date. `lib/verdicts.ts` checks it when the app builds.
+- Email view: `public/bodies/<id>.json` is cleaned at build (`src/litir/view.py`), then shown
+  in an iframe with an empty `sandbox` and its own CSP (`lib/body.ts`). `tests/e2e/sandbox.spec.ts`
+  proves the sandbox and the CSP each on their own, with a body nh3 never cleaned.
 - Routes: `/` is the triage list, `/email/<message_id>` one email (built ahead of time, one page
   per email), `/tokens` the token specimen sheet from task 14.
 - Before writing Next.js code, read `node_modules/next/dist/docs/` (see `AGENTS.md`).

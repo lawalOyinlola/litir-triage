@@ -42,8 +42,9 @@ docs/              prd.md, stack.md, data-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
   yara/            YARA rules for attachments, compiled by YARA-X (D-143)
 scripts/           fetch_corpus.py (downloads and checks the corpus), make_benign.py (D-148),
-                   ui_data.py (the verdicts the UI shows, D-152)
-src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132)
+                   ui_data.py (the verdicts and bodies the UI shows, D-152, D-153)
+src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view.py: the body
+                   the UI shows, disarmed, D-153)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
                    Sublime's shortener, free-hosting and file extension lists)
 tasks/             todo.md (milestone tasks), security-audit.md (later)
@@ -52,8 +53,9 @@ ui/                the triage UI, Next.js 16 (D-150); its own README
   app/             routes: / (the list), /email/<id> (one email), /tokens (the token specimen)
   components/      the app's components; ui/ inside is shadcn's code
   data/            verdicts.json, written by scripts/ui_data.py; never edited by hand
-  lib/             reading and checking the verdicts
-  tests/           Vitest
+  public/bodies/   each email's disarmed body, also written by ui_data.py (D-153)
+  lib/             reading and checking the verdicts and bodies, the search match
+  tests/           Vitest; tests/e2e/ is Playwright (a real browser, D-153)
 ```
 
 Planned, created by its task: `corpus/private/` (gitignored, never committed).

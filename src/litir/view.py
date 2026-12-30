@@ -1,0 +1,258 @@
+"""The reported email as the triage UI shows it: disarmed at build time (task 16, D-153).
+
+This is the first of three layers. The UI then shows the HTML in an iframe with an empty
+`sandbox` attribute, and the frame's own Content Security Policy blocks every load. Each layer is
+tested on its own, so a mistake in one is caught by the next.
+
+What this layer does to the HTML:
+
+- nh3 (ammonia) keeps an allowlist of tags and attributes. Scripts, styles blocks, forms, frames,
+  objects and every event handler go. Inline `style` attributes stay, with only the properties
+  below, none of which can load a URL.
+- No `href`, `action` or `<base>` survives, and no `<meta>` (so no refresh). Each link keeps its
+  text and gets a `title` with its defanged target, which the browser shows on hover. An existing
+  `title` on a link is removed first: the sender could write a fake target there.
+- An image keeps its `src` only when it is a `data:image/` URL. Every other image source is
+  removed and counted, so the UI can say how many were blocked; loading one would tell the sender
+  the email was opened.
+- URLs, domains, email addresses and IP addresses in the text are defanged ("paypa1[.]example").
+  Ordinary prose keeps its dots: only a word the engine would read as a link, or an address,
+  changes. A word split across inline tags ("<b>login</b>.example.com") is read whole; a block
+  tag or a line break ends a word.
+
+The plain-text part is defanged the same way.
+"""
+
+import ipaddress
+import re
+
+import nh3
+from pydantic import BaseModel, ConfigDict, Field
+from selectolax.lexbor import LexborHTMLParser, LexborNode
+
+from litir.defang import defang
+from litir.parse import ParsedEmail
+from litir.urls import _absolute, text_links
+
+MAX_CHARS = 1_000_000  # of each part, before cleaning; a longer part is cut and marked
+MAX_TITLE = 300  # characters of a link's shown target
+
+_TAGS = (nh3.ALLOWED_TAGS - {"area", "map", "nav"}) | {"font"}
+_ATTRIBUTES = {
+    "*": {"style", "align", "valign", "width", "height", "dir", "lang", "bgcolor", "color",
+          "border", "cellpadding", "cellspacing", "colspan", "rowspan"},
+    "a": {"title"},
+    "img": {"src", "alt"},
+    "font": {"face", "size"},
+}
+# Every tag removed with its content: what it holds is code, or is not meant to be read.
+_DROP = {"script", "style", "template", "noscript", "iframe", "frame", "frameset", "object",
+         "embed", "applet", "svg", "math", "textarea", "select", "button", "title", "head"}
+# CSS properties kept in `style`. None takes a URL, so no style can load anything.
+_STYLE = {
+    "color", "background-color", "font", "font-family", "font-size", "font-style", "font-weight",
+    "line-height", "letter-spacing", "text-align", "text-decoration", "text-transform",
+    "text-indent", "vertical-align", "white-space", "word-break", "overflow-wrap", "direction",
+    "margin", "margin-top", "margin-right", "margin-bottom", "margin-left",
+    "padding", "padding-top", "padding-right", "padding-bottom", "padding-left",
+    "border", "border-top", "border-right", "border-bottom", "border-left", "border-color",
+    "border-style", "border-width", "border-collapse", "border-spacing", "border-radius",
+    "width", "min-width", "max-width", "height", "min-height", "max-height",
+    "display", "list-style-type", "table-layout",
+}
+_CSS_URL = re.compile(r"""(?i)url\s*\(\s*(['"]?)(.*?)\1\s*\)""")
+_DATA_IMAGE = re.compile(r"(?i)^\s*data:image/")
+# Sources inside the email itself: a data: URL, or a cid: reference to one of its own MIME parts.
+_EMBEDDED = ("data:", "cid:")
+# Tags that do not end a word: text on both sides of them reads as one run ("<b>login</b>.com").
+_INLINE = {"a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "font", "i", "kbd",
+           "mark", "q", "s", "samp", "small", "span", "strike", "strong", "sub", "sup", "time",
+           "tt", "u", "var", "wbr"}
+
+
+class Body(BaseModel):
+    """What the UI shows of one email's body. Written next to its verdict, as JSON."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+
+    html: str | None  # cleaned; None when the email has no HTML part
+    text: str | None  # defanged; None when the email has no plain-text part
+    remote_images: int = Field(ge=0)  # image sources removed, as the UI reports them
+    cut: bool  # a part was past MAX_CHARS, or the parser stopped early (a limit)
+
+
+# Reserved names (RFC 2606, RFC 6761) are not public suffixes, so the link finder skips them; the
+# synthetic emails use them, and they are defanged like any other domain.
+_RESERVED_HOST = re.compile(r"(?i)^(?:[^\W_][\w-]*\.)+(?:test|example|invalid|localhost)(?:[/:?#]|$)")
+_EDGE = "([{<'\"`"
+_TRAIL = ".,;:!?)]}>'\"`"
+
+
+def _is_ip(word: str) -> bool:
+    """A bare IPv4 or IPv6 address, with or without a scheme, a port or a path."""
+    host = re.split(r"[/?#]", word.split("//", 1)[-1], maxsplit=1)[0]
+    candidates = [host.strip("[]")]
+    if host.count(":") == 1:  # an IPv4 address with a port
+        candidates.append(host.split(":")[0])
+    for candidate in candidates:
+        try:
+            ipaddress.ip_address(candidate)
+        except ValueError:
+            continue
+        return True
+    return False
+
+
+def _is_link(word: str) -> bool:
+    host = word.rsplit("@", 1)[1] if "@" in word else word
+    return bool(
+        text_links(host) or _RESERVED_HOST.match(host.split("//", 1)[-1]) or _is_ip(host)
+    )
+
+
+def _link_spans(text: str) -> list[tuple[int, int]]:
+    """Where `text` holds a link, a domain or an address, as (start, end) pairs."""
+    spans = []
+    for match in re.finditer(r"\S+", text):
+        word = match.group(0)
+        # "(see example.com)." keeps its brackets; ".example.com" (after a line break) its dot
+        core = word.lstrip(_EDGE + ".").rstrip(_TRAIL)
+        if core and _is_link(core):
+            start = match.start() + len(word) - len(word.lstrip(_EDGE + "."))
+            spans.append((start, start + len(core)))
+    return spans
+
+
+def _defang_spans(text: str, spans: list[tuple[int, int]], offset: int = 0) -> str:
+    """`text` with each part inside `spans` defanged; `offset` is where `text` starts in them."""
+    parts, last = [], 0
+    for start, end in spans:
+        a, b = max(start - offset, last), min(end - offset, len(text))
+        if a < b:
+            parts += [text[last:a], defang(text[a:b])]
+            last = b
+    return "".join(parts) + text[last:]
+
+
+def defang_text(text: str) -> str:
+    """Defang each word that is a link, a domain or an address; leave the rest as it is."""
+    return _defang_spans(text, _link_spans(text))
+
+
+def _block(node: LexborNode) -> int:
+    """The nearest ancestor that is not an inline tag: text in different blocks never joins."""
+    parent = node.parent
+    while parent is not None and parent.tag in _INLINE:
+        parent = parent.parent
+    return parent.mem_id if parent is not None else 0
+
+
+def _text_runs(body: LexborNode) -> list[list[LexborNode]]:
+    """The text nodes in order, grouped into runs that read as one line of words."""
+    runs: list[list[LexborNode]] = [[]]
+    for node in body.traverse(include_text=True):
+        if node.tag != "-text":
+            if node.tag not in _INLINE:
+                runs.append([])  # a block, a line break or an image ends the run
+            continue
+        if runs[-1] and _block(runs[-1][-1]) != _block(node):
+            runs.append([])  # the last block closed between the two
+        runs[-1].append(node)
+    return [run for run in runs if run]
+
+
+def _is_remote(source: str) -> bool:
+    source = source.strip().lower()
+    return bool(source) and not source.startswith(_EMBEDDED)
+
+
+def _css_remote(css: str) -> int:
+    return sum(_is_remote(match.group(2)) for match in _CSS_URL.finditer(css))
+
+
+def _remote_images(tree: LexborHTMLParser) -> int:
+    count = 0
+    for node in tree.css("*"):  # each element once, even when it has several of these
+        attributes = node.attributes
+        if node.tag in ("img", "input") and _is_remote(attributes.get("src") or ""):
+            count += 1
+        if node.tag == "img" and any(
+            _is_remote(candidate.split()[0])
+            for candidate in (attributes.get("srcset") or "").split(",")
+            if candidate.strip()
+        ):
+            count += 1
+        if _is_remote(attributes.get("background") or ""):
+            count += 1
+        count += _css_remote(attributes.get("style") or "")
+        if node.tag == "style":
+            count += _css_remote(node.text() or "")
+    return count
+
+
+def _keep_src(tag: str, attribute: str, value: str) -> str | None:
+    if attribute == "src":
+        return value if tag == "img" and _DATA_IMAGE.match(value) else None
+    return value
+
+
+def clean_html(html: str) -> tuple[str, int]:
+    """The HTML with nothing in it able to act, and the number of remote images removed."""
+    tree = LexborHTMLParser(html)
+    remote = _remote_images(tree)
+    base_node = tree.css_first("base[href]")
+    base = _absolute(base_node.attributes.get("href") or "", None) if base_node else None
+    for link in tree.css("a"):
+        href = link.attributes.get("href")
+        if "title" in link.attrs:
+            del link.attrs["title"]
+        if href and href.strip():
+            target = _absolute(href, base) or href.strip()
+            link.attrs["title"] = defang(target[:MAX_TITLE])
+    body = tree.body.html if tree.body else ""
+    cleaned = nh3.clean(
+        body or "",
+        tags=_TAGS,
+        clean_content_tags=_DROP,
+        attributes=_ATTRIBUTES,
+        attribute_filter=_keep_src,
+        url_schemes={"data"},
+        link_rel=None,
+        filter_style_properties=_STYLE,
+        strip_comments=True,
+    )
+    # Text nodes last, so a link or address written in the text is defanged too. Each run of text
+    # is read whole, so a domain split by inline tags is found, and each node gets its own part.
+    # The runs are collected before any node is replaced: changing the tree while walking it
+    # crashes the parser.
+    tree = LexborHTMLParser(cleaned)
+    if tree.body is None:
+        return "", remote
+    for run in _text_runs(tree.body):
+        values = [node.text_content or "" for node in run]
+        spans = _link_spans("".join(values))
+        offset = 0
+        for node, value in zip(run, values, strict=True):
+            shown = _defang_spans(value, spans, offset)
+            offset += len(value)
+            if shown != value:
+                node.replace_with(shown)  # a string goes in as text, never as markup
+    for image in tree.css("img[alt]"):
+        image.attrs["alt"] = defang_text(image.attributes.get("alt") or "")
+    return tree.body.inner_html or "", remote
+
+
+def body_of(email: ParsedEmail) -> Body:
+    """The first HTML part and the first plain-text part, each disarmed."""
+    cut = email.limit_hit is not None
+    html = text = None
+    remote = 0
+    if email.html:
+        raw = email.html[0]
+        cut = cut or len(raw) > MAX_CHARS
+        html, remote = clean_html(raw[:MAX_CHARS])
+    if email.text:
+        raw = email.text[0]
+        cut = cut or len(raw) > MAX_CHARS
+        text = defang_text(raw[:MAX_CHARS])
+    return Body(html=html or None, text=text or None, remote_images=remote, cut=cut)

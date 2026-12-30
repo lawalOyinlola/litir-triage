@@ -91,8 +91,42 @@ describe("contrast", () => {
     pairs.push([`${v} badge on desk`, ink, over(ink, 0.1, token("desk"))])
     pairs.push([`${v} badge on a selected row`, ink, over(ink, 0.1, token("accent"))])
   }
+  // The Wash Rule (DESIGN.md): a risky row on 8% of its verdict over the desk (12% on hover), and
+  // a risky email's header on 8% over the paper. Ink, Soft Ink and the badge must read on each.
+  for (const v of ["suspicious", "phishing"]) {
+    const ink = token(`verdict-${v}`)
+    const grounds: [string, Rgb][] = [
+      ["row", over(ink, 0.08, token("desk"))],
+      ["hovered row", over(ink, 0.12, token("desk"))],
+      ["email header", over(ink, 0.08, token("background"))],
+    ]
+    for (const [where, ground] of grounds) {
+      pairs.push([`text on a ${v} ${where}`, token("foreground"), ground])
+      pairs.push([`muted text on a ${v} ${where}`, token("muted-foreground"), ground])
+    }
+    // On a washed row the stamp sits on the plain card (VerdictBadge onWash): a second wash on top
+    // of the row's left it under 4.5:1. The email header keeps the washed stamp, which passes.
+    pairs.push([`${v} badge on a ${v} row (on the card)`, ink, token("card")])
+    pairs.push([`${v} badge on a ${v} email header`, ink, over(ink, 0.1, grounds[2][1])])
+  }
 
   test.each(pairs)("%s is at least 4.5:1", (_, text, ground) => {
     expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  // The focus ring (globals.css) needs 3:1 against every ground it is drawn on (WCAG 1.4.11).
+  const ring = token("ring")
+  const rings: [string, Rgb][] = [
+    ["paper", token("background")],
+    ["desk", token("desk")],
+    ["card", token("card")],
+    ["selected row", token("accent")],
+  ]
+  for (const v of ["suspicious", "phishing"]) {
+    const ink = token(`verdict-${v}`)
+    rings.push([`${v} row`, over(ink, 0.12, token("desk"))], [`${v} email header`, over(ink, 0.08, token("background"))])
+  }
+  test.each(rings)("the focus ring on %s is at least 3:1", (_, ground) => {
+    expect(contrast(ring, ground)).toBeGreaterThanOrEqual(3)
   })
 })

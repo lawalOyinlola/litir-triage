@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Litir Triage: a letter on the desk. Ink Indigo on Paper (DESIGN.md), as hex for the tab. -->
+  <rect width="32" height="32" rx="6" fill="#3e45a3"/>
+  <rect x="6" y="9" width="20" height="14" rx="1.5" fill="#fbf9f5"/>
+  <path d="M6.8 10 16 17l9.2-7" fill="none" stroke="#3e45a3" stroke-width="2" stroke-linejoin="round"/>
+</svg>

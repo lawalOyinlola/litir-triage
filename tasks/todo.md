@@ -106,10 +106,18 @@ choice; the agent explains the options and logs the decision.
     order with the JSON; pytest rebuilds the JSON and compares the bytes; breaking the stamp, the
     order or a subject guard fails a test; a browser run confirmed the filter, the keys and the
     open row scrolled into view.
-16. [ ] **Sandboxed email view.** `iframe sandbox` without `allow-scripts` or `allow-same-origin`,
-    remote images blocked, its own CSP. Check: a test email that tries to run a script and load a
-    remote image does neither.
-17. [ ] **Reasons and IOC panels.** Check: copy gives the defanged value.
+16. [x] **Sandboxed email view.** Done 2026-12-20 (D-153): three layers. `src/litir/view.py` cleans
+    each body at build with nh3 (no `href`, `action`, `<base>` or `<meta>`, only `data:` images,
+    links and addresses in the text defanged, each link's defanged target as its `title`); the
+    iframe has an empty `sandbox`; the frame has its own CSP (`default-src 'none'; img-src data:;
+    style-src 'unsafe-inline'`). HTML first, with a Plain text switch. Checked: pytest proves
+    layer 1 on a hostile email and on every committed one; Playwright (1.66.0, in CI) proves the
+    sandbox and the CSP each on their own with a body nh3 never cleaned, after a control run shows
+    the same body runs and loads with both off. Found on the way: a CSP alone does not stop a
+    meta refresh from taking the frame to the phishing page; the sandbox does.
+17. [ ] **Reasons and IOC panels.** Check: copy gives the defanged value. Also: every link's
+    defanged target in a list outside the frame, reachable by keyboard (PR #16 review: in the
+    frame a target shows only on hover, since a link without `href` takes no focus).
 18. [ ] **Read-only demo.** Static build with the public corpus. Check: no upload route and no
     outbound lookups in the build.
 
