@@ -125,8 +125,13 @@ carry a word and an icon.
   or more (`ui/tests/tokens.test.ts`).
 
 ### Named Rules
-**The One Stamp Rule.** A verdict colour appears once per email: on its stamp. Rows, panels and
-headings stay ink on paper. Red everywhere is alarm theatre.
+**The Wash Rule.** A verdict colour appears on its stamp, and for a phishing or suspicious email
+also as a faint wash: 8% of the verdict ink behind its row in the list (12% on hover) and behind
+its header in the reading pane. Text on a wash stays Ink or Soft Ink; a stamp on a washed row sits
+on the Sheet, since a second wash would leave its word under 4.5:1. Clean emails get no wash, and
+nothing else is tinted: red everywhere is alarm theatre. (Changed 2026-12-30 from the One Stamp
+Rule, which allowed the stamp only, at Lawal's request: risky rows must stand out before anyone
+reads a stamp.)
 
 **The Ink Budget Rule.** Ink Indigo covers under 10% of any screen. If a screen looks blue, an
 accent became decoration.
@@ -167,15 +172,54 @@ with the Desk layer or a Hairline instead.
 - **Primary:** Ink Indigo with Paper text, for the one main action on a screen (Block sender).
 - **Outline:** Paper with a Hairline border and Ink text, for secondary actions (Copy defanged).
 - **Ghost:** text only, for low-weight actions (Mark as reviewed).
-- **Focus:** a visible Focus Ring outline on keyboard focus, every button.
+- **Focus:** one ring for everything that takes keyboard focus: 2px of Focus Ring, 2px clear of
+  the element, keyboard only (`:focus-visible`). Inside the scrolling list it sits 2px inside the
+  row so it is not clipped. It is unlayered in `globals.css`, so no component can turn it off, and
+  it is tested at 3:1 on every ground it meets.
+
+### States
+- **Loading:** a block the size of what is coming, in Muted, with no pulse; screen readers hear
+  "Loading the email".
+- **Empty:** one line in Soft Ink saying why the list is empty and, when it helps, the way out
+  ("Clear the search"). A long search term is cut to one line with an ellipsis; the search box
+  keeps at most 100 characters.
+- **Error:** what failed, what still holds, and Try again. The email body failing leaves the
+  verdict standing; a failure in the pane leaves the list. Error text never repeats the raw error,
+  which can be anything and any length.
+- **Not found:** a link to no email gets its own page with the way back to the list. The id from
+  the link is not shown. Any other address with no page gets the app's 404 (`app/not-found.tsx`):
+  the top bar without the search, a small "404" in Data type, one heading and the way back.
 
 ### Verdict stamp (signature component)
 - Word, icon and score in Data type, uppercase, small radius (0.225rem), verdict ink on its 10%
   wash with a 30% border. Shield-check, shield-alert, shield-x. Never colour alone.
 
+### Reported email (task 16)
+- A phishing or suspicious email's header (stamp, subject, From, Sent) sits on its verdict's wash
+  with one line on what to do. A clean header stays plain.
+- The email sits on the Sheet colour inside a Hairline, apart from the tool's own interface: a
+  document placed on the desk. A label row above it says what is switched off and how many
+  remote images were blocked. HTML first, with a Plain text switch when both parts exist.
+- The HTML frame is a fixed 40rem and scrolls inside itself: with scripts off, the frame cannot
+  measure its content to grow. Links keep their look; hovering shows the defanged target.
+
 ### Lists (triage list, task 15)
 - Rows on the Desk layer, Hairline between rows, the selected row in Indigo Wash. Each row: sender,
   subject, time, verdict stamp. No cards, no nested containers.
+- In the list, a clean stamp is quiet: word and icon in Soft Ink, no wash, no border. Most rows are
+  clean, so a full stamp on each would bury the ones that need a look. The email pane always shows
+  the full stamp.
+- Phishing and suspicious rows carry their verdict's wash (The Wash Rule). The open email's row
+  shows Indigo Wash instead, so the selection is never lost among them.
+
+### Top bar
+- One bar across both panes, on Paper with a Hairline under it, 3.5rem high: the envelope mark in
+  Ink Indigo, "Litir Triage" in the title weight, "for SigKollect" in Soft Ink on wide screens,
+  and the search on the right. On a phone it stays at the top while the page scrolls.
+- The search filters the list as you type, on sender, subject and address (brackets in defanged
+  addresses are ignored, so "example.com" finds "example[.]com"). Every word must match. The
+  filter counts follow it. "/" focuses it, Escape clears it. On a phone it hides while an email is
+  open, since the list it filters is hidden too.
 - Selection changes at once, with no transition: the IT lead moves through the list many times a
   day, often by keyboard, and motion there only makes it feel slower.
 - Dates are fixed and in UTC ("10 Dec 2026"), never relative: the demo is built ahead of time.
@@ -192,7 +236,8 @@ with the Desk layer or a Hairline instead.
 ### Don't:
 - **Don't** look like a **hacker terminal**: no green on black, glitch, neon or matrix fonts.
 - **Don't** build an **enterprise SIEM**: no widget walls, tiny grey text or ten severity colours.
-- **Don't** stage **alarm theatre**: no red beyond the stamp, no skulls, no flashing banners.
+- **Don't** stage **alarm theatre**: no red beyond the stamp and the Wash Rule's faint wash, no
+  skulls, no flashing banners.
 - **Don't** use the **SaaS template**: no hero metrics, gradient accents, identical card grids or
   glassmorphism.
 - **Don't** use `border-left` or `border-right` over 1px as a coloured accent.
