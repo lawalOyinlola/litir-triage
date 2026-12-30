@@ -95,6 +95,12 @@
   html {
     @apply font-sans;
   }
+  /* Tailwind v4 gives buttons the default arrow. Anything that can be pressed shows the hand,
+     like the rows (links) beside it: the filters, the HTML and Plain text switch. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -104,3 +110,21 @@
     }
   }
 }
+
+/* Focus (WCAG 2.4.7 and 2.4.13). One ring for everything that takes keyboard focus: 2px of Focus
+   Ring, 2px clear of the element, so it reads on Paper, Desk, Sheet, the selected row and the
+   verdict washes (each pair is tested at 3:1 in tests/tokens.test.ts). It is outside every
+   @layer on purpose: unlayered rules win over Tailwind's utilities, so a component's
+   `outline-none` or faint shadcn ring cannot hide it. Only the keyboard shows it (:focus-visible),
+   never a mouse click. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Inside a scrolling list the ring would be clipped, so it goes 2px inside the row instead. */
+[data-focus="inset"]:focus-visible {
+  outline-offset: -2px;
+}
+
