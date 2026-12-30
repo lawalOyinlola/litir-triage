@@ -8,10 +8,11 @@ pnpm install --frozen-lockfile
 pnpm dev      # http://localhost:3000
 pnpm test     # Vitest: tokens only, WCAG contrast, and the triage list against the JSON
 pnpm exec playwright install chromium   # once: the browser the pinned Playwright expects
-pnpm exec playwright test               # browser tests; builds and starts the app on port 3100
+pnpm exec playwright test               # browser tests; builds the export and serves it on port 3100
 pnpm exec playwright test --ui          # the same, step by step in Playwright's window
 pnpm lint
-pnpm build
+pnpm build    # the static export, into out/
+pnpm start    # serves out/ on http://localhost:3100 as a static host would (404s, headers)
 ```
 
 - Design: `../PRODUCT.md` (who it is for) and `../DESIGN.md` (the visual system). Tokens:
@@ -28,7 +29,16 @@ pnpm build
   between the email's header and its body.
 - Email view: `public/bodies/<id>.json` is cleaned at build (`src/litir/view.py`), then shown
   in an iframe with an empty `sandbox` and its own CSP (`lib/body.ts`). `tests/e2e/sandbox.spec.ts`
-  proves the sandbox and the CSP each on their own, with a body nh3 never cleaned.
+  proves the sandbox, the frame's CSP and the page's CSP each on their own, with a body nh3 never
+  cleaned.
 - Routes: `/` is the triage list, `/email/<message_id>` one email (built ahead of time, one page
-  per email), `/tokens` the token specimen sheet from task 14.
+  per email), `/tokens` the token specimen sheet from task 14. Any other address, an unknown
+  email id included, is `out/404.html` with status 404.
+- Read-only demo (task 18, D-155): `next build` writes a static export (`output: "export"`), so
+  the demo runs no server and takes nothing in. `headers.json` holds the page headers (a CSP of
+  its own, `nosniff`, no framing, no referrer); `scripts/serve-static.mjs` sends them, and the
+  host's config copies them at task 20. The page CSP is a fourth layer for the email frame,
+  which inherits it: it stops every load and the meta refresh, but allows inline scripts,
+  because Next.js writes its own. `tests/e2e/demo.spec.ts` opens every page and checks that no
+  request leaves the origin and nothing is blocked.
 - Before writing Next.js code, read `node_modules/next/dist/docs/` (see `AGENTS.md`).
