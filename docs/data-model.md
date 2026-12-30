@@ -110,6 +110,18 @@ rejected, and no change after a verdict is built (D-137). Lists are stored as tu
   `urls[n]`; each attachment's SHA-256 with `attachments[n]`; the From, Reply-To and Return-Path
   addresses with `sender.<field>`. Each kind and value appears once, at its first source.
 
+## Body (the email view, task 16)
+
+Not part of the verdict: the UI fetches one per email from `ui/public/bodies/<message_id>.json`,
+written by `scripts/ui_data.py` with `src/litir/view.py` (D-153).
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `html` | string or null | The first HTML part, cleaned by nh3: allowed tags and attributes only, no `href`, `action`, `<base>` or `<meta>`, images only from `data:image/`, each link's defanged target in its `title`, URLs and addresses in the text defanged |
+| `text` | string or null | The first plain-text part, URLs, domains and addresses defanged |
+| `remote_images` | integer | Image sources removed: `<img>`, `srcset`, `background` and CSS `url()` |
+| `cut` | boolean | A part was past 1,000,000 characters, or the parser stopped at a limit |
+
 ## Defanged fields
 
 Every field whose text comes from the email is typed `Defanged` (D-137, D-142):
