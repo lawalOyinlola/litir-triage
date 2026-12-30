@@ -54,6 +54,7 @@ const base: Verdict = {
   subject: "Invoice 42",
   sent_at: "2026-12-10T09:00:00Z",
   analysed_at: "2026-12-20T09:00:00Z",
+  parse_limit: null,
   score: 0,
   label: "clean",
   rules_fired: [],
