@@ -60,7 +60,10 @@ _STYLE = {
     "width", "min-width", "max-width", "height", "min-height", "max-height",
     "display", "list-style-type", "table-layout",
 }
-_CSS_URL = re.compile(r"""(?i)url\s*\(\s*(['"]?)(.*?)\1\s*\)""")
+# The start of each url() in CSS, up to a quote, a bracket or a space: enough to tell an embedded
+# source from a remote one. No closing ")" is needed, so an unclosed "url(" costs one pass, never a
+# scan of the rest of the line for each one.
+_CSS_URL = re.compile(r"""(?i)url\s*\(\s*['"]?([^'"()\s]*)""")
 _DATA_IMAGE = re.compile(r"(?i)^\s*data:image/")
 # Sources inside the email itself: a data: URL, or a cid: reference to one of its own MIME parts.
 _EMBEDDED = ("data:", "cid:")
@@ -166,27 +169,52 @@ def _is_remote(source: str) -> bool:
     return bool(source) and not source.startswith(_EMBEDDED)
 
 
-def _css_remote(css: str) -> int:
-    return sum(_is_remote(match.group(2)) for match in _CSS_URL.finditer(css))
+def _css_sources(css: str) -> list[str]:
+    return [match.group(1) for match in _CSS_URL.finditer(css)]
+
+
+def _srcset_sources(srcset: str) -> list[str]:
+    """Each candidate's URL in a `srcset`, read as the HTML standard does.
+
+    A URL runs to the next space, so the commas inside a data: URL stay in it; only a comma after
+    a candidate's descriptors ("2x", "100w") ends the candidate.
+    """
+    sources, i, n = [], 0, len(srcset)
+    while i < n:
+        while i < n and (srcset[i].isspace() or srcset[i] == ","):
+            i += 1
+        start = i
+        while i < n and not srcset[i].isspace():
+            i += 1
+        url = srcset[start:i]
+        if url.endswith(","):  # a candidate with no descriptors ends at its own comma
+            url = url.rstrip(",")
+        else:
+            depth = 0  # skip the descriptors, up to a comma outside brackets
+            while i < n and (srcset[i] != "," or depth > 0):
+                depth += {"(": 1, ")": -1}.get(srcset[i], 0)
+                i += 1
+        if url:
+            sources.append(url)
+    return sources
 
 
 def _remote_images(tree: LexborHTMLParser) -> int:
+    """Each element that would load an image from outside the email counts once, whatever it
+    holds (a src, a srcset, a background, several url() in its style). In a <style> block each
+    remote url() counts: each belongs to a rule of its own."""
     count = 0
-    for node in tree.css("*"):  # each element once, even when it has several of these
+    for node in tree.css("*"):  # each element once
         attributes = node.attributes
-        if node.tag in ("img", "input") and _is_remote(attributes.get("src") or ""):
-            count += 1
-        if node.tag == "img" and any(
-            _is_remote(candidate.split()[0])
-            for candidate in (attributes.get("srcset") or "").split(",")
-            if candidate.strip()
-        ):
-            count += 1
-        if _is_remote(attributes.get("background") or ""):
-            count += 1
-        count += _css_remote(attributes.get("style") or "")
+        sources = [attributes.get("background") or ""]
+        sources += _css_sources(attributes.get("style") or "")
+        if node.tag in ("img", "input"):
+            sources.append(attributes.get("src") or "")
+        if node.tag == "img":
+            sources += _srcset_sources(attributes.get("srcset") or "")
+        count += any(_is_remote(source) for source in sources)
         if node.tag == "style":
-            count += _css_remote(node.text() or "")
+            count += sum(_is_remote(source) for source in _css_sources(node.text() or ""))
     return count
 
 
@@ -230,11 +258,17 @@ def clean_html(html: str) -> tuple[str, int]:
         return "", remote
     for run in _text_runs(tree.body):
         values = [node.text_content or "" for node in run]
-        spans = _link_spans("".join(values))
-        offset = 0
+        spans = _link_spans("".join(values))  # in order, and apart
+        offset = first = 0
         for node, value in zip(run, values, strict=True):
-            shown = _defang_spans(value, spans, offset)
-            offset += len(value)
+            end = offset + len(value)
+            while first < len(spans) and spans[first][1] <= offset:
+                first += 1  # spans that ended before this node are done
+            last = first
+            while last < len(spans) and spans[last][0] < end:
+                last += 1  # a span that runs on past this node stays for the next one
+            shown = _defang_spans(value, spans[first:last], offset)
+            offset = end
             if shown != value:
                 node.replace_with(shown)  # a string goes in as text, never as markup
     for image in tree.css("img[alt]"):

@@ -4,7 +4,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 
+import { Checks } from "@/components/checks"
 import { EmailBody } from "@/components/email-body"
+import { Indicators } from "@/components/indicators"
+import { ScoreBar } from "@/components/reasons"
 import { VerdictBadge, type VerdictLabel } from "@/components/verdict-badge"
 import { cn } from "@/lib/utils"
 import { findVerdict, formatFull, isFuture, senderName, verdicts } from "@/lib/verdicts"
@@ -20,8 +23,9 @@ export async function generateMetadata({ params }: PageProps<"/email/[id]">): Pr
   return { title: verdict ? `${verdict.subject ?? "(no subject)"} · Litir Triage` : "Not found" }
 }
 
-// The reading pane: the header (task 15) and the email itself (task 16). The reasons and
-// indicators (task 17) go under them.
+// The reading pane: the header (task 15), then the evidence (task 17: the score bar, the evidence
+// grid by area and the indicators to block), then the email itself, last, as untrusted material
+// (task 16).
 //
 // The page does not read `params` itself. With partial prefetching, Next.js prefetches one shell
 // for this route and reuses it for every email; reading the id at the top would tie the shell to
@@ -101,6 +105,10 @@ async function Pane({ params }: { params: PageProps<"/email/[id]">["params"] }) 
         </dl>
       </header>
 
+      <ScoreBar verdict={verdict} />
+      <Checks verdict={verdict} />
+      <Indicators iocs={verdict.iocs} />
+
       {/* Keyed, so another email starts from its own loading state, never the last one's body. */}
       <EmailBody key={verdict.message_id} id={verdict.message_id} />
     </>
@@ -120,7 +128,10 @@ function PaneSkeleton() {
           <div className="h-5 w-1/3 rounded-sm bg-muted" />
         </div>
       </div>
-      <div className="h-160 rounded-md border bg-muted" />
+      <div className="flex flex-col gap-3">
+        <div className="h-6 w-40 rounded-sm bg-muted" />
+        <div className="h-24 rounded-md bg-muted" />
+      </div>
     </div>
   )
 }

@@ -194,6 +194,29 @@ with the Desk layer or a Hairline instead.
 - Word, icon and score in Data type, uppercase, small radius (0.225rem), verdict ink on its 10%
   wash with a 30% border. Shield-check, shield-alert, shield-x. Never colour alone.
 
+### Evidence panels (task 17)
+- Between the header and the email, in this order: the **score bar**, the **evidence grid**, the
+  **indicators to block**. The page reads at a glance from the top: verdict, how the score was
+  reached, which areas fired, what to block, then the email.
+- Score bar: a 0.75rem track from 0 to 100 in Muted, filled by one segment per fired rule in the
+  verdict's ink, each as wide as its weight (scaled to share the bar when the weights pass 100),
+  with a 2px Paper gap between segments. Tick marks at the bands under it ("30 suspicious", "70
+  phishing"; numbers only on a phone), then the sum in semibold ("40 + 50 + 20 + 40 = 150, capped
+  at 100."). Shape encodes data here: the segment widths are the weights. Segments are tested at
+  3:1 on the track.
+- Evidence grid: one bordered container, two columns from `md`, one on a phone, with Hairlines
+  between cells; not separate cards. A cell each for Sender, Links, Attachments and
+  Authentication (and a full-width Message cell only when a message rule fired). Each cell: its
+  name and "2 rules · +90" or "No rule fired", a one-line summary in Soft Ink, the rules that
+  fired there (name, weight in Data type, sentence, ATT&CK link), then **Details**, a native
+  disclosure, closed. A cell that fired a rule on a risky email carries the verdict's 8% wash; the
+  others stay Paper, so the areas that matter stand out before anything is read.
+- Indicators: one table (Kind, Value, Found in, Copy), sorted by kind, values in Data type and
+  wrapping anywhere; on a phone "Found in" moves under the value. Copy all copies one line per
+  indicator (kind, tab, value). Every copy is the defanged value; the button says "Copied" for 2
+  seconds and a polite live region says it too; when the browser refuses, it says "Could not
+  copy" and the text stays selectable.
+
 ### Reported email (task 16)
 - A phishing or suspicious email's header (stamp, subject, From, Sent) sits on its verdict's wash
   with one line on what to do. A clean header stays plain.
