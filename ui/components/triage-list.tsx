@@ -104,7 +104,7 @@ export function TriageList({ rows }: { rows: Row[] }) {
       {shown.length === 0 ? (
         <Empty filter={filter} query={query.trim()} onClear={() => setQuery("")} />
       ) : (
-        <ul ref={list} onKeyDown={move} className="min-h-0 flex-1 divide-y overflow-y-auto">
+        <ul ref={list} onKeyDown={move} className="relative min-h-0 flex-1 divide-y overflow-y-auto">
           {shown.map((row) => (
             <li key={row.id}>
               <RowLink row={row} selected={row.id === id} />

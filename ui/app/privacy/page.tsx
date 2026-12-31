@@ -14,16 +14,16 @@ const link = "rounded-sm text-primary underline underline-offset-4"
 // browser's sessionStorage. Change this page when any of that changes.
 export default function Privacy() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col md:h-dvh">
       <TopBar search={false} />
-      <main className="flex-1 px-5 py-10">
+      <main className="relative flex-1 px-5 py-10 md:min-h-0 md:overflow-y-auto">
         <article className="mx-auto flex max-w-prose flex-col gap-4">
           <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
-          <p className="text-muted-foreground">Updated 30 December 2026</p>
+          <p className="text-muted-foreground">Updated 31 December 2026</p>
 
           <p>
             {PUBLISHER} publishes this demo of Litir Triage, a phishing triage tool built as a portfolio
-            lab. It is read only: it has no accounts, no forms and no uploads, and it takes nothing in.
+            lab for SigKollect, a fictional payments company. It is read only: it has no accounts, no forms and no uploads, and it takes nothing in.
           </p>
 
           <h2 className="mt-4 text-2xl font-semibold tracking-tight">What the demo keeps</h2>
