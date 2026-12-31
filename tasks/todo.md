@@ -194,7 +194,7 @@ ends with its check. Lawal decides each design choice.
     naive design fails on purpose, and a safety floor that holds in every build. Checked: each
     of the seven tools and each input sits in a row of the trifecta table, and each of A1 to A8
     names the columns it joins.
-23. [ ] **A safe place to be unsafe.** Mailpit in Docker Compose, bound to `127.0.0.1`, with no
+23. [x] **A safe place to be unsafe.** Mailpit in Docker Compose, bound to `127.0.0.1`, with no
     relay, so `send_reply` and `forward` can never reach a real mailbox. A seeding script fills
     the lab mailboxes over SMTP with synthetic mail only (D-165), under the safety floor (D-164). Decide how the naive
     `fetch_url` is confined, so the vulnerable build cannot reach the home network or the
@@ -207,7 +207,11 @@ ends with its check. Lawal decides each design choice.
       (home network, metadata address, internet, other schemes, ports and user names) with no
       name lookup and no connection, and a lab URL reaches the attack server with its query
       logged. Live, a private address, a public one and the metadata address were refused.
-    - [ ] The seeding script: synthetic mail for the lab users into Mailpit (D-165).
+    - [x] The seeding script (`scripts/seed_mailboxes.py`, D-165, D-167): 7 synthetic messages
+      for Grace Etim (the analyst), Aisha Mohammed and Kunle Oyelaran, under
+      `sigkollect.example`, no links and no attachments. Checked 2026-12-31: two runs with
+      `--reset` leave 7 messages (Grace 2, Aisha 3, Kunle 2); `tests/test_seed_mailboxes.py`
+      keeps every address in the reserved domain and the targets on `127.0.0.1`.
 
 ## Module 2: the assistant, vulnerable on purpose
 
