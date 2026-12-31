@@ -84,3 +84,4 @@ or a browser, and do not run any attachment. The engine reads them as bytes and 
 - `docs/prd.md`: what it does, for whom, what done means, and what it will not do
 - `docs/stack.md`: each tool and why
 - `docs/data-model.md`: the verdict format
+- `docs/threat-model.md`: the milestone 2 assistant, its trust boundaries and the attacks it is built to fail
