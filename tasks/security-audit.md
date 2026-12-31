@@ -83,7 +83,7 @@ the check passed. It does not say that the system is secure.
 | 25 | Request size | N/A | No route takes a body. `serve-static.mjs` answers 405 to POST before it reads one: a 10 MB POST got 405. The host's limits apply at task 20. For the CLI the matching control is the 25 MB parse limit (16). |
 | 26 | Rate limits | N/A | Static files only, with no expensive or paid route. The demo never calls VirusTotal or URLhaus (`demo.spec.ts`: no request off the origin on any page). Revisit at task 20 for the host's own limits. |
 | 27 | Unintended surface | PASS | Against `serve-static.mjs` on `out/`: `.git/config`, `.env`, `.env.local`, `.DS_Store`, `package.json`, `../package.json`, `next.config.ts`, `swagger`, `graphql`, `admin` and an encoded `../` all return 404. `out/` has no `.map` and no dotfiles. No `Server` or `X-Powered-By` header. `/tokens` (the token specimen page) is public on purpose. Live, 31 December 2026: `.env`, `.git/config`, `package.json` and a missing `/_next/static` file give 404; `Server: Vercel` carries no version. |
-| 28 | Non-production environments | OPEN until deployed | Vercel builds a preview for each pull request. Check at deploy: a preview address answers with Vercel's login (a redirect to its SSO), not the demo, and carries `X-Robots-Tag: noindex`. The data is the same public corpus either way. |
+| 28 | Non-production environments | PASS | Vercel builds a preview for each pull request. Checked on PR #21's preview, 31 December 2026: `/`, `/privacy/` and a missing path each answer 302 to `vercel.com/sso-api` (Vercel's login), not the demo, with `X-Robots-Tag: noindex`. The data is the same public corpus either way. |
 
 ### G. AI features
 
