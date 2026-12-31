@@ -38,7 +38,7 @@ corpus/
   manifests/       file names and SHA-256 hashes per source, pinned commits
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
   tiers.yml        which folders are phishing and which clean, for the rates (D-146)
-docs/              prd.md, stack.md, data-model.md
+docs/              prd.md, stack.md, data-model.md, threat-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
   yara/            YARA rules for attachments, compiled by YARA-X (D-143)
 scripts/           fetch_corpus.py (downloads and checks the corpus), make_benign.py (D-148),
