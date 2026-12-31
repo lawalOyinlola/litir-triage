@@ -248,6 +248,17 @@ with the Desk layer or a Hairline instead.
   day, often by keyboard, and motion there only makes it feel slower.
 - Dates are fixed and in UTC ("10 Dec 2026"), never relative: the demo is built ahead of time.
 
+### Footer and privacy (task 20)
+- One quiet line under every page but the token sheet, on Paper with a Hairline above it, in
+  Label size and Soft Ink: who publishes the demo (the name links to the publisher's security
+  labs), where the emails come from (with the licence link), Privacy and Contact. Links are
+  underlined, so they read as links without colour. From `md` up every page is the height of the
+  window and only its panes scroll, so the footer is always in view. On a phone it wraps and sits
+  after the list.
+- `/privacy` is a plain page in Body type, capped at 65ch, under the top bar without the search:
+  one Headline, a date in Soft Ink, Title-size section heads, and the way back to the list.
+  Links in it are Ink Indigo and underlined.
+
 ## 6. Do's and Don'ts
 
 ### Do:

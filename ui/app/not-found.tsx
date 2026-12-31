@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { SiteFooter } from "@/components/site-footer"
 import { TopBar } from "@/components/top-bar"
 
 export const metadata: Metadata = { title: "Page not found · Litir Triage" }
@@ -11,10 +12,10 @@ export const metadata: Metadata = { title: "Page not found · Litir Triage" }
 // The address itself is not shown: it can be anything, of any length.
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col md:h-dvh">
       <TopBar search={false} />
-      <main className="flex flex-1 items-center justify-center px-5 py-10">
-        <div className="flex max-w-prose flex-col items-start gap-4">
+      <main className="relative flex flex-1 px-5 py-10 md:min-h-0 md:overflow-y-auto">
+        <div className="m-auto flex max-w-prose flex-col items-start gap-4">
           <p className="font-mono text-sm text-muted-foreground">404</p>
           <h1 className="text-3xl font-semibold tracking-tight">There is no page at this address</h1>
           <p className="text-muted-foreground">
@@ -26,6 +27,7 @@ export default function NotFound() {
           </Link>
         </div>
       </main>
+      <SiteFooter />
     </div>
   )
 }

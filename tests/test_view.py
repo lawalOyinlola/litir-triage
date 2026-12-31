@@ -133,6 +133,10 @@ def test_a_domain_split_by_inline_tags_is_defanged_and_blocks_stay_apart():
         # parser already turns a CR into LF), so the url() after it is read.
         ('<style>a{background:url("data:,x\fb{background:url(https://t.example.test/a)}</style>', 1),
         ('<style>a{background:url("data:,x\rb{background:url(https://t.example.test/a)}</style>', 1),
+        # A backslash before a line break or a quote escapes it, so the string goes on and the
+        # url() inside it is text, not a source.
+        ('<style>a{background:url("data:,x\\\fb{background:url(https://t.example.test/a)}")}</style>', 0),
+        ('<style>a{background:url("data:,x\\"b{background:url(https://t.example.test/a)}")}</style>', 0),
         # A non-breaking space is not one the URL parser drops: the source is a relative URL.
         ('<img srcset="\u00a0data:image/png;base64,AAAA 1x">', 1),
         ('<img src="\u00a0data:image/png;base64,AAAA">', 1),

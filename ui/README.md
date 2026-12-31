@@ -32,14 +32,22 @@ pnpm start    # serves out/ on http://localhost:3100 as a static host would (404
   proves the sandbox, the frame's CSP and the page's CSP each on their own, with a body nh3 never
   cleaned.
 - Routes: `/` is the triage list, `/email/<message_id>` one email (built ahead of time, one page
-  per email), `/tokens` the token specimen sheet from task 14. Any other address, an unknown
+  per email), `/privacy` the privacy note (task 20), `/tokens` the token specimen sheet from task 14. Any other address, an unknown
   email id included, is `out/404.html` with status 404.
 - Read-only demo (task 18, D-155): `next build` writes a static export (`output: "export"`), so
   the demo runs no server and takes nothing in. `headers.json` holds the page headers (a CSP of
-  its own, `nosniff`, no framing, no referrer); `scripts/serve-static.mjs` sends them, and the
-  host's config copies them at task 20. The page CSP is a fourth layer for the email frame,
+  its own, `nosniff`, no framing, no referrer); `scripts/serve-static.mjs` sends them locally. The page CSP is a fourth layer for the email frame,
   which inherits it: it stops every script, every load and the meta refresh. Next.js writes
   inline scripts that differ per page, so `scripts/csp.mjs` adds each page's own script hashes
   to its CSP (task 19), and the page CSP needs no `'unsafe-inline'` for scripts. `tests/e2e/demo.spec.ts` opens every page and checks that no
   request leaves the origin and nothing is blocked.
+- Hosting (task 20, D-157): Vercel, at `litir.lawaloyinlola.com`. `vercel.json` turns off the
+  Next.js preset and runs `scripts/vercel-output.mjs` after `next build`. It copies `out/` into
+  `.vercel/output/` and writes a `config.json` with the same headers as `serve-static.mjs`: each
+  page's own CSP, the 404 page's CSP on any other path, 405 for any method but GET and HEAD,
+  clean URLs, and `404.html` with status 404. In the Vercel project the root directory is `ui`.
+- Footer and privacy (task 20, D-157): `components/site-footer.tsx` names the publisher
+  (Lawal Oyinlola, linked to lawaloyinlola.com/security/labs), credits Sublime's samples with their licence (`public/licenses/`), and
+  links `/privacy` and the contact address. Change `app/privacy/page.tsx` whenever what the
+  demo stores or who hosts it changes.
 - Before writing Next.js code, read `node_modules/next/dist/docs/` (see `AGENTS.md`).

@@ -157,3 +157,16 @@ choice; the agent explains the options and logs the decision.
     every page opens with no CSP violation and the layer 4 test shows an email's script does
     not run under the page CSP alone.
 20. [ ] Case study in cybersecurity-portfolio, lab page on lawaloyinlola.com, repository public.
+    The repository has been public since 2026-12-09 (D-134). In parts (D-157):
+    - [x] Hosting: Vercel at `litir.lawaloyinlola.com`; `ui/scripts/vercel-output.mjs` writes
+      the headers, each page's own CSP included, into Vercel's Build Output.
+    - [x] Footer (publisher Lawal Oyinlola, Sublime credit and licence, Privacy, Contact) and
+      `/privacy`; `tasks/legal-audit.md` A.1, A.4 and A.7, and a checklist for a later switch
+      to IAM LAWAL LTD.
+    - [x] The PR #19 review fixes: CSS backslash escapes, the Sublime MIT notice in the export,
+      the real-names row and control 5's wording.
+    - [ ] Deploy, after this PR merges: Lawal imports the repo into Vercel (root directory `ui`)
+      and adds the `litir` CNAME at Namecheap. Then check live: headers on a page, a body and
+      a missing address; HTTP to HTTPS; a preview behind Vercel's login; `/privacy` 200; and a
+      test message to the contact address (A.6).
+    - [ ] Lab page on lawaloyinlola.com and case study in cybersecurity-portfolio.

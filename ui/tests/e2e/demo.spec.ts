@@ -8,7 +8,7 @@ import data from "../../data/verdicts.json"
 import headers from "../../headers.json"
 import { pageCsp } from "../../scripts/csp.mjs"
 
-const PAGES = ["/", ...data.map((v) => `/email/${v.message_id}`)]
+const PAGES = ["/", "/privacy", ...data.map((v) => `/email/${v.message_id}`)]
 
 test.describe("the read-only demo", () => {
   test.skip(({ isMobile }) => isMobile, "the same files at any size")
@@ -59,6 +59,31 @@ test.describe("the read-only demo", () => {
       }
       const scripts = response.headers()["content-security-policy"].split("; ").find((d) => d.startsWith("script-src "))
       expect(scripts, path).not.toContain("unsafe-inline")
+    }
+  })
+
+  test("names the publisher, credits the samples and links the privacy note and contact on every page", async ({ page, request }) => {
+    for (const path of ["/", "/privacy", PAGES[2], "/no/such/page"]) {
+      await page.goto(path)
+      const footer = page.getByRole("contentinfo")
+      await expect(footer, path).toContainText("Published by Lawal Oyinlola")
+      await expect(footer.getByRole("link", { name: "Lawal Oyinlola" }), path).toHaveAttribute("href", "https://lawaloyinlola.com/security/labs")
+      await expect(footer.getByRole("link", { name: "Privacy" }), path).toHaveAttribute("href", "/privacy")
+      await expect(footer.getByRole("link", { name: "Contact" }), path).toHaveAttribute("href", /^mailto:/)
+    }
+    const licence = await request.get("/licenses/sublime-rules.txt")
+    expect(licence.status()).toBe(200)
+    expect(await licence.text()).toContain("Copyright (c) 2025 Sublime Security")
+  })
+
+  // On a desktop the panes scroll and the page does not, so the footer is always in view. An
+  // sr-only label in a pane that is not positioned makes the page taller (34px on an email).
+  test("fits every page in the window, the footer in view", async ({ page }) => {
+    for (const path of [...PAGES, "/no/such/page"]) {
+      await page.goto(path)
+      await expect(page.getByRole("contentinfo"), path).toBeInViewport({ ratio: 1 })
+      const { scroll, window } = await page.evaluate(() => ({ scroll: document.documentElement.scrollHeight, window: innerHeight }))
+      expect(scroll, path).toBe(window)
     }
   })
 })
