@@ -170,6 +170,6 @@ choice; the agent explains the options and logs the decision.
       headers and its own CSP, HTTP to HTTPS (308), HSTS, `/privacy` 200, 405 for writes, no
       request off the origin and a window-height frame on the list, `/privacy` and 8 emails.
     - [ ] Live fixes (branch `task-20-live`): the app's 404 page for a missing address, and
-      each page's CSP with a slash on the end. Then check them live, and a preview behind
-      Vercel's login (control 28).
+      each page's CSP with a slash on the end (PR #21). Preview behind Vercel's login checked
+      on PR #21 (control 28 PASS). After merge, check both fixes live.
     - [ ] Lab page on lawaloyinlola.com and case study in cybersecurity-portfolio.
