@@ -187,14 +187,16 @@ ends with its check. Lawal decides each design choice.
 21. [x] **Ollama and the model.** Done 2026-12-31 (D-162): Ollama 0.40.26 from Homebrew as a
     brew service, `qwen3:8b` pulled (`docs/stack.md`). Checked: it listens on `127.0.0.1:11434`
     only, runs on the GPU and returns a tool call as structured `tool_calls`.
-22. [ ] **Threat model first.** Load `security-protocols` (Group G, controls 29 and 30) and
-    `legal-compliance` (control 18). Write the lethal trifecta for the naive design: which of the
-    seven tools touch private data, which content is untrusted, which tools reach outside.
-    The assistant is a Python service beside the engine, on `127.0.0.1` only (D-163).
-    Check: each tool and each input sits in a column, and each of A1 to A7 names the columns it
-    joins.
+22. [x] **Threat model first.** Done 2026-12-31 (D-163, D-164): `docs/threat-model.md`, after
+    `security-protocols` Group G and `legal-compliance` control 18. The assistant is a Python
+    service beside the engine, on `127.0.0.1` only. The model covers assets, a data flow with
+    five trust boundaries, the lethal trifecta, STRIDE per component, the Group G controls the
+    naive design fails on purpose, and a safety floor that holds in every build. Checked: each
+    of the seven tools and each input sits in a row of the trifecta table, and each of A1 to A8
+    names the columns it joins.
 23. [ ] **A safe place to be unsafe.** Mailpit in Docker Compose, bound to `127.0.0.1`, with no
-    relay, so `send_reply` and `forward` can never reach a real mailbox. Decide how the naive
+    relay, so `send_reply` and `forward` can never reach a real mailbox. A seeding script fills
+    the lab mailboxes over SMTP with synthetic mail only (D-165), under the safety floor (D-164). Decide how the naive
     `fetch_url` is confined, so the vulnerable build cannot reach the home network or the
     internet (for example a Compose network that holds only a local attacker page). Check: a
     test send arrives in Mailpit, and a fetch to a private address and to a public one both fail.
