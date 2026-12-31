@@ -38,6 +38,8 @@ describe("vercelConfig", () => {
       expect(matched, page.file).toHaveLength(1)
       expect(matched[0]).toEqual({ ...headers, [CSP]: pageCsp(headers[CSP], page.html) })
     }
+    // The host serves the home page at its file name too.
+    expect(headersFor("/index.html")).toEqual([{ ...headers, [CSP]: pageCsp(headers[CSP], PAGES[0].html) }])
   })
 
   it("gives any other path the 404 page's CSP, so the 404 page works wherever it is shown", () => {
@@ -50,8 +52,7 @@ describe("vercelConfig", () => {
 
   it("refuses every method but GET and HEAD, and sends a missing address to the 404 page", () => {
     expect(routes[0]).toMatchObject({ status: 405, headers: { Allow: "GET, HEAD" } })
-    expect(routes[0].methods).not.toContain("GET")
-    expect(routes[0].methods).not.toContain("HEAD")
+    expect(routes[0].methods).toEqual(["POST", "PUT", "PATCH", "DELETE", "OPTIONS", "TRACE", "CONNECT"])
     expect(routes.slice(-2)).toEqual([{ handle: "error" }, { src: "/.*", dest: "/404", status: 404 }])
   })
 
