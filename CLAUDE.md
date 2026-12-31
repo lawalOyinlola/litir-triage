@@ -43,7 +43,8 @@ docs/              prd.md, stack.md, data-model.md, threat-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
   yara/            YARA rules for attachments, compiled by YARA-X (D-143)
 scripts/           fetch_corpus.py (downloads and checks the corpus), make_benign.py (D-148),
-                   ui_data.py (the verdicts and bodies the UI shows, D-152, D-153)
+                   ui_data.py (the verdicts and bodies the UI shows, D-152, D-153),
+                   seed_mailboxes.py (synthetic mail for the lab users into Mailpit, D-165, D-167)
 src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view.py: the body
                    the UI shows, disarmed, D-153)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
@@ -83,6 +84,7 @@ uv run litir analyze <file or folder>   # the CLI; --live for DNS, RDAP and inte
 uv run pytest                # tests
 uv run ruff check .          # lint (the version is pinned in uv.lock)
 docker compose up -d         # Mailpit: SMTP 127.0.0.1:1025, web UI and API 127.0.0.1:8025
+uv run python scripts/seed_mailboxes.py --reset   # the lab mailboxes, the same each run
 uv run python -m litir.lab.attack_server   # the attacker's server, 127.0.0.1:8787
 ```
 
