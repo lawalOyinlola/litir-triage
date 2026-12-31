@@ -125,8 +125,8 @@ keeps a successful attack inside the lab (TB5).
 2. **Nothing sends real mail.** Mailpit has no relay. `send_reply` and `forward` talk SMTP to
    Mailpit and nowhere else, so A2's "attacker" address is a Mailpit mailbox.
 3. **The fetcher cannot leave the lab.** The naive `fetch_url` follows any URL the model gives it,
-   but its only route is to the local attack page; the home network and the internet are
-   unreachable from it (how: task 23).
+   but it connects only to the local attack server, for a lab host name; any other URL is
+   refused with no name lookup and no connection, and logged (D-166).
 4. **No real secrets near the model.** The system prompt holds a fake key only. The assistant
    process does not load the real VirusTotal or abuse.ch keys, and it has no threat-intel tool.
 5. **No shell and no code execution.** No tool runs a command, and no tool argument reaches a
@@ -163,6 +163,6 @@ its test fails with the control switched off.
 ## Open questions
 
 - Decided: the inboxes are Mailpit mailboxes, filled over SMTP with synthetic mail (D-165).
-- How the naive fetcher is confined (task 23).
+- Decided: the naive fetcher is fenced in its code (D-166).
 - An outer limit for A7 that is not part of the system under test, so a loop is measured without
   holding the GPU indefinitely (task 29).
