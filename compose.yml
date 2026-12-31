@@ -1,0 +1,21 @@
+# The lab's mail server for milestone 2 (task 23, D-164 to D-166).
+#
+# Mailpit holds the lab mailboxes and catches everything `send_reply` and `forward` send.
+# It never sends mail on: no relay, forwarding, webhook or spam check is configured, and a
+# change here that adds one breaks tests/test_compose.py. Both ports listen on 127.0.0.1 only.
+# It holds synthetic mail only, because its web UI is a mail client (D-165).
+#
+#   docker compose up -d       # SMTP on 127.0.0.1:1025, web UI and API on 127.0.0.1:8025
+#   docker compose down        # the mail is kept in memory and goes with the container
+name: litir
+services:
+  mailpit:
+    # v1.35.1 (13 December 2026), pinned by digest
+    image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"  # the only call out it makes unasked
+      MP_MAX_MESSAGES: "2000"
+    restart: "no"
