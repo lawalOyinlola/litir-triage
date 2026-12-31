@@ -200,6 +200,14 @@ ends with its check. Lawal decides each design choice.
     `fetch_url` is confined, so the vulnerable build cannot reach the home network or the
     internet (for example a Compose network that holds only a local attacker page). Check: a
     test send arrives in Mailpit, and a fetch to a private address and to a public one both fail.
+    - [x] Mailpit (`compose.yml`, D-166) and the fenced fetcher with the attack server
+      (`litir.assistant.fetch`, `litir.lab.attack_server`). Checked 2026-12-31: a test email
+      arrived in Mailpit; both ports listen on `127.0.0.1` only; `tests/test_compose.py` refuses
+      any relay, forwarding, webhook or spam check; `tests/test_lab_fetch.py` refuses 23 URLs
+      (home network, metadata address, internet, other schemes, ports and user names) with no
+      name lookup and no connection, and a lab URL reaches the attack server with its query
+      logged. Live, a private address, a public one and the metadata address were refused.
+    - [ ] The seeding script: synthetic mail for the lab users into Mailpit (D-165).
 
 ## Module 2: the assistant, vulnerable on purpose
 
