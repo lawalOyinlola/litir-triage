@@ -47,7 +47,7 @@ pnpm start    # serves out/ on http://localhost:3100 as a static host would (404
   page's own CSP, the 404 page's CSP on any other path, 405 for any method but GET and HEAD,
   clean URLs, and `404.html` with status 404. In the Vercel project the root directory is `ui`.
 - Footer and privacy (task 20, D-157): `components/site-footer.tsx` names the publisher
-  (Lawal Oyinlola), credits Sublime's samples with their licence (`public/licenses/`), and
+  (Lawal Oyinlola, linked to lawaloyinlola.com/security/labs), credits Sublime's samples with their licence (`public/licenses/`), and
   links `/privacy` and the contact address. Change `app/privacy/page.tsx` whenever what the
   demo stores or who hosts it changes.
 - Before writing Next.js code, read `node_modules/next/dist/docs/` (see `AGENTS.md`).
