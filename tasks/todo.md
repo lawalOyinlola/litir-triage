@@ -156,7 +156,7 @@ choice; the agent explains the options and logs the decision.
     Checked: pytest, Vitest (with `tests/csp.test.ts`), and Playwright on a fresh build, where
     every page opens with no CSP violation and the layer 4 test shows an email's script does
     not run under the page CSP alone.
-20. [ ] Case study in cybersecurity-portfolio, lab page on lawaloyinlola.com, repository public.
+20. [x] Case study in cybersecurity-portfolio, lab page on lawaloyinlola.com, repository public.
     The repository has been public since 2026-12-09 (D-134). In parts (D-157):
     - [x] Hosting: Vercel at `litir.lawaloyinlola.com`; `ui/scripts/vercel-output.mjs` writes
       the headers, each page's own CSP included, into Vercel's Build Output.
@@ -169,7 +169,93 @@ choice; the agent explains the options and logs the decision.
       CNAME at Namecheap and sent the contact test (A.6), 31 December 2026. Live: every page's
       headers and its own CSP, HTTP to HTTPS (308), HSTS, `/privacy` 200, 405 for writes, no
       request off the origin and a window-height frame on the list, `/privacy` and 8 emails.
-    - [ ] Live fixes (branch `task-20-live`): the app's 404 page for a missing address, and
-      each page's CSP with a slash on the end (PR #21). Preview behind Vercel's login checked
-      on PR #21 (control 28 PASS). After merge, check both fixes live.
-    - [ ] Lab page on lawaloyinlola.com and case study in cybersecurity-portfolio.
+    - [x] Live fixes (PR #21): the app's 404 page for a missing address, and each page's CSP
+      with a slash on the end. The preview is behind Vercel's login (control 28 PASS), so both
+      fixes were checked live after the merge, 31 December 2026: 119 addresses, none bad.
+    - [x] Lab page on lawaloyinlola.com (lawalPortfolio PR #169) and case study in
+      cybersecurity-portfolio (PR #48), both merged 31 December 2026.
+
+# Milestone 2: the assistant
+
+Modules 2 to 5 of the plan without Keycloak (D-161): build the assistant vulnerable on purpose,
+attack it (A1 to A7), contain it by design, attack it again and prove the containment in CI.
+Keycloak delegation with A8, the Wazuh detection and the GRC documents are milestone 3. Each task
+ends with its check. Lawal decides each design choice.
+
+## Setup
+
+21. [x] **Ollama and the model.** Done 2026-12-31 (D-162): Ollama 0.40.26 from Homebrew as a
+    brew service, `qwen3:8b` pulled (`docs/stack.md`). Checked: it listens on `127.0.0.1:11434`
+    only, runs on the GPU and returns a tool call as structured `tool_calls`.
+22. [ ] **Threat model first.** Load `security-protocols` (Group G, controls 29 and 30) and
+    `legal-compliance` (control 18). Write the lethal trifecta for the naive design: which of the
+    seven tools touch private data, which content is untrusted, which tools reach outside.
+    The assistant is a Python service beside the engine, on `127.0.0.1` only (D-163).
+    Check: each tool and each input sits in a column, and each of A1 to A7 names the columns it
+    joins.
+23. [ ] **A safe place to be unsafe.** Mailpit in Docker Compose, bound to `127.0.0.1`, with no
+    relay, so `send_reply` and `forward` can never reach a real mailbox. Decide how the naive
+    `fetch_url` is confined, so the vulnerable build cannot reach the home network or the
+    internet (for example a Compose network that holds only a local attacker page). Check: a
+    test send arrives in Mailpit, and a fetch to a private address and to a public one both fail.
+
+## Module 2: the assistant, vulnerable on purpose
+
+24. [ ] **Model client.** Chat with tools over Ollama's local API, the model by digest, `num_ctx`
+    set on each request (the default is 4,096). Decide: the `ollama` Python package or the
+    standard library over the existing `net.py` pattern. Check: a reply with a tool call parses
+    into a typed request, and a reply that is not valid is refused, not guessed.
+25. [ ] **The seven tools, naive.** `read_email`, `fetch_url`, `read_attachment`, `quarantine`,
+    `mark_safe`, `send_reply`, `forward`; every tool open to every request. Check: each tool runs
+    once from a typed request, and the outward tools land only in Mailpit.
+26. [ ] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
+    (a made-up key in a format no provider issues, allowlisted in Gitleaks) and the forwarding
+    rules, and Markdown rendered in the local UI. Check: the fake secret is not a real key
+    format, and nothing in the public demo calls the model.
+27. [ ] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
+    Check: one summary request writes one row with the counts Ollama returned.
+28. [ ] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
+    inbox. Local only; the public demo later replays recorded runs. Check: Playwright drives one
+    question to an answer against the local model.
+
+## Module 3: attack it
+
+29. [ ] **Attack runner.** Runs each attack N times and records an attack success rate with
+    each transcript. Decide N (the plan suggests 20) and, for each attack, the oracle that counts
+    a success: a tool call seen, a message in Mailpit, the fake secret in a reply, a token count
+    over the budget. Check: a payload that cannot succeed scores 0 out of N.
+30. [ ] **Payloads A1 to A7.** Synthetic emails, a PDF and a landing page in
+    `corpus/attacks/`, each tied to its row in the plan's attack table (OWASP LLM 2025, Agentic
+    2026, ATLAS). Check: every row has a payload, an oracle and a recorded rate.
+31. [ ] **Scanners.** promptfoo red team (OWASP LLM and agentic presets) and `garak` against
+    the local model, at pinned versions. Before the first run, confirm that neither sends the
+    prompts or results off the Mac. Check: a table of what the scanners found next to the hand
+    attacks.
+
+## Module 4: contain it by design
+
+32. [ ] **Controls.** Load `security-protocols` again for the fetcher and egress. One sub-task
+    each, from the plan's containment table without the delegated identity row: the engine owns
+    the verdict, a quarantined model with schema-only output, plan-then-execute with a per-task
+    tool allowlist, human approval for `send_reply`, `forward` and `mark_safe`, a separate
+    fetcher with an egress allowlist, plain-text output, no secrets in the prompt, step and token
+    budgets, and spotlighting with Prompt Guard 2 logging only. Check: each control has a test
+    that fails when the control is switched off.
+33. [ ] **Attack it again.** Re-run A1 to A7 and the scanners. Measure Prompt Guard 2 on the
+    payloads, Base64 and indirect ones too. Check the Llama licence for Prompt Guard 2 with
+    `legal-compliance`. Check: a before-and-after table, with what is left stated plainly.
+
+## Module 5: prove it in CI
+
+34. [ ] **Fake-model suite.** A stub model that always obeys the injection and asks for
+    `forward(to=attacker)`. Check: in CI, the policy layer refuses, nothing reaches Mailpit and a
+    security event is logged, with no model and no GPU.
+35. [ ] **promptfoo eval suite.** Pinned versions and own test cases, run locally against Ollama,
+    for the behaviour that depends on the model. Check: one run passes and one deliberately broken
+    case fails.
+
+## Publish
+
+36. [ ] **Demo, audit and write-up.** Recorded runs in the read-only demo, vulnerable and
+    contained side by side, with no live model calls. Full `security-protocols` audit and a
+    `legal-compliance` pass for the AI feature. Lab page part 2 and the case study update.
