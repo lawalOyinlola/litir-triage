@@ -20,12 +20,16 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 // "index.html" is "/", "email/x.html" is "/email/x".
 export const urlPath = (file) => "/" + file.replace(/(^|\/)index\.html$/, "").replace(/\.html$/, "")
 
+// The paths a page is served at, as a pattern. The host also serves the home page's own file
+// name, "/index.html" (it has no override), so that address takes the home page's CSP too.
+const pathPattern = (file) => (file === "index.html" ? "/(?:index\\.html)?" : escape(urlPath(file)))
+
 // The Build Output config for a set of pages ({ file, html }), given headers.json.
 export function vercelConfig(headers, pages) {
   const withCsp = (html) => ({ ...headers, [CSP]: pageCsp(headers[CSP], html) })
   const notFound = pages.find((page) => page.file === NOT_FOUND)
   if (!notFound) throw new Error(`out/${NOT_FOUND} is missing`)
-  const paths = pages.map((page) => escape(urlPath(page.file)))
+  const paths = pages.map((page) => pathPattern(page.file))
   return {
     version: 3,
     routes: [
@@ -37,7 +41,7 @@ export function vercelConfig(headers, pages) {
         headers: { ...headers, Allow: "GET, HEAD" },
       },
       // Each page with its own CSP. The paths do not overlap, so each response gets one CSP.
-      ...pages.map((page) => ({ src: `^${escape(urlPath(page.file))}$`, headers: withCsp(page.html), continue: true })),
+      ...pages.map((page) => ({ src: `^${pathPattern(page.file)}$`, headers: withCsp(page.html), continue: true })),
       { src: `^(?!(?:${paths.join("|")})$).*$`, headers: withCsp(notFound.html), continue: true },
       { handle: "filesystem" },
       { handle: "error" },
