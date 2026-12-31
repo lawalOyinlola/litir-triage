@@ -25,12 +25,12 @@ not been checked by a lawyer. It matters only if the demo starts to collect some
 
 | # | Control | Result | Evidence |
 | --- | --- | --- | --- |
-| A.1 | Privacy policy | PASS locally, live check open | Task 20 (D-157) adds `/privacy` (`ui/app/privacy/page.tsx`), linked from the footer on every page but `/tokens`, the token specimen page, which has no footer: no cookies, no analytics, the one `sessionStorage` value and that it is never sent, the host and its request logs, where the emails come from, and the contact. For how long the host keeps logs, it points to Vercel's privacy notice instead of a number this project cannot promise. `demo.spec.ts` checks the footer links on the list, the privacy page, an email and the 404. Live check at deploy: `curl -s -o /dev/null -w "%{http_code}" https://litir.lawaloyinlola.com/privacy` must be 200, not a redirect. lawaloyinlola.com still has no privacy page. |
+| A.1 | Privacy policy | PASS | Task 20 (D-157) adds `/privacy` (`ui/app/privacy/page.tsx`), linked from the footer on every page but `/tokens`, the token specimen page, which has no footer: no cookies, no analytics, the one `sessionStorage` value and that it is never sent, the host and its request logs, where the emails come from, and the contact. For how long the host keeps logs, it points to Vercel's privacy notice instead of a number this project cannot promise. `demo.spec.ts` checks the footer links on the list, the privacy page, an email and the 404. Live, 31 December 2026: `curl -s -o /dev/null -w "%{http_code}" https://litir.lawaloyinlola.com/privacy` gives 200, not a redirect. lawaloyinlola.com still has no privacy page. |
 | A.2 | Terms | N/A | No accounts to suspend and no service to limit. The code and docs are MIT (`LICENSE`), which already disclaims warranty. The demo says what it is. The top bar's "for SigKollect" (shown from the `lg` width up) does not say the company is fictional, so `/privacy`, linked from every page's footer, says it in its first paragraph. The footer and `/privacy` say the emails are test data. |
 | A.3 | Data collected | PASS | None by the app. No cookie: no `Set-Cookie` header, and no cookie code in `ui/`. No analytics, no error tracker and no external font or script at runtime (`demo.spec.ts`: no request off the origin on any page). `sessionStorage` keeps the list's scroll position in the visitor's own browser; it is never sent. |
 | A.4 | Processors | PASS | One: Vercel Inc. (United States) hosts the demo and keeps its request logs. `/privacy` names it and links its privacy notice. No other service receives anything: `demo.spec.ts` finds no request off the origin on any page. |
 | A.5 | Deletion and export | N/A | Nothing is stored about a visitor. |
-| A.6 | Contact channel | OPEN until a test message arrives | The footer's Contact link and `/privacy` give the address lawaloyinlola.com already publishes (`BRAND.email` there; `CONTACT` in `ui/components/site-footer.tsx`). Not yet checked: a message to it from an unrelated account, which Lawal sends and confirms. |
+| A.6 | Contact channel | PASS | The footer's Contact link and `/privacy` give the address lawaloyinlola.com already publishes (`BRAND.email` there; `CONTACT` in `ui/components/site-footer.tsx`). On 31 December 2026 Lawal sent a test message to it from an unrelated account and confirmed it arrived. |
 | A.7 | Legal entity | PASS | Decided in task 20 (D-157): Lawal Oyinlola publishes the demo, as `LICENSE` already says. The footer and `/privacy` use that name (`PUBLISHER` in `ui/components/site-footer.tsx`). The images may keep their ⅃AWA⅃ brand credit. A switch to IAM LAWAL LTD has its own checklist below. |
 | C.9 | No deceptive claims | PASS | The README status was out of date ("the rest of CI and the UI are still to come"), so task 19 updated it. Every claim now maps to shipped code: the engine, the CLI, CI and the static UI work; the assistant is "later" and does not exist yet; the rates are called "offline and untuned". The rates were checked again on 2026-12-30 with `litir analyze corpus`: 76 of 506 (15.0%) and 7 of 30 (23.3%), the same as the README. |
 | C.10 | Arbitration | N/A | No US consumer product, no terms. |
@@ -90,8 +90,8 @@ lawyer or an accountant in Nigeria.
 ## In one sentence each
 
 - **Exposed:** nothing that the app does today. Task 20 added the privacy note, the contact
-  link and the publisher name; open until checked live: `/privacy` returns 200 on the host,
-  and a test message reaches the contact address.
+  link and the publisher name, and both were checked live on 31 December 2026: `/privacy`
+  returns 200 on the host, and a test message reached the contact address.
 - **N/A and why:** most rules, because the demo collects nothing, sells nothing, takes no
   uploads and has no accounts.
 - **Needs a lawyer:** nothing at this stage. That changes if the lab is ever commercial
