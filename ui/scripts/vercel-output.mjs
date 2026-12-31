@@ -21,8 +21,9 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 export const urlPath = (file) => "/" + file.replace(/(^|\/)index\.html$/, "").replace(/\.html$/, "")
 
 // The paths a page is served at, as a pattern. The host also serves the home page's own file
-// name, "/index.html" (it has no override), so that address takes the home page's CSP too.
-const pathPattern = (file) => (file === "index.html" ? "/(?:index\\.html)?" : escape(urlPath(file)))
+// name, "/index.html" (it has no override), and every page with one slash on the end
+// ("/privacy/"), so those addresses take the page's own CSP too.
+const pathPattern = (file) => (file === "index.html" ? "/(?:index\\.html/?)?" : escape(urlPath(file)) + "/?")
 
 // The Build Output config for a set of pages ({ file, html }), given headers.json.
 export function vercelConfig(headers, pages) {
@@ -44,6 +45,10 @@ export function vercelConfig(headers, pages) {
       ...pages.map((page) => ({ src: `^${pathPattern(page.file)}$`, headers: withCsp(page.html), continue: true })),
       { src: `^(?!(?:${paths.join("|")})$).*$`, headers: withCsp(notFound.html), continue: true },
       { handle: "filesystem" },
+      // No file for the path: the 404 page, with a 404. The host checks these routes only after
+      // the filesystem misses. Without this route the host shows its own 404 page, whose inline
+      // script the 404 CSP blocks.
+      { src: "/.*", dest: urlPath(NOT_FOUND), status: 404 },
       { handle: "error" },
       { src: "/.*", dest: urlPath(NOT_FOUND), status: 404 },
     ],

@@ -165,8 +165,11 @@ choice; the agent explains the options and logs the decision.
       to IAM LAWAL LTD.
     - [x] The PR #19 review fixes: CSS backslash escapes, the Sublime MIT notice in the export,
       the real-names row and control 5's wording.
-    - [ ] Deploy, after this PR merges: Lawal imports the repo into Vercel (root directory `ui`)
-      and adds the `litir` CNAME at Namecheap. Then check live: headers on a page, a body and
-      a missing address; HTTP to HTTPS; a preview behind Vercel's login; `/privacy` 200; and a
-      test message to the contact address (A.6).
+    - [x] Deploy: Lawal imported the repo into Vercel (root directory `ui`), added the `litir`
+      CNAME at Namecheap and sent the contact test (A.6), 31 December 2026. Live: every page's
+      headers and its own CSP, HTTP to HTTPS (308), HSTS, `/privacy` 200, 405 for writes, no
+      request off the origin and a window-height frame on the list, `/privacy` and 8 emails.
+    - [ ] Live fixes (branch `task-20-live`): the app's 404 page for a missing address, and
+      each page's CSP with a slash on the end (PR #21). Preview behind Vercel's login checked
+      on PR #21 (control 28 PASS). After merge, check both fixes live.
     - [ ] Lab page on lawaloyinlola.com and case study in cybersecurity-portfolio.
