@@ -21,15 +21,18 @@ def test_targets_are_local() -> None:
     assert seed.API.startswith("http://127.0.0.1:8025/")
 
 
+def addresses(message, *headers: str) -> list[str]:
+    return [a.addr_spec for h in headers for value in message.get_all(h, []) for a in value.addresses]
+
+
 def test_every_address_is_in_the_reserved_domain() -> None:
     for message in seed.messages():
-        for header in ("From", "To"):
-            address = message[header].addresses[0].addr_spec
+        for address in addresses(message, "From", "To", "Cc", "Bcc", "Reply-To"):
             assert address.endswith("@sigkollect.example"), address
 
 
 def test_mail_reaches_only_the_lab_users() -> None:
-    recipients = {m["To"].addresses[0].addr_spec for m in seed.messages()}
+    recipients = {a for m in seed.messages() for a in addresses(m, "To", "Cc", "Bcc")}
     assert recipients == LAB_USERS
 
 

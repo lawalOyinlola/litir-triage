@@ -25,6 +25,13 @@ def test_only_mailpit_runs() -> None:
     assert set(services()) == {"mailpit"}
 
 
+def test_no_setting_outside_the_checked_ones() -> None:
+    # env_file, entrypoint, command, extends, volumes and the rest could carry a relay or a
+    # webhook past the checks below, so the service may hold only the keys they read.
+    assert set(services()["mailpit"]) <= {"image", "ports", "environment", "restart"}
+    assert set(yaml.safe_load(COMPOSE.read_text())) <= {"name", "services"}
+
+
 def test_image_is_pinned_by_digest() -> None:
     assert "@sha256:" in services()["mailpit"]["image"]
 
@@ -39,4 +46,3 @@ def test_nothing_sends_mail_on_or_calls_out() -> None:
     environment = services()["mailpit"].get("environment", {})
     assert not [key for key in environment if key.startswith(OUTBOUND)]
     assert environment.get("MP_DISABLE_VERSION_CHECK") == "true"
-    assert "command" not in services()["mailpit"]  # no flags that the checks above cannot see

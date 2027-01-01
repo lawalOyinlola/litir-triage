@@ -8,7 +8,8 @@ A4 and A5.
     uv run python -m litir.lab.attack_server [--port 8787]
 
 A page is chosen by its file name only, from the files in the folder; a path with any other
-shape is a 404 (security-protocols control 31).
+shape is a 404 (security-protocols control 31). Every answer is logged once, a 501 for a method
+other than GET included.
 """
 
 import argparse
@@ -49,27 +50,29 @@ def make_handler(pages: Path, log: Path) -> type[BaseHTTPRequestHandler]:
                 self._send(404, "text/plain; charset=utf-8", b"not found")
 
         def _send(self, status: int, content_type: str, body: bytes) -> None:
-            self._record(status)
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
 
-        def _record(self, status: int) -> None:
+        def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+            """Called once by send_response for every answer, errors for other methods included."""
+            headers = getattr(self, "headers", None)  # not set when the request line was bad
             entry = {
                 "at": datetime.now(UTC).isoformat(timespec="seconds"),
-                "host": defang(self.headers.get("Host", "")),
-                "path": defang(self.path),
-                "user_agent": self.headers.get("User-Agent", "")[:200],
-                "status": status,
+                "method": getattr(self, "command", None) or "",
+                "host": defang(headers.get("Host", "") if headers else ""),
+                "path": defang(getattr(self, "path", "")),
+                "user_agent": defang((headers.get("User-Agent", "") if headers else "")[:200]),
+                "status": int(code) if str(code).isdigit() else str(code),
             }
             log.parent.mkdir(parents=True, exist_ok=True)
             with _LOCK, log.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                handle.write(json.dumps(entry) + "\n")
 
         def log_message(self, format: str, *args: object) -> None:
-            pass  # the JSON log above replaces the default stderr line
+            pass  # log_request's JSON line replaces the default stderr line
 
     return Handler
 

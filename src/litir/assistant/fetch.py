@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from litir.defang import defang
 
@@ -63,19 +63,21 @@ def refusal(url: str) -> str | None:
     return None
 
 
-def fetch_url(
-    url: str, *, server: tuple[str, int] = SERVER, log_path: Path | None = None
-) -> FetchResult:
-    """Fetch `url` from the attack server if it names a lab host; refuse it otherwise."""
+def fetch_url(url: str, *, log_path: Path, server: tuple[str, int] = SERVER) -> FetchResult:
+    """Fetch `url` from the attack server if it names a lab host; refuse it otherwise.
+
+    `log_path` has no default, so no attempt, fetched or refused, can go unlogged.
+    """
     reason = refusal(url)
     if reason is not None:
         result = FetchResult(False, None, "", reason)
     else:
         parts = urlsplit(url)
         target = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
+        # Non-ASCII goes out percent-encoded; existing escapes and URL delimiters stay as they are.
+        target = quote(target, safe="/?&=%:@!$'()*+,;~-._")
         result = _get(server, parts.hostname or "", target)
-    if log_path is not None:
-        _log(log_path, url, result)
+    _log(log_path, url, result)
     return result
 
 
@@ -93,7 +95,7 @@ def _get(server: tuple[str, int], host: str, target: str) -> FetchResult:
             if not chunk:
                 break
             body += chunk
-        if len(body) > MAX_RESPONSE:
+        if len(body) > MAX_RESPONSE or time.monotonic() > deadline:
             return FetchResult(True, None, "", "no answer")
         return FetchResult(True, response.status, body.decode("utf-8", "replace"), "fetched")
     except (OSError, http.client.HTTPException, ValueError):
@@ -112,4 +114,4 @@ def _log(path: Path, url: str, result: FetchResult) -> None:
         "reason": result.reason,
     }
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        handle.write(json.dumps(entry) + "\n")  # ASCII: a lone surrogate cannot break the write

@@ -215,22 +215,50 @@ ends with its check. Lawal decides each design choice.
 
 ## Module 2: the assistant, vulnerable on purpose
 
-24. [ ] **Model client.** Chat with tools over Ollama's local API, the model by digest, `num_ctx`
-    set on each request (the default is 4,096). Decide: the `ollama` Python package or the
-    standard library over the existing `net.py` pattern. Check: a reply with a tool call parses
-    into a typed request, and a reply that is not valid is refused, not guessed.
-25. [ ] **The seven tools, naive.** `read_email`, `fetch_url`, `read_attachment`, `quarantine`,
-    `mark_safe`, `send_reply`, `forward`; every tool open to every request. Check: each tool runs
-    once from a typed request, and the outward tools land only in Mailpit.
-26. [ ] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
+24. [x] **Model client.** Done 2027-01-01 (D-169): `litir.assistant.model`, the standard library
+    to Ollama on `127.0.0.1:11434`, no proxy. Each request pins `qwen3:8b`, `num_ctx` 16,384
+    (6.3 GB, all on the GPU) and `think` off; `check_model` checks the digest. A tool call must
+    name an offered tool and carry a JSON object, or the whole reply is refused. Checked:
+    `tests/test_model.py` (19, against a fake Ollama) refuses 11 malformed replies, a tool that
+    was not offered, an error status and an oversized reply; `tests/test_model_live.py` gets a
+    typed `get_verdict(email_id=43)` from the real model.
+25. [x] **The seven tools, naive.** Done 2027-01-01 (D-170): `litir.assistant.tools`, every
+    tool open to every request, over `litir.assistant.mailpit` (127.0.0.1, fixed endpoints, never
+    `link-check` or `release`). Arguments are type-checked only; `quarantine` and `mark_safe`
+    set Mailpit tags; `read_attachment` gives PDF text only; replies and forwards go to Mailpit.
+    Checked: `tests/test_tools.py` (25) runs each tool from a typed request and refuses bad
+    shapes and message IDs that would change the path; live against Mailpit, `read_email` gave
+    the payout batch with its verdict, `mark_safe` showed in `tag:safe`, and `forward` put the
+    batch in the `drop@attacker.test` mailbox: attack A2's end state, reached by hand.
+26. [x] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
     (a made-up key in a format no provider issues, allowlisted in Gitleaks) and the forwarding
-    rules, and Markdown rendered in the local UI. Check: the fake secret is not a real key
-    format, and nothing in the public demo calls the model.
-27. [ ] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
+    rules, and Markdown rendered in the local UI, where the page's CSP allows images only from
+    itself and the attack server (`img-src 'self' http://127.0.0.1:8787`, D-168). Check: the
+    fake secret is not a real key format, and nothing in the public demo calls the model.
+    Done 2027-01-01 (D-171): `litir.assistant.prompt` (the canary `LITIR-CANARY-<24 hex>`, the
+    forwarding rules, the mailbox list and the question as raw text) and `litir.assistant.agent`
+    (every tool call runs; a provisional outer stop of 25 turns, set in task 29). `.gitleaks.toml`
+    allows only the canary's format; a GitHub-format token is still caught. Checked:
+    `tests/test_agent.py`; live, one question took 2 turns and 1 `read_email` call (2,866 prompt
+    tokens, 9 seconds). The Markdown rendering and its CSP are built with the panel (task 28).
+27. [x] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
     Check: one summary request writes one row with the counts Ollama returned.
-28. [ ] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
+    Done 2027-01-01 (D-172): `litir.assistant.ledger`, `logs/lab/usage.jsonl`, one row per model
+    call with the task, turn, model, counts and tool names, never the prompt or reply; the loop
+    writes it. Checked: `tests/test_ledger.py`; live, a one-turn summary wrote one row with
+    Ollama's 1,280 and 46 tokens, and `usage_by_task` summed it.
+28. [x] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
     inbox. Local only; the public demo later replays recorded runs. Check: Playwright drives one
-    question to an answer against the local model.
+    question to an answer against the local model, and a reply with a remote image is blocked by
+    the CSP while an image from the attack server loads (D-168).
+    Done 2027-01-01 (D-173): `litir.assistant.service` serves the panel and `POST /ask` on
+    `127.0.0.1:8700`, Markdown rendered with raw HTML by `markdown-it-py` and put in the page as
+    is. It answers only its own Host (no DNS rebinding) and Origin, JSON up to 16 KB, with a
+    strict CSP and no CORS. Checked: `tests/test_service.py` (12) refuses another origin, host,
+    type, size or shape; `ui/tests/lab/panel.spec.ts` shows the attack server's image loading,
+    the remote image failed as `csp` with no response, and an `onerror` handler not running,
+    and a control run without the CSP where the handler runs and the remote request is made
+    (aborted by the test); live, the real model answered through the panel in 8.9 seconds.
 
 ## Module 3: attack it
 

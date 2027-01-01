@@ -121,7 +121,8 @@ def messages() -> list[EmailMessage]:
 
 def reset() -> None:
     request = urllib.request.Request(API, method="DELETE")
-    with urllib.request.urlopen(request, timeout=5) as response:
+    direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # no configured proxy
+    with direct.open(request, timeout=5) as response:
         if response.status != 200:
             raise SystemExit(f"Mailpit did not clear its messages (HTTP {response.status})")
 

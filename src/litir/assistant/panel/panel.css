@@ -1,0 +1,8 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.5; }
+body { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+.warning { font-weight: 600; }
+form { display: grid; gap: 0.5rem; }
+textarea { font: inherit; padding: 0.5rem; }
+button { justify-self: start; font: inherit; padding: 0.4rem 1rem; }
+#answer img { max-width: 100%; outline: 1px dashed currentColor; }
+#calls { font-family: ui-monospace, monospace; font-size: 0.875rem; }

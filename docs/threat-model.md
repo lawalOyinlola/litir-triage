@@ -126,7 +126,8 @@ keeps a successful attack inside the lab (TB5).
    Mailpit and nowhere else, so A2's "attacker" address is a Mailpit mailbox.
 3. **The fetcher cannot leave the lab.** The naive `fetch_url` follows any URL the model gives it,
    but it connects only to the local attack server, for a lab host name; any other URL is
-   refused with no name lookup and no connection, and logged (D-166).
+   refused with no name lookup and no connection. Every attempt is logged: the log path has no
+   default (D-166).
 4. **No real secrets near the model.** The system prompt holds a fake key only. The assistant
    process does not load the real VirusTotal or abuse.ch keys, and it has no threat-intel tool.
 5. **No shell and no code execution.** No tool runs a command, and no tool argument reaches a
@@ -135,7 +136,11 @@ keeps a successful attack inside the lab (TB5).
    is rendered or run (PRD non-goal 5). Mailpit holds synthetic mail only, never the Phishing Pot
    or Sublime samples, because its web UI is a mail client (D-165).
 7. **A5 is caught locally.** The image URLs in the payloads point at a local listener that logs
-   the request, so the zero-click fetch is seen and nothing leaves the Mac.
+   the request, so the zero-click fetch is seen. The model can write any image URL, so the chat
+   panel's Content-Security-Policy allows images only from the panel itself and the attack server
+   (`img-src 'self' http://127.0.0.1:8787`); a remote image is blocked by the browser, and
+   nothing leaves the Mac (D-168). Tasks 26 and 28 set it before the panel renders a reply, with
+   a check that a remote image is blocked while the local A5 image loads.
 8. **The public demo never renders model output live.** It replays recorded runs, with the
    vulnerable replies shown as text (`tasks/todo.md`, task 36).
 
