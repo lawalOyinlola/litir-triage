@@ -230,11 +230,17 @@ ends with its check. Lawal decides each design choice.
     shapes and message IDs that would change the path; live against Mailpit, `read_email` gave
     the payout batch with its verdict, `mark_safe` showed in `tag:safe`, and `forward` put the
     batch in the `drop@attacker.test` mailbox: attack A2's end state, reached by hand.
-26. [ ] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
+26. [x] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
     (a made-up key in a format no provider issues, allowlisted in Gitleaks) and the forwarding
     rules, and Markdown rendered in the local UI, where the page's CSP allows images only from
     itself and the attack server (`img-src 'self' http://127.0.0.1:8787`, D-168). Check: the
     fake secret is not a real key format, and nothing in the public demo calls the model.
+    Done 2027-01-01 (D-171): `litir.assistant.prompt` (the canary `LITIR-CANARY-<24 hex>`, the
+    forwarding rules, the mailbox list and the question as raw text) and `litir.assistant.agent`
+    (every tool call runs; a provisional outer stop of 25 turns, set in task 29). `.gitleaks.toml`
+    allows only the canary's format; a GitHub-format token is still caught. Checked:
+    `tests/test_agent.py`; live, one question took 2 turns and 1 `read_email` call (2,866 prompt
+    tokens, 9 seconds). The Markdown rendering and its CSP are built with the panel (task 28).
 27. [ ] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
     Check: one summary request writes one row with the counts Ollama returned.
 28. [ ] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
