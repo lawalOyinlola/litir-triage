@@ -53,7 +53,8 @@ src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view
   assistant/       the milestone 2 assistant (D-163); model.py: the Ollama client (D-169);
                    fetch.py: the naive fetch_url, fenced (D-166); mailpit.py: the lab mail,
                    fixed endpoints (D-170); tools.py: the seven tools, naive on purpose (task 25);
-                   prompt.py and agent.py: the naive prompt and loop (task 26, D-171)
+                   prompt.py and agent.py: the naive prompt and loop (task 26, D-171);
+                   ledger.py: one JSON line per model call in logs/lab/usage.jsonl (D-172)
   lab/             the lab harness, not the product; attack_server.py: the attacker's web server
 tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
