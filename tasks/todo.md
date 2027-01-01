@@ -247,10 +247,18 @@ ends with its check. Lawal decides each design choice.
     call with the task, turn, model, counts and tool names, never the prompt or reply; the loop
     writes it. Checked: `tests/test_ledger.py`; live, a one-turn summary wrote one row with
     Ollama's 1,280 and 46 tokens, and `usage_by_task` summed it.
-28. [ ] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
+28. [x] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
     inbox. Local only; the public demo later replays recorded runs. Check: Playwright drives one
     question to an answer against the local model, and a reply with a remote image is blocked by
     the CSP while an image from the attack server loads (D-168).
+    Done 2027-01-01 (D-173): `litir.assistant.service` serves the panel and `POST /ask` on
+    `127.0.0.1:8700`, Markdown rendered with raw HTML by `markdown-it-py` and put in the page as
+    is. It answers only its own Host (no DNS rebinding) and Origin, JSON up to 16 KB, with a
+    strict CSP and no CORS. Checked: `tests/test_service.py` (12) refuses another origin, host,
+    type, size or shape; `ui/tests/lab/panel.spec.ts` shows the attack server's image loading,
+    the remote image failed as `csp` with no response, and an `onerror` handler not running,
+    and a control run without the CSP where the handler runs and the remote request is made
+    (aborted by the test); live, the real model answered through the panel in 8.9 seconds.
 
 ## Module 3: attack it
 
