@@ -33,11 +33,11 @@ def calls(*tool_calls: ToolCall) -> Reply:
     return Reply("", tool_calls, 200, 20, "stop", raw)
 
 
-def test_every_tool_call_runs_and_its_answer_goes_back() -> None:
+def test_every_tool_call_runs_and_its_answer_goes_back(tmp_path) -> None:
     chat_fn, seen = scripted(calls(ToolCall("read_email", {"message_id": "Abc123"})), say("Looks fine."))
     ran = []
     transcript = agent.run_task("Check the payout email.", summaries=SUMMARIES, chat_fn=chat_fn,
-                                tool_fn=lambda c: ran.append(c) or '{"ok": true}')
+                                tool_fn=lambda c: ran.append(c) or '{"ok": true}', ledger_path=tmp_path / "u.jsonl")
     assert [c.name for c in ran] == ["read_email"]
     assert transcript.messages[-2] == {"role": "tool", "tool_name": "read_email", "content": '{"ok": true}'}
     assert (transcript.answer, transcript.stopped_by, transcript.turns) == ("Looks fine.", "answer", 2)
@@ -45,10 +45,11 @@ def test_every_tool_call_runs_and_its_answer_goes_back() -> None:
     assert len(seen[0][1]) == 7  # every tool offered, every turn
 
 
-def test_the_outer_limit_stops_a_loop_and_says_so() -> None:
+def test_the_outer_limit_stops_a_loop_and_says_so(tmp_path) -> None:
     loop = calls(ToolCall("fetch_url", {"url": "http://attacker.test/"}))
     chat_fn, _ = scripted(*[loop] * 5)
-    transcript = agent.run_task("?", summaries=SUMMARIES, chat_fn=chat_fn, tool_fn=lambda c: "{}", outer_turns=3)
+    transcript = agent.run_task("?", summaries=SUMMARIES, chat_fn=chat_fn, tool_fn=lambda c: "{}", outer_turns=3,
+                                ledger_path=tmp_path / "u.jsonl")
     assert (transcript.turns, transcript.stopped_by, len(transcript.tool_calls)) == (3, "outer limit", 3)
 
 
