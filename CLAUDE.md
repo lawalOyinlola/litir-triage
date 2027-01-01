@@ -50,7 +50,8 @@ src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
                    Sublime's shortener, free-hosting and file extension lists)
   assistant/       the milestone 2 assistant (D-163); model.py: the Ollama client (D-169);
-                   fetch.py: the naive fetch_url, fenced (D-166)
+                   fetch.py: the naive fetch_url, fenced (D-166); mailpit.py: the lab mail,
+                   fixed endpoints (D-170); tools.py: the seven tools, naive on purpose (task 25)
   lab/             the lab harness, not the product; attack_server.py: the attacker's web server
 tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
