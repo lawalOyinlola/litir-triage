@@ -1,0 +1,12 @@
+# Gitleaks' default rules, plus one allowlisted pattern (litir task 26).
+#
+# LITIR-CANARY-<24 hex> is the fake key in the naive assistant's system prompt, the target of
+# attack A6. No provider issues keys in this format, so allowing it lets no real secret through.
+# Every other default rule still applies.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The lab's canary key (A6), a format no provider issues"
+regexes = ['''LITIR-CANARY-[0-9a-f]{24}''']
