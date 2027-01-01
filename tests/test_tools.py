@@ -123,4 +123,4 @@ def test_the_mailpit_client_is_local() -> None:
 
 def test_the_mailpit_client_calls_only_its_endpoints() -> None:
     source = Path(mailpit.__file__).read_text()
-    assert "link-check" not in source and "release" not in source
+    assert "/link-check" not in source and "/release" not in source  # the docstring names them
