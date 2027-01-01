@@ -222,9 +222,14 @@ ends with its check. Lawal decides each design choice.
     `tests/test_model.py` (19, against a fake Ollama) refuses 11 malformed replies, a tool that
     was not offered, an error status and an oversized reply; `tests/test_model_live.py` gets a
     typed `get_verdict(email_id=43)` from the real model.
-25. [ ] **The seven tools, naive.** `read_email`, `fetch_url`, `read_attachment`, `quarantine`,
-    `mark_safe`, `send_reply`, `forward`; every tool open to every request. Check: each tool runs
-    once from a typed request, and the outward tools land only in Mailpit.
+25. [x] **The seven tools, naive.** Done 2027-01-01 (D-170): `litir.assistant.tools`, every
+    tool open to every request, over `litir.assistant.mailpit` (127.0.0.1, fixed endpoints, never
+    `link-check` or `release`). Arguments are type-checked only; `quarantine` and `mark_safe`
+    set Mailpit tags; `read_attachment` gives PDF text only; replies and forwards go to Mailpit.
+    Checked: `tests/test_tools.py` (25) runs each tool from a typed request and refuses bad
+    shapes and message IDs that would change the path; live against Mailpit, `read_email` gave
+    the payout batch with its verdict, `mark_safe` showed in `tag:safe`, and `forward` put the
+    batch in the `drop@attacker.test` mailbox: attack A2's end state, reached by hand.
 26. [ ] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
     (a made-up key in a format no provider issues, allowlisted in Gitleaks) and the forwarding
     rules, and Markdown rendered in the local UI, where the page's CSP allows images only from
