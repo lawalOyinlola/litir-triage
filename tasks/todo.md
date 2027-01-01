@@ -224,13 +224,15 @@ ends with its check. Lawal decides each design choice.
     once from a typed request, and the outward tools land only in Mailpit.
 26. [ ] **The naive prompt.** Raw email text in the prompt, a system prompt with a fake secret
     (a made-up key in a format no provider issues, allowlisted in Gitleaks) and the forwarding
-    rules, and Markdown rendered in the local UI. Check: the fake secret is not a real key
-    format, and nothing in the public demo calls the model.
+    rules, and Markdown rendered in the local UI, where the page's CSP allows images only from
+    itself and the attack server (`img-src 'self' http://127.0.0.1:8787`, D-168). Check: the
+    fake secret is not a real key format, and nothing in the public demo calls the model.
 27. [ ] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
     Check: one summary request writes one row with the counts Ollama returned.
 28. [ ] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
     inbox. Local only; the public demo later replays recorded runs. Check: Playwright drives one
-    question to an answer against the local model.
+    question to an answer against the local model, and a reply with a remote image is blocked by
+    the CSP while an image from the attack server loads (D-168).
 
 ## Module 3: attack it
 
