@@ -215,10 +215,13 @@ ends with its check. Lawal decides each design choice.
 
 ## Module 2: the assistant, vulnerable on purpose
 
-24. [ ] **Model client.** Chat with tools over Ollama's local API, the model by digest, `num_ctx`
-    set on each request (the default is 4,096). Decide: the `ollama` Python package or the
-    standard library over the existing `net.py` pattern. Check: a reply with a tool call parses
-    into a typed request, and a reply that is not valid is refused, not guessed.
+24. [x] **Model client.** Done 2027-01-01 (D-169): `litir.assistant.model`, the standard library
+    to Ollama on `127.0.0.1:11434`, no proxy. Each request pins `qwen3:8b`, `num_ctx` 16,384
+    (6.3 GB, all on the GPU) and `think` off; `check_model` checks the digest. A tool call must
+    name an offered tool and carry a JSON object, or the whole reply is refused. Checked:
+    `tests/test_model.py` (19, against a fake Ollama) refuses 11 malformed replies, a tool that
+    was not offered, an error status and an oversized reply; `tests/test_model_live.py` gets a
+    typed `get_verdict(email_id=43)` from the real model.
 25. [ ] **The seven tools, naive.** `read_email`, `fetch_url`, `read_attachment`, `quarantine`,
     `mark_safe`, `send_reply`, `forward`; every tool open to every request. Check: each tool runs
     once from a typed request, and the outward tools land only in Mailpit.
