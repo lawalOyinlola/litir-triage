@@ -54,7 +54,8 @@ src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view
                    fetch.py: the naive fetch_url, fenced (D-166); mailpit.py: the lab mail,
                    fixed endpoints (D-170); tools.py: the seven tools, naive on purpose (task 25);
                    prompt.py and agent.py: the naive prompt and loop (task 26, D-171);
-                   ledger.py: one JSON line per model call in logs/lab/usage.jsonl (D-172)
+                   ledger.py: one JSON line per model call in logs/lab/usage.jsonl (D-172);
+                   service.py and panel/: the local chat panel on 127.0.0.1:8700 (D-173)
   lab/             the lab harness, not the product; attack_server.py: the attacker's web server
 tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
@@ -69,7 +70,8 @@ ui/                the triage UI, Next.js 16 (D-150); its own README
   scripts/         serve-static.mjs: serves the static export (out/) as a host would (D-155);
                    csp.mjs: each page's CSP with its own script hashes (D-156);
                    vercel-output.mjs: the export as Vercel's Build Output, same headers (D-157)
-  tests/           Vitest; tests/e2e/ is Playwright (a real browser, D-153)
+  tests/           Vitest; tests/e2e/ is Playwright (a real browser, D-153); tests/lab/ is the
+                   chat panel's browser test, run with playwright.lab.config.ts, never in CI
   headers.json     the page headers (CSP and others) the demo is served with (D-155)
   vercel.json      Vercel's build settings: no framework preset, then vercel-output.mjs (D-157)
 ```
@@ -92,6 +94,8 @@ uv run ruff check .          # lint (the version is pinned in uv.lock)
 docker compose up -d         # Mailpit: SMTP 127.0.0.1:1025, web UI and API 127.0.0.1:8025
 uv run python scripts/seed_mailboxes.py --reset   # the lab mailboxes, the same each run
 uv run python -m litir.lab.attack_server   # the attacker's server, 127.0.0.1:8787
+uv run python -m litir.assistant.service    # the chat panel, http://127.0.0.1:8700 (--fake: no model)
+(cd ui && pnpm exec playwright test -c playwright.lab.config.ts)   # the panel's CSP in a browser
 ```
 
 ## Rules for hostile input
