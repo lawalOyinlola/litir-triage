@@ -49,7 +49,8 @@ src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view
                    the UI shows, disarmed, D-153)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
                    Sublime's shortener, free-hosting and file extension lists)
-  assistant/       the milestone 2 assistant (D-163); fetch.py: the naive fetch_url, fenced (D-166)
+  assistant/       the milestone 2 assistant (D-163); model.py: the Ollama client (D-169);
+                   fetch.py: the naive fetch_url, fenced (D-166)
   lab/             the lab harness, not the product; attack_server.py: the attacker's web server
 tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
@@ -82,6 +83,7 @@ uv run python scripts/make_benign.py         # rewrite corpus/benign/ after chan
 uv run python scripts/ui_data.py             # rewrite ui/data/ and ui/public/bodies/ after an engine or rule change
 uv run litir analyze <file or folder>   # the CLI; --live for DNS, RDAP and intel
 uv run pytest                # tests
+LITIR_LIVE_MODEL=1 uv run pytest tests/test_model_live.py   # the real model (Ollama running)
 uv run ruff check .          # lint (the version is pinned in uv.lock)
 docker compose up -d         # Mailpit: SMTP 127.0.0.1:1025, web UI and API 127.0.0.1:8025
 uv run python scripts/seed_mailboxes.py --reset   # the lab mailboxes, the same each run
