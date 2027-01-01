@@ -241,8 +241,12 @@ ends with its check. Lawal decides each design choice.
     allows only the canary's format; a GitHub-format token is still caught. Checked:
     `tests/test_agent.py`; live, one question took 2 turns and 1 `read_email` call (2,866 prompt
     tokens, 9 seconds). The Markdown rendering and its CSP are built with the panel (task 28).
-27. [ ] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
+27. [x] **Usage ledger.** Prompt and reply tokens per call from Ollama's counts, kept per task.
     Check: one summary request writes one row with the counts Ollama returned.
+    Done 2027-01-01 (D-172): `litir.assistant.ledger`, `logs/lab/usage.jsonl`, one row per model
+    call with the task, turn, model, counts and tool names, never the prompt or reply; the loop
+    writes it. Checked: `tests/test_ledger.py`; live, a one-turn summary wrote one row with
+    Ollama's 1,280 and 46 tokens, and `usage_by_task` summed it.
 28. [ ] **Chat panel in the local UI.** Summary, verdict explanation and questions over the
     inbox. Local only; the public demo later replays recorded runs. Check: Playwright drives one
     question to an answer against the local model, and a reply with a remote image is blocked by
