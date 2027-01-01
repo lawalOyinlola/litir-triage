@@ -31,6 +31,7 @@ compose.yml        Mailpit for milestone 2, on 127.0.0.1, no relay (task 23, D-1
 receiver.example.yml  the receiver's trusted hosts and networks, for --receiver (D-146)
 .python-version    3.13
 .gitattributes     keeps .eml bytes exact (no line-ending changes)
+.gitleaks.toml     Gitleaks' default rules plus one allowed format, the A6 canary key (task 26)
 .github/workflows/ ci.yml: tests, ruff and Gitleaks on every pull request (D-133)
 corpus/
   public/sublime/  6 sublime-rules emails, unchanged, MIT (D-131)
@@ -51,7 +52,8 @@ src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view
                    Sublime's shortener, free-hosting and file extension lists)
   assistant/       the milestone 2 assistant (D-163); model.py: the Ollama client (D-169);
                    fetch.py: the naive fetch_url, fenced (D-166); mailpit.py: the lab mail,
-                   fixed endpoints (D-170); tools.py: the seven tools, naive on purpose (task 25)
+                   fixed endpoints (D-170); tools.py: the seven tools, naive on purpose (task 25);
+                   prompt.py and agent.py: the naive prompt and loop (task 26, D-171)
   lab/             the lab harness, not the product; attack_server.py: the attacker's web server
 tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
