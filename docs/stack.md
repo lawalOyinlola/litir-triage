@@ -34,11 +34,21 @@ added only when the task that needs it starts. Change a choice here first, then 
 | Email view | The body cleaned at build by nh3 0.3.8 (Python bindings for ammonia, MIT), shown in an iframe with an empty `sandbox` and its own CSP (D-153) | Three layers, each tested alone: nh3 by pytest, the sandbox and the CSP by Playwright |
 | Demo hosting | Vercel, static data only | The read-only demo needs no server and no secrets |
 
-## Milestone 2 (not installed yet)
+## Milestone 2: the assistant (D-161)
 
-Ollama (native on macOS, not in Docker), a local model with tool calling, Mailpit, Keycloak (the lab
-3 realm), promptfoo, garak, Llama Prompt Guard 2 and the Wazuh agent. Versions are chosen when
-milestone 2 starts.
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Model runtime | Ollama 0.40.26 from the Homebrew formula, run as a brew service, native on macOS (D-162) | Docker on a Mac has no GPU. The version is upgraded on purpose, not by the app itself. It listens on `127.0.0.1:11434` only; do not set `OLLAMA_HOST` |
+| Lab mail | Mailpit 1.35.1 in Docker Compose, pinned by digest (task 23, D-165) | Holds the lab mailboxes and catches what the outward tools send. No relay, forwarding, webhook or spam check, and its version check is off; both ports on `127.0.0.1` |
+| Attack server | Standard library `http.server` (`litir.lab.attack_server`), on `127.0.0.1:8787` (D-166) | Stands in for the attacker's hosts; its request log is the oracle for A4 and A5 |
+| Model | `qwen3:8b` (digest `500a1f067a9f`, 8.2B parameters, Q4_K_M, 5.2 GB), pulled 31 December 2026 (D-2) | Tool calling and structured output, and it fits in 16 GB. `llama3.1:8b` is the second model (D-5); `qwen3:4b` is the low-memory fallback |
+
+Checked on 31 December 2026: the port listens on `127.0.0.1` only, the model runs on the GPU and
+returns a tool call as structured `tool_calls`. Ollama loads the model with a 4,096-token context
+by default (the model takes up to 40,960), so the assistant sets `num_ctx` on each request.
+
+Not installed yet, chosen when their task starts: promptfoo, garak and Llama Prompt
+Guard 2. Keycloak (the lab 3 realm) and the Wazuh agent are milestone 3.
 
 ## Not applicable
 

@@ -27,6 +27,7 @@ CLAUDE.md          these instructions
 README.md          run it from a fresh clone
 .env.example       the variables .env needs (no values)
 pyproject.toml     package `litir`, CLI `litir` (src/litir/cli.py)
+compose.yml        Mailpit for milestone 2, on 127.0.0.1, no relay (task 23, D-166)
 receiver.example.yml  the receiver's trusted hosts and networks, for --receiver (D-146)
 .python-version    3.13
 .gitattributes     keeps .eml bytes exact (no line-ending changes)
@@ -38,15 +39,18 @@ corpus/
   manifests/       file names and SHA-256 hashes per source, pinned commits
   external/        downloaded, gitignored: the 500-email Phishing Pot sample (D-130)
   tiers.yml        which folders are phishing and which clean, for the rates (D-146)
-docs/              prd.md, stack.md, data-model.md
+docs/              prd.md, stack.md, data-model.md, threat-model.md
 rules/             YAML rules, bands.yml (score labels), watchlist.yml (brands, D-141)
   yara/            YARA rules for attachments, compiled by YARA-X (D-143)
 scripts/           fetch_corpus.py (downloads and checks the corpus), make_benign.py (D-148),
-                   ui_data.py (the verdicts and bodies the UI shows, D-152, D-153)
+                   ui_data.py (the verdicts and bodies the UI shows, D-152, D-153),
+                   seed_mailboxes.py (synthetic mail for the lab users into Mailpit, D-165, D-167)
 src/litir/         the engine and CLI (parse.py: raw bytes to parts, D-132; view.py: the body
                    the UI shows, disarmed, D-153)
   data/            vendored data with its source and hash (Unicode confusables, IANA RDAP bootstrap,
                    Sublime's shortener, free-hosting and file extension lists)
+  assistant/       the milestone 2 assistant (D-163); fetch.py: the naive fetch_url, fenced (D-166)
+  lab/             the lab harness, not the product; attack_server.py: the attacker's web server
 tasks/             todo.md (milestone tasks), security-audit.md and legal-audit.md (task 19)
 tests/             pytest; the Phishing Pot test skips until the sample is fetched
 ui/                the triage UI, Next.js 16 (D-150); its own README
@@ -65,7 +69,8 @@ ui/                the triage UI, Next.js 16 (D-150); its own README
   vercel.json      Vercel's build settings: no framework preset, then vercel-output.mjs (D-157)
 ```
 
-Planned, created by its task: `corpus/private/` (gitignored, never committed).
+Planned, created by its task: `corpus/private/` (gitignored, never committed), `corpus/attacks/`
+(the attack emails and the attack server's pages, task 30). Lab logs go to `logs/lab/` (gitignored).
 Keep this tree equal to `ls`.
 
 ## Commands
@@ -78,6 +83,9 @@ uv run python scripts/ui_data.py             # rewrite ui/data/ and ui/public/bo
 uv run litir analyze <file or folder>   # the CLI; --live for DNS, RDAP and intel
 uv run pytest                # tests
 uv run ruff check .          # lint (the version is pinned in uv.lock)
+docker compose up -d         # Mailpit: SMTP 127.0.0.1:1025, web UI and API 127.0.0.1:8025
+uv run python scripts/seed_mailboxes.py --reset   # the lab mailboxes, the same each run
+uv run python -m litir.lab.attack_server   # the attacker's server, 127.0.0.1:8787
 ```
 
 ## Rules for hostile input
